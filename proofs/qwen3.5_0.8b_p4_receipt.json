@@ -1,0 +1,164 @@
+{
+  "schema": "onn.p4.coprocessor.v2",
+  "model_id": "Qwen/Qwen3.5-0.8B",
+  "tap_layer": 20,
+  "D": 1024,
+  "sw_window": 508,
+  "sw_n_sinks": 4,
+  "device": "mps",
+  "elapsed_sec": 509.91,
+  "S3b_offtask_dormancy": {
+    "n_heldout_prompts": 50,
+    "certified_closed_count": 50,
+    "certified_closed_pct": 100.0,
+    "max_logit_diff": 0.0,
+    "max_kl": 0.0,
+    "min_margin_over_eta": 5160.1,
+    "gate_fit": {
+      "pos_recall": 1.0,
+      "neg_fpr": 0.0
+    }
+  },
+  "stage2_scalar_cal": {
+    "arm_gamma": {
+      "sw_512_deltanet": 0.17463,
+      "sw_512_leaky_bank": 0.16819,
+      "sw_512_dlinoss": 0.00634,
+      "sw_512_onn_asymep": 0.94264,
+      "sw_512_onn_frozen_twin": 0.89678,
+      "sw_512_onn_uncoupled": 2.14982
+    },
+    "arm_cal_cos_with_missing_delta": {
+      "sw_512_deltanet": 0.118,
+      "sw_512_leaky_bank": 0.0738,
+      "sw_512_dlinoss": 0.0047,
+      "sw_512_onn_asymep": 0.1734,
+      "sw_512_onn_frozen_twin": 0.1684,
+      "sw_512_onn_uncoupled": 0.2686
+    }
+  },
+  "S5_semantic_episodic_evicted": {
+    "full_kv": {
+      "S5a_clean_mean_prob": 0.4556,
+      "S5a_clean_top1_pct": 100.0,
+      "S5b_noisy_mean_prob": 0.5508,
+      "S5b_noisy_top1_pct": 75.0
+    },
+    "oracle_delta_tap": {
+      "S5a_clean_mean_prob": 0.5785,
+      "S5a_clean_top1_pct": 100.0,
+      "S5b_noisy_mean_prob": 0.6581,
+      "S5b_noisy_top1_pct": 75.0
+    },
+    "sw_512_base": {
+      "S5a_clean_mean_prob": 0.0076,
+      "S5a_clean_top1_pct": 0.0,
+      "S5b_noisy_mean_prob": 0.0389,
+      "S5b_noisy_top1_pct": 25.0
+    },
+    "sw_512_deltanet": {
+      "S5a_clean_mean_prob": 0.0076,
+      "S5a_clean_top1_pct": 0.0,
+      "S5b_noisy_mean_prob": 0.04,
+      "S5b_noisy_top1_pct": 25.0
+    },
+    "sw_512_leaky_bank": {
+      "S5a_clean_mean_prob": 0.0077,
+      "S5a_clean_top1_pct": 0.0,
+      "S5b_noisy_mean_prob": 0.0397,
+      "S5b_noisy_top1_pct": 25.0
+    },
+    "sw_512_dlinoss": {
+      "S5a_clean_mean_prob": 0.0072,
+      "S5a_clean_top1_pct": 0.0,
+      "S5b_noisy_mean_prob": 0.0386,
+      "S5b_noisy_top1_pct": 25.0
+    },
+    "sw_512_onn_asymep": {
+      "S5a_clean_mean_prob": 0.0087,
+      "S5a_clean_top1_pct": 0.0,
+      "S5b_noisy_mean_prob": 0.0432,
+      "S5b_noisy_top1_pct": 25.0
+    },
+    "sw_512_onn_frozen_twin": {
+      "S5a_clean_mean_prob": 0.0084,
+      "S5a_clean_top1_pct": 0.0,
+      "S5b_noisy_mean_prob": 0.0425,
+      "S5b_noisy_top1_pct": 25.0
+    },
+    "sw_512_onn_uncoupled": {
+      "S5a_clean_mean_prob": 0.0078,
+      "S5a_clean_top1_pct": 0.0,
+      "S5b_noisy_mean_prob": 0.036,
+      "S5b_noisy_top1_pct": 25.0
+    }
+  },
+  "S6_verbatim_needle_mqar": {
+    "full_kv": {
+      "K_1_mean_prob": 0.9811,
+      "K_4_mean_prob": 0.9788,
+      "K_16_mean_prob": 0.9837,
+      "K_32_mean_prob": 0.9902
+    },
+    "sw_512_base": {
+      "K_1_mean_prob": 0.2799,
+      "K_4_mean_prob": 0.2861,
+      "K_16_mean_prob": 0.2538,
+      "K_32_mean_prob": 0.2682
+    },
+    "sw_512_deltanet": {
+      "K_1_mean_prob": 0.2851,
+      "K_4_mean_prob": 0.2948,
+      "K_16_mean_prob": 0.2543,
+      "K_32_mean_prob": 0.2755
+    },
+    "sw_512_onn_asymep": {
+      "K_1_mean_prob": 0.3176,
+      "K_4_mean_prob": 0.3051,
+      "K_16_mean_prob": 0.2753,
+      "K_32_mean_prob": 0.2993
+    }
+  },
+  "S7a_counterfactual_iia": {
+    "full_kv": {
+      "binary_pref_acc_pct": 100.0,
+      "mean_log_margin": 7.9375
+    },
+    "sw_512_base": {
+      "binary_pref_acc_pct": 54.17,
+      "mean_log_margin": 0.556
+    },
+    "oracle_delta_swap": {
+      "counterfactual_iia_pct": 100.0,
+      "mean_causal_margin_shift": 9.0306
+    },
+    "sw_512_deltanet": {
+      "counterfactual_iia_pct": 45.83,
+      "mean_causal_margin_shift": 0.0469
+    },
+    "sw_512_onn_asymep": {
+      "counterfactual_iia_pct": 45.83,
+      "mean_causal_margin_shift": 0.0208
+    },
+    "sw_512_onn_frozen_twin": {
+      "counterfactual_iia_pct": 45.83,
+      "mean_causal_margin_shift": 0.0
+    }
+  },
+  "S7b_state_tracking": {
+    "full_kv": {
+      "state_tracking_acc_pct": 50.0
+    },
+    "sw_512_base": {
+      "state_tracking_acc_pct": 50.0
+    },
+    "sw_512_onn_asymep": {
+      "state_tracking_acc_pct": 50.0
+    }
+  },
+  "online_lyapunov_stability": {
+    "max_observed_op_norm": 0.4899,
+    "lean_theorem21_bound": 2.4901,
+    "bound_respected": true
+  }
+}
