@@ -104,9 +104,7 @@ class RealWidelyLinearStuartLandau(nn.Module):
         seed: int = 0,
     ) -> None:
         """Apply static mask to W_real (enabling modular vs randomized twin ablations)."""
-        if mode == "dense" or density >= 1.0:
-            mask = torch.ones_like(self.W_real)
-        elif mode == "uncoupled":
+        if mode == "uncoupled":
             # Only self-oscillator 2x2 blocks remain (zero inter-oscillator coupling)
             mask = torch.zeros_like(self.W_real)
             idx = torch.arange(self.N, device=self.W_real.device)
@@ -114,6 +112,8 @@ class RealWidelyLinearStuartLandau(nn.Module):
             mask[idx, idx + self.N] = 1.0
             mask[idx + self.N, idx] = 1.0
             mask[idx + self.N, idx + self.N] = 1.0
+        elif mode == "dense" or density >= 1.0:
+            mask = torch.ones_like(self.W_real)
         elif mode == "modular":
             # Block-diagonal modules in oscillator space + tiny inter-module bridge to match density
             osc_mask = torch.zeros(self.N, self.N, device=self.W_real.device)
@@ -216,33 +216,44 @@ class RealWidelyLinearStuartLandau(nn.Module):
         return torch.cat([vu * inv_r - u * dot * inv_r3, vv * inv_r - v * dot * inv_r3], dim=-1)
 
     def jvp_at(self, s_star: torch.Tensor, delta: torch.Tensor, x_drive: Optional[torch.Tensor] = None) -> torch.Tensor:
-        """Exact J(s*) @ delta in O(N^2) for additive injection (uses autograd fallback otherwise)."""
-        if self.injection_mode != "additive":
-            assert x_drive is not None
-            _, out = torch.autograd.functional.jvp(lambda s: self.vector_field(s, x_drive), s_star, delta)
-            return out
+        """Exact analytical J(s*) @ delta in O(N^2) for all 4 injection modes (zero autograd)."""
         u, v = s_star[..., : self.N], s_star[..., self.N :]
         du, dv = delta[..., : self.N], delta[..., self.N :]
         mu_eff = self.mu - self.gamma_leak
+        if self.injection_mode == "phase_rot":
+            mu_eff = mu_eff - self.kappa
+        w_eff = self.omega
+        if self.injection_mode == "freq_mod":
+            assert x_drive is not None
+            w_eff = self.omega + self.kappa * x_drive[..., : self.N]
         b = self.beta_cubic
-        j_int_u = (mu_eff - b * (3.0 * u * u + v * v)) * du + (-2.0 * b * u * v - self.omega) * dv
-        j_int_v = (-2.0 * b * u * v + self.omega) * du + (mu_eff - b * (u * u + 3.0 * v * v)) * dv
+        j_int_u = (mu_eff - b * (3.0 * u * u + v * v)) * du + (-2.0 * b * u * v - w_eff) * dv
+        j_int_v = (-2.0 * b * u * v + w_eff) * du + (mu_eff - b * (u * u + 3.0 * v * v)) * dv
         j_coup = self._dphi_apply(s_star, delta) @ self.effective_W.T
+        if self.injection_mode == "input_gated":
+            assert x_drive is not None
+            j_coup = torch.sigmoid(self.kappa * x_drive) * j_coup
         return torch.cat([j_int_u, j_int_v], dim=-1) + j_coup
 
     def vjp_at(self, s_star: torch.Tensor, delta: torch.Tensor, x_drive: Optional[torch.Tensor] = None) -> torch.Tensor:
-        """Exact J(s*)^T @ delta in O(N^2) for additive injection."""
-        if self.injection_mode != "additive":
-            assert x_drive is not None
-            _, out = torch.autograd.functional.vjp(lambda s: self.vector_field(s, x_drive), s_star, delta)
-            return out
+        """Exact analytical J(s*)^T @ delta in O(N^2) for all 4 injection modes (zero autograd)."""
         u, v = s_star[..., : self.N], s_star[..., self.N :]
         du, dv = delta[..., : self.N], delta[..., self.N :]
         mu_eff = self.mu - self.gamma_leak
+        if self.injection_mode == "phase_rot":
+            mu_eff = mu_eff - self.kappa
+        w_eff = self.omega
+        if self.injection_mode == "freq_mod":
+            assert x_drive is not None
+            w_eff = self.omega + self.kappa * x_drive[..., : self.N]
         b = self.beta_cubic
-        jt_int_u = (mu_eff - b * (3.0 * u * u + v * v)) * du + (-2.0 * b * u * v + self.omega) * dv
-        jt_int_v = (-2.0 * b * u * v - self.omega) * du + (mu_eff - b * (u * u + 3.0 * v * v)) * dv
-        jt_coup = self._dphi_apply(s_star, delta @ self.effective_W)
+        jt_int_u = (mu_eff - b * (3.0 * u * u + v * v)) * du + (-2.0 * b * u * v + w_eff) * dv
+        jt_int_v = (-2.0 * b * u * v - w_eff) * du + (mu_eff - b * (u * u + 3.0 * v * v)) * dv
+        d_in = delta
+        if self.injection_mode == "input_gated":
+            assert x_drive is not None
+            d_in = torch.sigmoid(self.kappa * x_drive) * delta
+        jt_coup = self._dphi_apply(s_star, d_in @ self.effective_W)
         return torch.cat([jt_int_u, jt_int_v], dim=-1) + jt_coup
 
     # --- Exact Operator-Split Cardano + Exact Rotation Step (Paper 2 App. E) ---
@@ -271,7 +282,8 @@ class RealWidelyLinearStuartLandau(nn.Module):
         """
         u, v = s_ref[..., : self.N], s_ref[..., self.N :]
         r2 = u * u + v * v
-        damp = (self.gamma_leak - self.mu + 3.0 * self.beta_cubic * r2).clamp_min(0.0) + self.omega.abs()
+        extra = self.kappa if self.injection_mode in ("phase_rot", "freq_mod") else 0.0
+        damp = (self.gamma_leak + extra - self.mu + 3.0 * self.beta_cubic * r2).clamp_min(0.0) + self.omega.abs()
         h = dt_base / (1.0 + dt_base * damp)
         return torch.cat([h, h], dim=-1)
 
