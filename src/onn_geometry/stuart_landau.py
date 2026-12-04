@@ -1,0 +1,444 @@
+"""
+Real-coordinate widely-linear Complex Stuart-Landau oscillator bank with:
+- Exact W_real <-> (A, B) isomorphism (0.5x FLOPs vs separate complex matmuls)
+- Explicit unit linear leak gamma_leak = 1.0 (fixes 20x continuous-time bifurcation bug F3)
+- Exact 2x2 block-diagonal JVP / VJP (fixes F1)
+- True Type-II Anderson Acceleration with scale-invariant Tikhonov ridge (fixes F7)
+- Exact centered (+/- beta) AsymEP & exact IFT adjoint oracle (fixes F1 & F2)
+- Exact Cardano radial + exact rotation operator-split integrator (oscillator-research Paper 2)
+- RLS-normalized homeostatic online fast-weight update with Lyapunov norm bound (fixes F10)
+- 4 input-injection modes and modular/random static sparsity masks (oscillator-research Paper 1)
+"""
+
+from __future__ import annotations
+
+import math
+from typing import Callable, Dict, Literal, Optional, Tuple
+
+import torch
+import torch.nn as nn
+
+InjectionMode = Literal["additive", "phase_rot", "freq_mod", "input_gated"]
+GradMode = Literal["centered_asymep", "onesided_asymep", "exact_adjoint"]
+
+
+def _cardano_cubic_radial_step(r: torch.Tensor, dt: float, mu_eff: torch.Tensor, beta: float) -> torch.Tensor:
+    """
+    Exact backward-Euler positive root r' of:
+        dt * beta * r'^3 + (1 - dt * mu_eff) * r' = r
+    for dr/dt = mu_eff * r - beta * r^3 (beta > 0, r >= 0).
+    Unconditionally stable without arbitrary clamping (oscillator-research Paper 2, App. E).
+    """
+    if beta <= 0.0:
+        return r / torch.clamp(1.0 - dt * mu_eff, min=1e-6)
+
+    a = dt * beta
+    p = (1.0 - dt * mu_eff) / a
+    q = -r / a
+    half_q = 0.5 * q
+    p_over_3 = p / 3.0
+    disc = half_q * half_q + p_over_3 * p_over_3 * p_over_3
+
+    # Handle disc >= 0 (always true whenever 1 - dt * mu_eff >= 0, which holds for mu_eff <= 0)
+    disc_pos = torch.clamp(disc, min=0.0)
+    sqrt_disc = torch.sqrt(disc_pos)
+    u_term = -half_q + sqrt_disc
+    v_term = -half_q - sqrt_disc
+    cbrt_u = torch.sign(u_term) * torch.abs(u_term).clamp_min(0.0).pow(1.0 / 3.0)
+    cbrt_v = torch.sign(v_term) * torch.abs(v_term).clamp_min(0.0).pow(1.0 / 3.0)
+    r_real = cbrt_u + cbrt_v
+
+    # Trigonometric branch if disc < 0 (three real roots; take largest positive root)
+    if (disc < 0).any():
+        neg_p_over_3 = torch.clamp(-p_over_3, min=1e-12)
+        m = 2.0 * torch.sqrt(neg_p_over_3)
+        cos_arg = torch.clamp((-half_q) / (neg_p_over_3.pow(1.5)), -1.0, 1.0)
+        theta = torch.acos(cos_arg) / 3.0
+        r_trig = m * torch.cos(theta)
+        r_out = torch.where(disc >= 0, r_real, r_trig)
+    else:
+        r_out = r_real
+    return torch.clamp(r_out, min=0.0)
+
+
+class RealWidelyLinearStuartLandau(nn.Module):
+    """Exact R^{2N} representation of N widely-linear complex Stuart-Landau oscillators."""
+
+    def __init__(
+        self,
+        N: int = 512,
+        gamma_leak: float = 1.0,
+        mu_init: float = -0.05,
+        omega_scale: float = 0.0,
+        beta_cubic: float = 1.0,
+        kappa: float = 1.0,
+        injection_mode: InjectionMode = "additive",
+        init_spectral_scale: float = 0.4,
+    ):
+        super().__init__()
+        self.N = N
+        self.D = 2 * N
+        self.gamma_leak = float(gamma_leak)
+        self.beta_cubic = float(beta_cubic)
+        self.kappa = float(kappa)
+        self.injection_mode: InjectionMode = injection_mode
+
+        self.mu = nn.Parameter(torch.full((N,), float(mu_init)))
+        if omega_scale > 0.0:
+            self.omega = nn.Parameter(torch.linspace(-omega_scale, omega_scale, N))
+        else:
+            self.omega = nn.Parameter(torch.zeros(N))
+
+        W = torch.randn(self.D, self.D) * (init_spectral_scale / math.sqrt(self.D))
+        self.W_real = nn.Parameter(W)
+        self.register_buffer("W0", W.detach().clone())
+        self.register_buffer("coupling_mask", torch.ones(self.D, self.D))
+
+    # --- Sparsity / Modularity Control (oscillator-research Paper 1) ---
+    @torch.no_grad()
+    def set_sparsity_mask(
+        self,
+        density: float = 1.0,
+        mode: Literal["dense", "modular", "random", "uncoupled"] = "dense",
+        n_modules: int = 8,
+        seed: int = 0,
+    ) -> None:
+        """Apply static mask to W_real (enabling modular vs randomized twin ablations)."""
+        if mode == "dense" or density >= 1.0:
+            mask = torch.ones_like(self.W_real)
+        elif mode == "uncoupled":
+            # Only self-oscillator 2x2 blocks remain (zero inter-oscillator coupling)
+            mask = torch.zeros_like(self.W_real)
+            idx = torch.arange(self.N, device=self.W_real.device)
+            mask[idx, idx] = 1.0
+            mask[idx, idx + self.N] = 1.0
+            mask[idx + self.N, idx] = 1.0
+            mask[idx + self.N, idx + self.N] = 1.0
+        elif mode == "modular":
+            # Block-diagonal modules in oscillator space + tiny inter-module bridge to match density
+            osc_mask = torch.zeros(self.N, self.N, device=self.W_real.device)
+            blk = max(1, self.N // n_modules)
+            for m in range(n_modules):
+                s = m * blk
+                e = self.N if m == n_modules - 1 else min(self.N, (m + 1) * blk)
+                osc_mask[s:e, s:e] = 1.0
+            cur_density = osc_mask.mean().item()
+            gen = torch.Generator(device=self.W_real.device).manual_seed(seed)
+            if cur_density > density:
+                drop = (torch.rand(self.N, self.N, generator=gen, device=self.W_real.device) < (density / cur_density)).float()
+                osc_mask = osc_mask * drop
+            elif cur_density < density:
+                need = (density - cur_density) / max(1e-8, 1.0 - cur_density)
+                extra = (torch.rand(self.N, self.N, generator=gen, device=self.W_real.device) < need).float()
+                osc_mask = torch.clamp(osc_mask + (1.0 - osc_mask) * extra, 0.0, 1.0)
+            mask = osc_mask.repeat(2, 2)
+        elif mode == "random":
+            gen = torch.Generator(device=self.W_real.device).manual_seed(seed)
+            osc_mask = (torch.rand(self.N, self.N, generator=gen, device=self.W_real.device) < density).float()
+            mask = osc_mask.repeat(2, 2)
+        else:
+            raise ValueError(f"Unknown sparsity mode: {mode}")
+
+        self.coupling_mask.copy_(mask)
+        self.W_real.mul_(self.coupling_mask)
+        self.W0.mul_(self.coupling_mask)
+
+    @property
+    def effective_W(self) -> torch.Tensor:
+        return self.W_real * self.coupling_mask
+
+    # --- Exact W_real <-> (A, B) Conversions (Lean Module 1) ---
+    @torch.no_grad()
+    def to_complex_couplings(self) -> Tuple[torch.Tensor, torch.Tensor]:
+        N = self.N
+        W = self.effective_W
+        W_uu, W_uv = W[:N, :N], W[:N, N:]
+        W_vu, W_vv = W[N:, :N], W[N:, N:]
+        A = 0.5 * torch.complex(W_uu + W_vv, W_vu - W_uv)
+        B = 0.5 * torch.complex(W_uu - W_vv, W_vu + W_uv)
+        return A, B
+
+    @torch.no_grad()
+    def from_complex_couplings(self, A: torch.Tensor, B: torch.Tensor) -> None:
+        W_uu = A.real + B.real
+        W_uv = B.imag - A.imag
+        W_vu = A.imag + B.imag
+        W_vv = A.real - B.real
+        W = torch.cat([torch.cat([W_uu, W_uv], dim=1), torch.cat([W_vu, W_vv], dim=1)], dim=0)
+        self.W_real.copy_(W * self.coupling_mask)
+        self.W0.copy_(self.W_real)
+
+    # --- Core Dynamics & Exact Local Jacobian Ops (Lean Module 2) ---
+    def phi(self, s: torch.Tensor) -> torch.Tensor:
+        u, v = s[..., : self.N], s[..., self.N :]
+        inv_r = torch.rsqrt(1.0 + u * u + v * v)
+        return torch.cat([u * inv_r, v * inv_r], dim=-1)
+
+    def vector_field(self, s: torch.Tensor, x_drive: torch.Tensor) -> torch.Tensor:
+        u, v = s[..., : self.N], s[..., self.N :]
+        r2 = u * u + v * v
+        radial = (self.mu - self.gamma_leak) - self.beta_cubic * r2
+        W = self.effective_W
+        coupling = self.phi(s) @ W.T
+
+        if self.injection_mode == "additive":
+            du = radial * u - self.omega * v
+            dv = radial * v + self.omega * u
+            return torch.cat([du, dv], dim=-1) + coupling + self.kappa * x_drive
+        elif self.injection_mode == "freq_mod":
+            # Input modulates instantaneous oscillator frequency (WONN-style)
+            xu = x_drive[..., : self.N]
+            xv = x_drive[..., self.N :]
+            w_eff = self.omega + self.kappa * xu
+            du = radial * u - w_eff * v + self.kappa * xv
+            dv = radial * v + w_eff * u
+            return torch.cat([du, dv], dim=-1) + coupling
+        elif self.injection_mode == "input_gated":
+            # Input gates coupling receptivity (KomplexNet / Winfree sensitivity-style)
+            gate = torch.sigmoid(self.kappa * x_drive)
+            du = radial * u - self.omega * v
+            dv = radial * v + self.omega * u
+            return torch.cat([du, dv], dim=-1) + gate * coupling + 0.25 * self.kappa * x_drive
+        elif self.injection_mode == "phase_rot":
+            # Phase-pulling forcing: pulls state tangentially/radially toward x_drive
+            du = radial * u - self.omega * v
+            dv = radial * v + self.omega * u
+            return torch.cat([du, dv], dim=-1) + coupling + self.kappa * (x_drive - s)
+        else:
+            raise ValueError(f"Unknown injection_mode: {self.injection_mode}")
+
+    def _dphi_apply(self, s_star: torch.Tensor, vec: torch.Tensor) -> torch.Tensor:
+        u, v = s_star[..., : self.N], s_star[..., self.N :]
+        vu, vv = vec[..., : self.N], vec[..., self.N :]
+        inv_r = torch.rsqrt(1.0 + u * u + v * v)
+        inv_r3 = inv_r * inv_r * inv_r
+        dot = u * vu + v * vv
+        return torch.cat([vu * inv_r - u * dot * inv_r3, vv * inv_r - v * dot * inv_r3], dim=-1)
+
+    def jvp_at(self, s_star: torch.Tensor, delta: torch.Tensor, x_drive: Optional[torch.Tensor] = None) -> torch.Tensor:
+        """Exact J(s*) @ delta in O(N^2) for additive injection (uses autograd fallback otherwise)."""
+        if self.injection_mode != "additive":
+            assert x_drive is not None
+            _, out = torch.autograd.functional.jvp(lambda s: self.vector_field(s, x_drive), s_star, delta)
+            return out
+        u, v = s_star[..., : self.N], s_star[..., self.N :]
+        du, dv = delta[..., : self.N], delta[..., self.N :]
+        mu_eff = self.mu - self.gamma_leak
+        b = self.beta_cubic
+        j_int_u = (mu_eff - b * (3.0 * u * u + v * v)) * du + (-2.0 * b * u * v - self.omega) * dv
+        j_int_v = (-2.0 * b * u * v + self.omega) * du + (mu_eff - b * (u * u + 3.0 * v * v)) * dv
+        j_coup = self._dphi_apply(s_star, delta) @ self.effective_W.T
+        return torch.cat([j_int_u, j_int_v], dim=-1) + j_coup
+
+    def vjp_at(self, s_star: torch.Tensor, delta: torch.Tensor, x_drive: Optional[torch.Tensor] = None) -> torch.Tensor:
+        """Exact J(s*)^T @ delta in O(N^2) for additive injection."""
+        if self.injection_mode != "additive":
+            assert x_drive is not None
+            _, out = torch.autograd.functional.vjp(lambda s: self.vector_field(s, x_drive), s_star, delta)
+            return out
+        u, v = s_star[..., : self.N], s_star[..., self.N :]
+        du, dv = delta[..., : self.N], delta[..., self.N :]
+        mu_eff = self.mu - self.gamma_leak
+        b = self.beta_cubic
+        jt_int_u = (mu_eff - b * (3.0 * u * u + v * v)) * du + (-2.0 * b * u * v + self.omega) * dv
+        jt_int_v = (-2.0 * b * u * v - self.omega) * du + (mu_eff - b * (u * u + 3.0 * v * v)) * dv
+        jt_coup = self._dphi_apply(s_star, delta @ self.effective_W)
+        return torch.cat([jt_int_u, jt_int_v], dim=-1) + jt_coup
+
+    # --- Exact Operator-Split Cardano + Exact Rotation Step (Paper 2 App. E) ---
+    @torch.no_grad()
+    def step_operator_split(self, s: torch.Tensor, x_drive: torch.Tensor, dt: float = 0.1) -> torch.Tensor:
+        """Three-stage operator split: coupling+drive -> exact Cardano cubic radial -> exact rotation."""
+        W = self.effective_W
+        s1 = s + dt * (self.phi(s) @ W.T + self.kappa * x_drive)
+        u1, v1 = s1[..., : self.N], s1[..., self.N :]
+        r = torch.sqrt(u1 * u1 + v1 * v1 + 1e-12)
+        r_new = _cardano_cubic_radial_step(r, dt, self.mu - self.gamma_leak, self.beta_cubic)
+        scale = r_new / r
+        u2, v2 = u1 * scale, v1 * scale
+        cos_w = torch.cos(dt * self.omega)
+        sin_w = torch.sin(dt * self.omega)
+        u3 = u2 * cos_w - v2 * sin_w
+        v3 = u2 * sin_w + v2 * cos_w
+        return torch.cat([u3, v3], dim=-1)
+
+    # --- True Type-II Anderson Acceleration Solver ---
+    @torch.no_grad()
+    def anderson_solve(
+        self,
+        f_residual: Callable[[torch.Tensor], torch.Tensor],
+        s0: torch.Tensor,
+        max_iter: int = 35,
+        m: int = 6,
+        dt: float = 0.25,
+        lam: float = 1e-4,
+        tol: float = 1e-5,
+        warmup_steps: int = 2,
+    ) -> Tuple[torch.Tensor, float, int]:
+        orig_shape = s0.shape
+        s = s0.reshape(-1, self.D).clone()
+        B = s.shape[0]
+
+        for _ in range(warmup_steps):
+            r = f_residual(s)
+            res_norm = r.abs().max().item()
+            if res_norm < tol:
+                return s.reshape(orig_shape), res_norm, 0
+            s = s + dt * r
+
+        X_hist = torch.zeros(B, m, self.D, device=s.device, dtype=s.dtype)
+        F_hist = torch.zeros(B, m, self.D, device=s.device, dtype=s.dtype)
+        eye_m = torch.eye(m, device=s.device, dtype=s.dtype)
+
+        res_norm = float("inf")
+        iters_done = 0
+        for k in range(max_iter):
+            iters_done = k + 1
+            r = f_residual(s)
+            res_norm = r.abs().max().item()
+            if res_norm < tol:
+                break
+
+            g = s + dt * r
+            idx = k % m
+            X_hist[:, idx] = s
+            F_hist[:, idx] = dt * r
+
+            hist_len = min(k + 1, m)
+            if hist_len == 1:
+                s = g
+                continue
+
+            Fh = F_hist[:, :hist_len]
+            Xh = X_hist[:, :hist_len]
+            gram = torch.bmm(Fh, Fh.transpose(1, 2))
+            scale = gram.diagonal(dim1=1, dim2=2).mean(dim=1, keepdim=True).unsqueeze(-1)
+            gram = gram + (lam * scale + 1e-12) * eye_m[:hist_len, :hist_len].unsqueeze(0)
+            ones = torch.ones(B, hist_len, 1, device=s.device, dtype=s.dtype)
+            try:
+                w = torch.linalg.solve(gram, ones)
+                alpha = w / (w.sum(dim=1, keepdim=True) + 1e-12)
+                s_aa = (alpha * (Xh + Fh)).sum(dim=1)
+                r_aa = f_residual(s_aa)
+                use_aa = (r_aa.norm(dim=-1) <= 2.0 * r.norm(dim=-1)).unsqueeze(-1)
+                s = torch.where(use_aa, s_aa, g)
+            except RuntimeError:
+                s = g
+
+        return s.reshape(orig_shape), res_norm, iters_done
+
+    @torch.no_grad()
+    def solve_free(
+        self,
+        x_drive: torch.Tensor,
+        s_init: Optional[torch.Tensor] = None,
+        max_iter: int = 35,
+        tol: float = 1e-5,
+    ) -> Tuple[torch.Tensor, float, int]:
+        s0 = torch.zeros_like(x_drive) if s_init is None else s_init
+        x_flat = x_drive.reshape(-1, self.D)
+        return self.anderson_solve(lambda s: self.vector_field(s, x_flat), s0, max_iter=max_iter, tol=tol)
+
+    # --- Exact Centered AsymEP & Exact IFT Adjoint Oracle (Lean Module 3) ---
+    @torch.no_grad()
+    def compute_asymep_grads(
+        self,
+        s_star: torch.Tensor,
+        x_drive: torch.Tensor,
+        grad_L_s: torch.Tensor,
+        beta_nudge: float = 1e-3,
+        mode: GradMode = "centered_asymep",
+        tol: float = 1e-7,
+    ) -> Tuple[Dict[str, torch.Tensor], float, int]:
+        """
+        Backprop-free exact gradients wrt (W_real, mu, omega) for non-conservative equilibria.
+        grad_L_s must be the per-sample loss gradient dL_sample/ds* (averaging across batch B
+        is applied here so loss = mean_b L_sample(s*_b)).
+        """
+        s_flat = s_star.reshape(-1, self.D)
+        x_flat = x_drive.reshape(-1, self.D)
+        g_flat = grad_L_s.reshape(-1, self.D)
+        B = s_flat.shape[0]
+
+        if mode == "exact_adjoint":
+            f_adj = lambda lam: self.vjp_at(s_flat, lam, x_flat) - g_flat
+            lam_hat, adj_res, adj_iters = self.anderson_solve(
+                f_adj, torch.zeros_like(s_flat), max_iter=35, warmup_steps=1, tol=tol
+            )
+        else:
+            def f_nudged(s: torch.Tensor, sign: float) -> torch.Tensor:
+                delta = s - s_flat
+                corr = self.vjp_at(s_flat, delta, x_flat) - self.jvp_at(s_flat, delta, x_flat)
+                return self.vector_field(s, x_flat) + corr - (sign * beta_nudge) * g_flat
+
+            s_pos, res_p, it_p = self.anderson_solve(
+                lambda s: f_nudged(s, +1.0), s_flat, max_iter=30, warmup_steps=1, tol=tol
+            )
+            if mode == "onesided_asymep":
+                lam_hat = (s_pos - s_flat) / beta_nudge
+                adj_res, adj_iters = res_p, it_p
+            else:
+                s_neg, res_n, it_n = self.anderson_solve(
+                    lambda s: f_nudged(s, -1.0), s_flat, max_iter=30, warmup_steps=1, tol=tol
+                )
+                lam_hat = (s_pos - s_neg) / (2.0 * beta_nudge)
+                adj_res, adj_iters = max(res_p, res_n), it_p + it_n
+
+        phi_star = self.phi(s_flat)
+        grad_W = (-(lam_hat.T @ phi_star) / B) * self.coupling_mask
+
+        u, v = s_flat[:, : self.N], s_flat[:, self.N :]
+        lu, lv = lam_hat[:, : self.N], lam_hat[:, self.N :]
+        grad_mu = -(lu * u + lv * v).mean(dim=0)
+        grad_omega = -(-lu * v + lv * u).mean(dim=0)
+
+        return {"W_real": grad_W, "mu": grad_mu, "omega": grad_omega}, adj_res, adj_iters
+
+    # --- Stability Diagnostics & RLS Homeostatic Online Update (Lean Module 6) ---
+    @torch.no_grad()
+    def estimate_sym_log_norm(self, n_power_iters: int = 8) -> float:
+        """Estimate lambda_max((W + W^T)/2) — certified sufficient bound for global contractivity."""
+        W = self.effective_W
+        W_sym = 0.5 * (W + W.T)
+        # Shift so largest eigenvalue is strictly positive for power iteration
+        shift = W_sym.abs().sum(dim=1).max().item() + 1.0
+        v = torch.randn(self.D, device=W.device, dtype=W.dtype)
+        v = v / (v.norm() + 1e-12)
+        for _ in range(n_power_iters):
+            v = W_sym @ v + shift * v
+            v = v / (v.norm() + 1e-12)
+        rayleigh = torch.dot(v, W_sym @ v).item()
+        return rayleigh
+
+    @torch.no_grad()
+    def online_fast_weight_update(
+        self,
+        s_star: torch.Tensor,
+        grad_W: torch.Tensor,
+        eta_fast: float = 0.05,
+        decay: float = 0.01,
+        delta_max: float = 0.005,
+        rls_eps: float = 1.0,
+        max_sym_log_norm: Optional[float] = None,
+    ) -> float:
+        """
+        RLS-normalized, norm-clipped, leak-anchored fast-weight update (Lean Theorem 21):
+            W_{t+1} = (1 - decay) W_t + decay W_0 + clip(-eta / (mean ||phi||^2 + eps) * grad_W, delta_max)
+        Guarantees ||W_t||_op <= ||W_0||_op + delta_max / decay for all t >= 0.
+        """
+        phi_sq = self.phi(s_star.reshape(-1, self.D)).pow(2).sum(dim=-1).mean().item()
+        step = -(eta_fast / (phi_sq + rls_eps)) * grad_W
+        step_norm = torch.linalg.matrix_norm(step, ord=2).item()
+        if step_norm > delta_max:
+            step = step * (delta_max / (step_norm + 1e-12))
+
+        self.W_real.mul_(1.0 - decay).add_(decay * self.W0).add_(step)
+        self.W_real.mul_(self.coupling_mask)
+
+        sym_ln = self.estimate_sym_log_norm()
+        if max_sym_log_norm is not None and sym_ln > max_sym_log_norm:
+            # Softly pull back toward W0 to preserve contractivity invariant
+            blend = 0.5
+            self.W_real.mul_(1.0 - blend).add_(blend * self.W0)
+            sym_ln = self.estimate_sym_log_norm()
+        return sym_ln

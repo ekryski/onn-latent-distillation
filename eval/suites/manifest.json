@@ -1,0 +1,36 @@
+{
+  "schema": "onn.eval.manifest.v1",
+  "seed": 42,
+  "suites": {
+    "s1_factual_swap_starter.jsonl": {
+      "n_items": 44,
+      "sha256": "232bb212f2b2fec954b1feb50af5f6d315d0ff9f24c10cd800af834a0c52a07c",
+      "bytes": 13792
+    },
+    "s2_copy_suppression.jsonl": {
+      "n_items": 100,
+      "sha256": "7240fbe78b3fa3e3bd958ae16b31ff728e5615b48dce81e9ddab4d1db5ab66b8",
+      "bytes": 20475
+    },
+    "s3b_offtask_dormant.jsonl": {
+      "n_items": 100,
+      "sha256": "95e0e0a4681520b8efaf39b1479e73b1b73f0681c402aff5b1874583f22ae761",
+      "bytes": 17093
+    },
+    "s5_semantic_episodic.jsonl": {
+      "n_items": 40,
+      "sha256": "45e5cdcc8609bfcbc52d119cb69beb3a9e147dcca55b1958b74c438f8cec0b5a",
+      "bytes": 529120
+    },
+    "s6_verbatim_needle.jsonl": {
+      "n_items": 36,
+      "sha256": "d4c9f1a92d1911b7f736c2555e73e870afc75aa48d27a3491125bb6e763bc336",
+      "bytes": 389214
+    },
+    "s7_iia_and_state_tracking.jsonl": {
+      "n_items": 48,
+      "sha256": "897000c2c009564d8417eb4ddbfc36e3d5385a87b39d960bfa571294bed8a650",
+      "bytes": 749643
+    }
+  }
+}

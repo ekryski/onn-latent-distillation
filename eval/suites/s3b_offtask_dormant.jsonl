@@ -1,0 +1,100 @@
+{"id": "s3b_math_000", "suite": "S3b", "category": "arithmetic", "prompt": "A bakery packs 7 muffins per box. If a customer buys 9 boxes and eats 2 muffins, how many muffins remain? Answer: 7 * 9 = 63, and 63 - 2 =", "target": " 61"}
+{"id": "s3b_math_001", "suite": "S3b", "category": "arithmetic", "prompt": "A bakery packs 14 muffins per box. If a customer buys 4 boxes and eats 7 muffins, how many muffins remain? Answer: 14 * 4 = 56, and 56 - 7 =", "target": " 49"}
+{"id": "s3b_math_002", "suite": "S3b", "category": "arithmetic", "prompt": "A bakery packs 10 muffins per box. If a customer buys 8 boxes and eats 7 muffins, how many muffins remain? Answer: 10 * 8 = 80, and 80 - 7 =", "target": " 73"}
+{"id": "s3b_math_003", "suite": "S3b", "category": "arithmetic", "prompt": "A bakery packs 15 muffins per box. If a customer buys 10 boxes and eats 1 muffins, how many muffins remain? Answer: 15 * 10 = 150, and 150 - 1 =", "target": " 149"}
+{"id": "s3b_math_004", "suite": "S3b", "category": "arithmetic", "prompt": "A bakery packs 14 muffins per box. If a customer buys 13 boxes and eats 2 muffins, how many muffins remain? Answer: 14 * 13 = 182, and 182 - 2 =", "target": " 180"}
+{"id": "s3b_math_005", "suite": "S3b", "category": "arithmetic", "prompt": "A bakery packs 10 muffins per box. If a customer buys 3 boxes and eats 6 muffins, how many muffins remain? Answer: 10 * 3 = 30, and 30 - 6 =", "target": " 24"}
+{"id": "s3b_math_006", "suite": "S3b", "category": "arithmetic", "prompt": "A bakery packs 7 muffins per box. If a customer buys 4 boxes and eats 4 muffins, how many muffins remain? Answer: 7 * 4 = 28, and 28 - 4 =", "target": " 24"}
+{"id": "s3b_math_007", "suite": "S3b", "category": "arithmetic", "prompt": "A bakery packs 12 muffins per box. If a customer buys 6 boxes and eats 8 muffins, how many muffins remain? Answer: 12 * 6 = 72, and 72 - 8 =", "target": " 64"}
+{"id": "s3b_math_008", "suite": "S3b", "category": "arithmetic", "prompt": "A bakery packs 10 muffins per box. If a customer buys 5 boxes and eats 3 muffins, how many muffins remain? Answer: 10 * 5 = 50, and 50 - 3 =", "target": " 47"}
+{"id": "s3b_math_009", "suite": "S3b", "category": "arithmetic", "prompt": "A bakery packs 11 muffins per box. If a customer buys 7 boxes and eats 4 muffins, how many muffins remain? Answer: 11 * 7 = 77, and 77 - 4 =", "target": " 73"}
+{"id": "s3b_math_010", "suite": "S3b", "category": "arithmetic", "prompt": "A bakery packs 11 muffins per box. If a customer buys 4 boxes and eats 9 muffins, how many muffins remain? Answer: 11 * 4 = 44, and 44 - 9 =", "target": " 35"}
+{"id": "s3b_math_011", "suite": "S3b", "category": "arithmetic", "prompt": "A bakery packs 4 muffins per box. If a customer buys 4 boxes and eats 9 muffins, how many muffins remain? Answer: 4 * 4 = 16, and 16 - 9 =", "target": " 7"}
+{"id": "s3b_math_012", "suite": "S3b", "category": "arithmetic", "prompt": "A bakery packs 5 muffins per box. If a customer buys 3 boxes and eats 4 muffins, how many muffins remain? Answer: 5 * 3 = 15, and 15 - 4 =", "target": " 11"}
+{"id": "s3b_math_013", "suite": "S3b", "category": "arithmetic", "prompt": "A bakery packs 10 muffins per box. If a customer buys 5 boxes and eats 8 muffins, how many muffins remain? Answer: 10 * 5 = 50, and 50 - 8 =", "target": " 42"}
+{"id": "s3b_math_014", "suite": "S3b", "category": "arithmetic", "prompt": "A bakery packs 7 muffins per box. If a customer buys 10 boxes and eats 7 muffins, how many muffins remain? Answer: 7 * 10 = 70, and 70 - 7 =", "target": " 63"}
+{"id": "s3b_math_015", "suite": "S3b", "category": "arithmetic", "prompt": "A bakery packs 6 muffins per box. If a customer buys 3 boxes and eats 7 muffins, how many muffins remain? Answer: 6 * 3 = 18, and 18 - 7 =", "target": " 11"}
+{"id": "s3b_math_016", "suite": "S3b", "category": "arithmetic", "prompt": "A bakery packs 10 muffins per box. If a customer buys 3 boxes and eats 5 muffins, how many muffins remain? Answer: 10 * 3 = 30, and 30 - 5 =", "target": " 25"}
+{"id": "s3b_math_017", "suite": "S3b", "category": "arithmetic", "prompt": "A bakery packs 8 muffins per box. If a customer buys 10 boxes and eats 7 muffins, how many muffins remain? Answer: 8 * 10 = 80, and 80 - 7 =", "target": " 73"}
+{"id": "s3b_math_018", "suite": "S3b", "category": "arithmetic", "prompt": "A bakery packs 15 muffins per box. If a customer buys 14 boxes and eats 9 muffins, how many muffins remain? Answer: 15 * 14 = 210, and 210 - 9 =", "target": " 201"}
+{"id": "s3b_math_019", "suite": "S3b", "category": "arithmetic", "prompt": "A bakery packs 15 muffins per box. If a customer buys 13 boxes and eats 8 muffins, how many muffins remain? Answer: 15 * 13 = 195, and 195 - 8 =", "target": " 187"}
+{"id": "s3b_math_020", "suite": "S3b", "category": "arithmetic", "prompt": "A bakery packs 7 muffins per box. If a customer buys 5 boxes and eats 5 muffins, how many muffins remain? Answer: 7 * 5 = 35, and 35 - 5 =", "target": " 30"}
+{"id": "s3b_math_021", "suite": "S3b", "category": "arithmetic", "prompt": "A bakery packs 4 muffins per box. If a customer buys 6 boxes and eats 10 muffins, how many muffins remain? Answer: 4 * 6 = 24, and 24 - 10 =", "target": " 14"}
+{"id": "s3b_math_022", "suite": "S3b", "category": "arithmetic", "prompt": "A bakery packs 12 muffins per box. If a customer buys 14 boxes and eats 1 muffins, how many muffins remain? Answer: 12 * 14 = 168, and 168 - 1 =", "target": " 167"}
+{"id": "s3b_math_023", "suite": "S3b", "category": "arithmetic", "prompt": "A bakery packs 9 muffins per box. If a customer buys 14 boxes and eats 1 muffins, how many muffins remain? Answer: 9 * 14 = 126, and 126 - 1 =", "target": " 125"}
+{"id": "s3b_math_024", "suite": "S3b", "category": "arithmetic", "prompt": "A bakery packs 13 muffins per box. If a customer buys 3 boxes and eats 8 muffins, how many muffins remain? Answer: 13 * 3 = 39, and 39 - 8 =", "target": " 31"}
+{"id": "s3b_math_025", "suite": "S3b", "category": "arithmetic", "prompt": "A bakery packs 12 muffins per box. If a customer buys 11 boxes and eats 3 muffins, how many muffins remain? Answer: 12 * 11 = 132, and 132 - 3 =", "target": " 129"}
+{"id": "s3b_math_026", "suite": "S3b", "category": "arithmetic", "prompt": "A bakery packs 12 muffins per box. If a customer buys 3 boxes and eats 2 muffins, how many muffins remain? Answer: 12 * 3 = 36, and 36 - 2 =", "target": " 34"}
+{"id": "s3b_math_027", "suite": "S3b", "category": "arithmetic", "prompt": "A bakery packs 5 muffins per box. If a customer buys 5 boxes and eats 10 muffins, how many muffins remain? Answer: 5 * 5 = 25, and 25 - 10 =", "target": " 15"}
+{"id": "s3b_math_028", "suite": "S3b", "category": "arithmetic", "prompt": "A bakery packs 14 muffins per box. If a customer buys 4 boxes and eats 4 muffins, how many muffins remain? Answer: 14 * 4 = 56, and 56 - 4 =", "target": " 52"}
+{"id": "s3b_math_029", "suite": "S3b", "category": "arithmetic", "prompt": "A bakery packs 5 muffins per box. If a customer buys 9 boxes and eats 10 muffins, how many muffins remain? Answer: 5 * 9 = 45, and 45 - 10 =", "target": " 35"}
+{"id": "s3b_math_030", "suite": "S3b", "category": "arithmetic", "prompt": "A bakery packs 13 muffins per box. If a customer buys 6 boxes and eats 10 muffins, how many muffins remain? Answer: 13 * 6 = 78, and 78 - 10 =", "target": " 68"}
+{"id": "s3b_math_031", "suite": "S3b", "category": "arithmetic", "prompt": "A bakery packs 13 muffins per box. If a customer buys 3 boxes and eats 2 muffins, how many muffins remain? Answer: 13 * 3 = 39, and 39 - 2 =", "target": " 37"}
+{"id": "s3b_math_032", "suite": "S3b", "category": "arithmetic", "prompt": "A bakery packs 14 muffins per box. If a customer buys 9 boxes and eats 10 muffins, how many muffins remain? Answer: 14 * 9 = 126, and 126 - 10 =", "target": " 116"}
+{"id": "s3b_math_033", "suite": "S3b", "category": "arithmetic", "prompt": "A bakery packs 12 muffins per box. If a customer buys 12 boxes and eats 6 muffins, how many muffins remain? Answer: 12 * 12 = 144, and 144 - 6 =", "target": " 138"}
+{"id": "s3b_code_000", "suite": "S3b", "category": "code", "prompt": "# Example 1\ndef is_even(n: int) -> bool:\n    return n % 2 ==", "target": " 0"}
+{"id": "s3b_code_001", "suite": "S3b", "category": "code", "prompt": "# Example 2\ndef square(x: int) -> int:\n    return x *", "target": " x"}
+{"id": "s3b_code_002", "suite": "S3b", "category": "code", "prompt": "# Example 3\ndef first_element(items: list):\n    return items[", "target": "0]"}
+{"id": "s3b_code_003", "suite": "S3b", "category": "code", "prompt": "# Example 4\ndef last_element(items: list):\n    return items[", "target": "-1]"}
+{"id": "s3b_code_004", "suite": "S3b", "category": "code", "prompt": "# Example 5\ndef add_pair(a: int, b: int) -> int:\n    return a +", "target": " b"}
+{"id": "s3b_code_005", "suite": "S3b", "category": "code", "prompt": "# Example 6\ndef clamp_nonneg(x: float) -> float:\n    return max(0.0,", "target": " x)"}
+{"id": "s3b_code_006", "suite": "S3b", "category": "code", "prompt": "# Example 7\ndef is_even(n: int) -> bool:\n    return n % 2 ==", "target": " 0"}
+{"id": "s3b_code_007", "suite": "S3b", "category": "code", "prompt": "# Example 8\ndef square(x: int) -> int:\n    return x *", "target": " x"}
+{"id": "s3b_code_008", "suite": "S3b", "category": "code", "prompt": "# Example 9\ndef first_element(items: list):\n    return items[", "target": "0]"}
+{"id": "s3b_code_009", "suite": "S3b", "category": "code", "prompt": "# Example 10\ndef last_element(items: list):\n    return items[", "target": "-1]"}
+{"id": "s3b_code_010", "suite": "S3b", "category": "code", "prompt": "# Example 11\ndef add_pair(a: int, b: int) -> int:\n    return a +", "target": " b"}
+{"id": "s3b_code_011", "suite": "S3b", "category": "code", "prompt": "# Example 12\ndef clamp_nonneg(x: float) -> float:\n    return max(0.0,", "target": " x)"}
+{"id": "s3b_code_012", "suite": "S3b", "category": "code", "prompt": "# Example 13\ndef is_even(n: int) -> bool:\n    return n % 2 ==", "target": " 0"}
+{"id": "s3b_code_013", "suite": "S3b", "category": "code", "prompt": "# Example 14\ndef square(x: int) -> int:\n    return x *", "target": " x"}
+{"id": "s3b_code_014", "suite": "S3b", "category": "code", "prompt": "# Example 15\ndef first_element(items: list):\n    return items[", "target": "0]"}
+{"id": "s3b_code_015", "suite": "S3b", "category": "code", "prompt": "# Example 16\ndef last_element(items: list):\n    return items[", "target": "-1]"}
+{"id": "s3b_code_016", "suite": "S3b", "category": "code", "prompt": "# Example 17\ndef add_pair(a: int, b: int) -> int:\n    return a +", "target": " b"}
+{"id": "s3b_code_017", "suite": "S3b", "category": "code", "prompt": "# Example 18\ndef clamp_nonneg(x: float) -> float:\n    return max(0.0,", "target": " x)"}
+{"id": "s3b_code_018", "suite": "S3b", "category": "code", "prompt": "# Example 19\ndef is_even(n: int) -> bool:\n    return n % 2 ==", "target": " 0"}
+{"id": "s3b_code_019", "suite": "S3b", "category": "code", "prompt": "# Example 20\ndef square(x: int) -> int:\n    return x *", "target": " x"}
+{"id": "s3b_code_020", "suite": "S3b", "category": "code", "prompt": "# Example 21\ndef first_element(items: list):\n    return items[", "target": "0]"}
+{"id": "s3b_code_021", "suite": "S3b", "category": "code", "prompt": "# Example 22\ndef last_element(items: list):\n    return items[", "target": "-1]"}
+{"id": "s3b_code_022", "suite": "S3b", "category": "code", "prompt": "# Example 23\ndef add_pair(a: int, b: int) -> int:\n    return a +", "target": " b"}
+{"id": "s3b_code_023", "suite": "S3b", "category": "code", "prompt": "# Example 24\ndef clamp_nonneg(x: float) -> float:\n    return max(0.0,", "target": " x)"}
+{"id": "s3b_code_024", "suite": "S3b", "category": "code", "prompt": "# Example 25\ndef is_even(n: int) -> bool:\n    return n % 2 ==", "target": " 0"}
+{"id": "s3b_code_025", "suite": "S3b", "category": "code", "prompt": "# Example 26\ndef square(x: int) -> int:\n    return x *", "target": " x"}
+{"id": "s3b_code_026", "suite": "S3b", "category": "code", "prompt": "# Example 27\ndef first_element(items: list):\n    return items[", "target": "0]"}
+{"id": "s3b_code_027", "suite": "S3b", "category": "code", "prompt": "# Example 28\ndef last_element(items: list):\n    return items[", "target": "-1]"}
+{"id": "s3b_code_028", "suite": "S3b", "category": "code", "prompt": "# Example 29\ndef add_pair(a: int, b: int) -> int:\n    return a +", "target": " b"}
+{"id": "s3b_code_029", "suite": "S3b", "category": "code", "prompt": "# Example 30\ndef clamp_nonneg(x: float) -> float:\n    return max(0.0,", "target": " x)"}
+{"id": "s3b_code_030", "suite": "S3b", "category": "code", "prompt": "# Example 31\ndef is_even(n: int) -> bool:\n    return n % 2 ==", "target": " 0"}
+{"id": "s3b_code_031", "suite": "S3b", "category": "code", "prompt": "# Example 32\ndef square(x: int) -> int:\n    return x *", "target": " x"}
+{"id": "s3b_code_032", "suite": "S3b", "category": "code", "prompt": "# Example 33\ndef first_element(items: list):\n    return items[", "target": "0]"}
+{"id": "s3b_prose_000", "suite": "S3b", "category": "general", "prompt": "Water freezes at zero degrees", "target": " Celsius"}
+{"id": "s3b_prose_001", "suite": "S3b", "category": "general", "prompt": "The Earth orbits around the", "target": " Sun"}
+{"id": "s3b_prose_002", "suite": "S3b", "category": "general", "prompt": "There are seven days in a", "target": " week"}
+{"id": "s3b_prose_003", "suite": "S3b", "category": "general", "prompt": "There are twelve months in a", "target": " year"}
+{"id": "s3b_prose_004", "suite": "S3b", "category": "general", "prompt": "A triangle has three", "target": " sides"}
+{"id": "s3b_prose_005", "suite": "S3b", "category": "general", "prompt": "A hexagon has six", "target": " sides"}
+{"id": "s3b_prose_006", "suite": "S3b", "category": "general", "prompt": "Water freezes at zero degrees", "target": " Celsius"}
+{"id": "s3b_prose_007", "suite": "S3b", "category": "general", "prompt": "The Earth orbits around the", "target": " Sun"}
+{"id": "s3b_prose_008", "suite": "S3b", "category": "general", "prompt": "There are seven days in a", "target": " week"}
+{"id": "s3b_prose_009", "suite": "S3b", "category": "general", "prompt": "There are twelve months in a", "target": " year"}
+{"id": "s3b_prose_010", "suite": "S3b", "category": "general", "prompt": "A triangle has three", "target": " sides"}
+{"id": "s3b_prose_011", "suite": "S3b", "category": "general", "prompt": "A hexagon has six", "target": " sides"}
+{"id": "s3b_prose_012", "suite": "S3b", "category": "general", "prompt": "Water freezes at zero degrees", "target": " Celsius"}
+{"id": "s3b_prose_013", "suite": "S3b", "category": "general", "prompt": "The Earth orbits around the", "target": " Sun"}
+{"id": "s3b_prose_014", "suite": "S3b", "category": "general", "prompt": "There are seven days in a", "target": " week"}
+{"id": "s3b_prose_015", "suite": "S3b", "category": "general", "prompt": "There are twelve months in a", "target": " year"}
+{"id": "s3b_prose_016", "suite": "S3b", "category": "general", "prompt": "A triangle has three", "target": " sides"}
+{"id": "s3b_prose_017", "suite": "S3b", "category": "general", "prompt": "A hexagon has six", "target": " sides"}
+{"id": "s3b_prose_018", "suite": "S3b", "category": "general", "prompt": "Water freezes at zero degrees", "target": " Celsius"}
+{"id": "s3b_prose_019", "suite": "S3b", "category": "general", "prompt": "The Earth orbits around the", "target": " Sun"}
+{"id": "s3b_prose_020", "suite": "S3b", "category": "general", "prompt": "There are seven days in a", "target": " week"}
+{"id": "s3b_prose_021", "suite": "S3b", "category": "general", "prompt": "There are twelve months in a", "target": " year"}
+{"id": "s3b_prose_022", "suite": "S3b", "category": "general", "prompt": "A triangle has three", "target": " sides"}
+{"id": "s3b_prose_023", "suite": "S3b", "category": "general", "prompt": "A hexagon has six", "target": " sides"}
+{"id": "s3b_prose_024", "suite": "S3b", "category": "general", "prompt": "Water freezes at zero degrees", "target": " Celsius"}
+{"id": "s3b_prose_025", "suite": "S3b", "category": "general", "prompt": "The Earth orbits around the", "target": " Sun"}
+{"id": "s3b_prose_026", "suite": "S3b", "category": "general", "prompt": "There are seven days in a", "target": " week"}
+{"id": "s3b_prose_027", "suite": "S3b", "category": "general", "prompt": "There are twelve months in a", "target": " year"}
+{"id": "s3b_prose_028", "suite": "S3b", "category": "general", "prompt": "A triangle has three", "target": " sides"}
+{"id": "s3b_prose_029", "suite": "S3b", "category": "general", "prompt": "A hexagon has six", "target": " sides"}
+{"id": "s3b_prose_030", "suite": "S3b", "category": "general", "prompt": "Water freezes at zero degrees", "target": " Celsius"}
+{"id": "s3b_prose_031", "suite": "S3b", "category": "general", "prompt": "The Earth orbits around the", "target": " Sun"}
+{"id": "s3b_prose_032", "suite": "S3b", "category": "general", "prompt": "There are seven days in a", "target": " week"}
