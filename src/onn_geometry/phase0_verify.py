@@ -141,23 +141,29 @@ def gate_g2_asymep_oracle(seed: int = 0) -> Dict[str, Any]:
     cos_ep_fd = _cos(ep_t, fd_t)
     rel_ep_fd = _rel_l2(ep_t, fd_t)
 
-    # 4. Skew-symmetric learning test (proves asymmetric learning works!)
-    bank_skew = RealWidelyLinearStuartLandau(N=8, gamma_leak=1.0, mu_init=0.0, omega_scale=0.0, init_spectral_scale=0.01).double()
+    # 4. Realizable skew-symmetric teacher learning test (proves asymmetric learning works!)
+    teacher_skew = RealWidelyLinearStuartLandau(N=8, gamma_leak=1.0, mu_init=0.0, omega_scale=0.0, init_spectral_scale=0.0).double()
     Q = torch.randn(16, 16, dtype=torch.float64)
-    W_skew = 0.35 * (Q - Q.T) / torch.linalg.matrix_norm(Q - Q.T, ord=2)
-    X_tr = torch.randn(64, 16, dtype=torch.float64) * 0.5
-    Y_tr = X_tr + X_tr @ W_skew.T
+    W_skew = 0.45 * (Q - Q.T) / torch.linalg.matrix_norm(Q - Q.T, ord=2)
+    with torch.no_grad():
+        teacher_skew.W_real.copy_(W_skew)
+    X_tr = torch.randn(64, 16, dtype=torch.float64) * 0.6
+    Y_tr, _, _ = teacher_skew.solve_free(X_tr, tol=1e-11)
+
+    bank_skew = RealWidelyLinearStuartLandau(N=8, gamma_leak=1.0, mu_init=0.0, omega_scale=0.0, init_spectral_scale=0.0).double()
+    with torch.no_grad():
+        bank_skew.W_real.zero_()  # Start strictly symmetric (zero)!
     init_loss = None
     final_loss = None
-    for step in range(40):
-        s_f, _, _ = bank_skew.solve_free(X_tr, tol=1e-8)
+    for _ in range(60):
+        s_f, _, _ = bank_skew.solve_free(X_tr, tol=1e-9)
         loss = 0.5 * (s_f - Y_tr).pow(2).sum(dim=-1).mean().item()
         if init_loss is None:
             init_loss = loss
         final_loss = loss
-        grads, _, _ = bank_skew.compute_asymep_grads(s_f, X_tr, s_f - Y_tr, beta_nudge=1e-3, mode="centered_asymep", tol=1e-9)
+        grads, _, _ = bank_skew.compute_asymep_grads(s_f, X_tr, s_f - Y_tr, beta_nudge=1e-3, mode="centered_asymep", tol=1e-10)
         with torch.no_grad():
-            bank_skew.W_real.sub_(0.5 * grads["W_real"])
+            bank_skew.W_real.sub_(1.5 * grads["W_real"])
     skew_asym_norm = (bank_skew.W_real - bank_skew.W_real.T).norm().item()
 
     passed = (
@@ -168,7 +174,7 @@ def gate_g2_asymep_oracle(seed: int = 0) -> Dict[str, Any]:
         and rel_ep_adj < 1e-4
         and cos_ep_fd > 0.9999
         and rel_ep_fd < 1e-3
-        and final_loss < 0.15 * init_loss
+        and final_loss < 0.05 * init_loss
         and skew_asym_norm > 0.5
     )
     return {

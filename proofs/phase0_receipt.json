@@ -1,0 +1,69 @@
+{
+  "schema": "onn.phase0.receipt.v1",
+  "seed": 0,
+  "G1.0_procrustes": {
+    "passed": true,
+    "R_recovery_err": 1.237270277845657e-14,
+    "fwd_max_err": 2.1760371282653068e-14,
+    "stiefel_err": 2.220446049250313e-15,
+    "noisy_s_product_le_1": 0.06764528153564105,
+    "dormant_gate_fit": {
+      "pos_recall": 1.0,
+      "neg_fpr": 0.0
+    },
+    "dormant_neg_verdict": "CERTIFIED_CLOSED",
+    "dormant_neg_margin_over_eta": 272322.1502494837
+  },
+  "G2.0_asymep_oracle": {
+    "passed": true,
+    "widely_linear_iso_err": 1.1102230246251565e-16,
+    "free_res": 4.241107465219329e-12,
+    "free_iters": 29,
+    "zero_loss_max_grad": 0.0,
+    "asymep_vs_ift_cos": 1.0,
+    "asymep_vs_ift_rel_l2": 5.789763692119449e-09,
+    "asymep_vs_fd_cos": 0.999999999980001,
+    "asymep_vs_fd_rel_l2": 6.332259704085099e-06,
+    "skew_loss_ratio": 0.005447708449885814,
+    "skew_learned_asym_norm": 1.8956596983077918
+  },
+  "G3.0_swiglu_resolvent": {
+    "passed": true,
+    "j_swiglu_at_zero_max": 0.0,
+    "bipartite_eq_err": 3.703034767710278e-07,
+    "bipartite_res": 6.928258655669595e-07,
+    "r2_ridge": 0.40312393027984106,
+    "r2_buggy_fold": 0.10521161857333206,
+    "resolvent_exact_err": 3.3680569444527464e-10,
+    "resolvent_stats": {
+      "max_real_eig_W_deq": 0.13398872742388018,
+      "resolvent_identity_err": 1.0438151794705714e-10
+    },
+    "head_taxonomy_ok": [
+      "ZSD",
+      "Sink-Dead",
+      "Live-Negative",
+      "Live-Positive"
+    ]
+  },
+  "G4.0_online_stability_mqar": {
+    "passed": true,
+    "online_max_op_norm": 0.5712109804153442,
+    "lean_theoretical_bound": 0.8164218664169312,
+    "uncoupled_T60_retained_amp": 8.142704851479344e-31,
+    "deltanet_mqar_k16_cos": 0.9305302500724792
+  },
+  "known_bad_controls": {
+    "passed": true,
+    "rejected": "6/6",
+    "details": {
+      "kb1_buggy_curl_fix_rejected": true,
+      "kb2_hermitian_update_rejected": true,
+      "kb3_f3_bifurcation_rejected": true,
+      "kb4_buggy_swiglu_fold_rejected": true,
+      "kb5_unclipped_online_rejected": true,
+      "kb6_deadband_fail_closed_rejected": true
+    }
+  },
+  "verdict": "PASS"
+}

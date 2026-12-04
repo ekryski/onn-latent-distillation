@@ -270,8 +270,8 @@ class RealWidelyLinearStuartLandau(nn.Module):
         s0: torch.Tensor,
         max_iter: int = 35,
         m: int = 6,
-        dt: float = 0.25,
-        lam: float = 1e-4,
+        dt: float = 0.35,
+        lam: float = 1e-6,
         tol: float = 1e-5,
         warmup_steps: int = 2,
     ) -> Tuple[torch.Tensor, float, int]:
@@ -313,7 +313,8 @@ class RealWidelyLinearStuartLandau(nn.Module):
             Xh = X_hist[:, :hist_len]
             gram = torch.bmm(Fh, Fh.transpose(1, 2))
             scale = gram.diagonal(dim1=1, dim2=2).mean(dim=1, keepdim=True).unsqueeze(-1)
-            gram = gram + (lam * scale + 1e-12) * eye_m[:hist_len, :hist_len].unsqueeze(0)
+            eps_floor = 1e-24 if s.dtype == torch.float64 else 1e-12
+            gram = gram + (lam * scale + eps_floor) * eye_m[:hist_len, :hist_len].unsqueeze(0)
             ones = torch.ones(B, hist_len, 1, device=s.device, dtype=s.dtype)
             try:
                 w = torch.linalg.solve(gram, ones)
