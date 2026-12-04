@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Lean 4 / Lake build caches
+lean/.lake/
+lean/lake-manifest.json
+
+# Generated eval artifacts & model caches
+runs/
+*.safetensors
+*.pt
+*.bin
+.hf_cache/
+
+# OS
+.DS_Store
