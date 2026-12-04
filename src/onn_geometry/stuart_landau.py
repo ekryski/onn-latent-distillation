@@ -13,7 +13,7 @@ Real-coordinate widely-linear Complex Stuart-Landau oscillator bank with:
 from __future__ import annotations
 
 import math
-from typing import Callable, Dict, Literal, Optional, Tuple
+from typing import Any, Callable, Dict, Literal, Optional, Tuple
 
 import torch
 import torch.nn as nn
@@ -501,6 +501,126 @@ class RealWidelyLinearStuartLandau(nn.Module):
             v = v / sigma
         return min(sigma, frob)
 
+    @staticmethod
+    @torch.no_grad()
+    def estimate_numerical_radius(M: torch.Tensor, n_angles: int = 16) -> float:
+        """
+        Family 325 Complete Crouzeix numerical radius:
+            w(M) = max_{theta in [0, 2*pi)} lambda_max(Re(e^{i*theta} M))
+        For real M, Re(e^{i*theta} M) = cos(theta)*(M + M^T)/2 + i*sin(theta)*(M - M^T)/2.
+        Evaluated in float64 on CPU via batched Hermitian eigvalsh; bounds every k-step
+        non-normal matrix polynomial via ||P[M]||_2 <= 2 sup_{|z| <= w(M)} ||P(z)||_2.
+        """
+        M_cpu = M.detach().to(device="cpu", dtype=torch.float64)
+        frob = M_cpu.norm().item()
+        if not math.isfinite(frob) or frob < 1e-12:
+            return 0.0
+        sym = 0.5 * (M_cpu + M_cpu.T)
+        skew = 0.5 * (M_cpu - M_cpu.T)
+        thetas = torch.linspace(0.0, math.pi, steps=n_angles + 1, dtype=torch.float64)[:-1]
+        c = torch.cos(thetas).view(-1, 1, 1)
+        s = torch.sin(thetas).view(-1, 1, 1)
+        H = torch.complex(c * sym.unsqueeze(0), s * skew.unsqueeze(0))
+        eigs = torch.linalg.eigvalsh(H)
+        return float(eigs.abs().max().item())
+
+    @staticmethod
+    @torch.no_grad()
+    def compute_closed_gate_leakage_horizon(gates: torch.Tensor, delta: float = 1e-3) -> Dict[str, float]:
+        """
+        Family 148 closed-gate leakage horizon under soft gating Theta_t = (1 - g_t) Theta_{t-1} + g_t v_t:
+            chi_closed = -E[log(1 - g_t)],   L_hold(delta) = log(1 / delta) / chi_closed.
+        Returns finite L_hold for soft gates and math.inf when chi_closed == 0 (hard zero-bypass).
+        """
+        g = gates.detach().to(device="cpu", dtype=torch.float64).clamp(0.0, 1.0 - 1e-12)
+        chi_mean = float((-torch.log1p(-g)).mean().item())
+        chi_max = float((-torch.log1p(-g)).max().item())
+        log_inv_d = math.log(1.0 / max(delta, 1e-15))
+        l_mean = float("inf") if chi_mean <= 1e-15 else log_inv_d / chi_mean
+        l_worst = float("inf") if chi_max <= 1e-15 else log_inv_d / chi_max
+        return {
+            "chi_closed_mean": chi_mean,
+            "chi_closed_max": chi_max,
+            "L_hold_mean_tokens": l_mean,
+            "L_hold_worst_tokens": l_worst,
+        }
+
+    @staticmethod
+    @torch.no_grad()
+    def oscillator_xray(
+        W: torch.Tensor,
+        s_traj: Optional[torch.Tensor] = None,
+        W0: Optional[torch.Tensor] = None,
+        n_angles: int = 16,
+    ) -> Dict[str, Any]:
+        """
+        6-point Oscillator X-Ray spectral, asymmetry, effective-rank, Crouzeix, and PLV audit.
+        Proves whether the oscillator's learned couplings W carry structured non-reciprocal dynamics
+        rather than collapsing to symmetric, rank-1, or incoherent noise.
+        """
+        W_cpu = W.detach().to(device="cpu", dtype=torch.float64)
+        frob = float(W_cpu.norm().item())
+        sym = 0.5 * (W_cpu + W_cpu.T)
+        skew = 0.5 * (W_cpu - W_cpu.T)
+        skew_ratio = float(skew.norm().item() / (frob + 1e-12))
+
+        sym_log_norm = float(torch.linalg.eigvalsh(sym).max().item()) if frob > 1e-12 else 0.0
+        w_crouzeix = RealWidelyLinearStuartLandau.estimate_numerical_radius(W_cpu, n_angles=n_angles)
+
+        eigs = torch.linalg.eigvals(W_cpu) if frob > 1e-12 else torch.zeros(1, dtype=torch.complex128)
+        spec_radius = float(eigs.abs().max().item())
+        max_real_eig = float(eigs.real.max().item())
+        max_imag_eig = float(eigs.imag.abs().max().item())
+
+        svals = torch.linalg.svdvals(W_cpu)
+        op_norm = float(svals[0].item()) if svals.numel() > 0 else 0.0
+        p = (svals * svals) / (svals.pow(2).sum() + 1e-18)
+        eff_rank = float(torch.exp(-(p * (p.clamp_min(1e-18)).log()).sum()).item()) if frob > 1e-12 else 0.0
+
+        report: Dict[str, Any] = {
+            "op_norm": round(op_norm, 5),
+            "frob_norm": round(frob, 5),
+            "sym_log_norm": round(sym_log_norm, 5),
+            "crouzeix_num_radius": round(w_crouzeix, 5),
+            "crouzeix_2w_bound": round(2.0 * w_crouzeix, 5),
+            "spectral_radius": round(spec_radius, 5),
+            "max_real_eig": round(max_real_eig, 5),
+            "max_imag_eig": round(max_imag_eig, 5),
+            "skew_ratio": round(skew_ratio, 5),
+            "effective_rank": round(eff_rank, 3),
+            "top5_singular_vals": [round(float(x), 4) for x in svals[:5].tolist()],
+        }
+
+        if W0 is not None:
+            dW = W_cpu - W0.detach().to(device="cpu", dtype=torch.float64)
+            dsvals = torch.linalg.svdvals(dW)
+            dfrob = float(dW.norm().item())
+            dp = (dsvals * dsvals) / (dsvals.pow(2).sum() + 1e-18)
+            deff_rank = float(torch.exp(-(dp * (dp.clamp_min(1e-18)).log()).sum()).item()) if dfrob > 1e-12 else 0.0
+            dskew_ratio = float((0.5 * (dW - dW.T)).norm().item() / (dfrob + 1e-12))
+            report["delta_W_op_norm"] = round(float(dsvals[0].item()), 5)
+            report["delta_W_frob_norm"] = round(dfrob, 5)
+            report["delta_W_effective_rank"] = round(deff_rank, 3)
+            report["delta_W_skew_ratio"] = round(dskew_ratio, 5)
+
+        if s_traj is not None and s_traj.ndim == 2 and s_traj.shape[0] >= 2:
+            S_cpu = s_traj.detach().to(device="cpu", dtype=torch.float64)
+            N_osc = S_cpu.shape[1] // 2
+            u, v = S_cpu[:, :N_osc], S_cpu[:, N_osc:]
+            phases = torch.atan2(v, u)  # (T, N_osc)
+            unit_z = torch.complex(torch.cos(phases), torch.sin(phases))  # (T, N_osc)
+            # Pairwise PLV matrix: |mean_t exp(i (phi_j(t) - phi_k(t)))| = |Z^H Z| / T
+            plv_mat = (unit_z.conj().T @ unit_z).abs() / float(S_cpu.shape[0])
+            mask = ~torch.eye(N_osc, dtype=torch.bool)
+            off_diag = plv_mat[mask]
+            amp = torch.sqrt(u * u + v * v)
+            report["plv_mean"] = round(float(off_diag.mean().item()), 5) if off_diag.numel() > 0 else 0.0
+            report["plv_p90"] = round(float(torch.quantile(off_diag, 0.90).item()), 5) if off_diag.numel() > 0 else 0.0
+            report["mean_osc_amp"] = round(float(amp.mean().item()), 5)
+            report["max_osc_amp"] = round(float(amp.max().item()), 5)
+
+        return report
+
     @torch.no_grad()
     def online_fast_weight_update(
         self,
@@ -511,11 +631,13 @@ class RealWidelyLinearStuartLandau(nn.Module):
         delta_max: float = 0.005,
         rls_eps: float = 1.0,
         max_sym_log_norm: Optional[float] = None,
+        max_crouzeix_radius: Optional[float] = None,
     ) -> float:
         """
         RLS-normalized, norm-clipped, leak-anchored fast-weight update (Lean Theorem 21):
             W_{t+1} = (1 - decay) W_t + decay W_0 + clip(-eta / (mean ||phi||^2 + eps) * grad_W, delta_max)
         Guarantees ||W_t||_op <= ||W_0||_op + delta_max / decay for all t >= 0.
+        Optionally enforces Family 325 Complete Crouzeix numerical radius w(W) <= max_crouzeix_radius.
         """
         phi_sq = self.phi(s_star.reshape(-1, self.D)).pow(2).sum(dim=-1).mean().item()
         step = -(eta_fast / (phi_sq + rls_eps)) * grad_W
@@ -532,4 +654,10 @@ class RealWidelyLinearStuartLandau(nn.Module):
             blend = 0.5
             self.W_real.mul_(1.0 - blend).add_(blend * self.W0)
             sym_ln = self.estimate_sym_log_norm()
+        if max_crouzeix_radius is not None:
+            w_rad = self.estimate_numerical_radius(self.effective_W, n_angles=12)
+            if w_rad > max_crouzeix_radius:
+                scale = max_crouzeix_radius / (w_rad + 1e-12)
+                self.W_real.mul_(scale).add_((1.0 - scale) * self.W0)
+                sym_ln = self.estimate_sym_log_norm()
         return sym_ln

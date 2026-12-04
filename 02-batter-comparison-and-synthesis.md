@@ -80,3 +80,49 @@ Rather than competing with `batter` on structured `(Scope, Key, Time)` state tra
 
 2. **Target Pathway 4 at `batter`'s True Open Niche:**
    - Do **not** pit Pathway 4 against `Egg Bus v2.1` on structured key-value rollbacks. Target Pathway 4 specifically at **unstructured long-range prose perplexity (PG-19 / GovReport), fuzzy/noisy semantic episodic recall, and continuous latent state compression**—the exact regime where `Egg Bus v2.1` currently falls back to its flat 512-slot `semantic_prose` cosine bank.
+
+---
+
+## 5. Addendum (2026-12-04): `Egg Bus v2.1` / `v3`, `batter` Retrospective & Direct Upgrades Folded Into Our Ablations
+
+Auditing the Dec 4 releases of `waffuruai/egg` (`waffuru-egg-paper.md` v2.1, `docs/proofs/`, `docs/research/02-oscillator-and-dead-heads/`, `docs/research/03-egg-timer-v1-to-3d-v2/`, `crates/wegg-core/src/math.rs`, issue `#9`) and `waffuruai/batter` (`docs/batter_retrospective.md`, `crates/batter-verify/src/known_bad.rs`, issues `#17`, `#19`–`#24`) surfaced seven concrete mathematical/engineering upgrades and a list of already-refuted dead ends.
+
+### 5.1 `Egg Bus v3` Unstructured Episodic Benchmark & Strategic Reframing
+
+In `waffuruai/egg#9` (`wegg-core v0.2.0`), Tom extended `3D Egg Bus v2.1` into **unstructured multi-session episodic memory** on **`Nemotron-3.5-Bolt-E4B` (`BF16`)** (NVIDIA GB10):
+- **`LongMemEval-S` (`n=35` stratified):** `74.3%` (`1.63 s/query`, `59×` faster) vs. Stock `37.1%` (`96.1 s/query`) and fair Hybrid Okapi BM25 + `bge-small-en-v1.5` RAG `62.9%` (`4.81 s/query`).
+- **`RULER 32K–64K` (`n=18`):** `98.1%` (`100% @ 32K`, `96.3% @ 64K`) vs. Stock `39.8%` and Hybrid RAG `32.4%`.
+- **Verification:** `12/12` (`100%`) unstructured 3D Causal IIA on persisted `< 1 MB` `.egg` snapshots (`790–862 KB` for 50 sessions), `20/20` dormant controls at `0.000000` max logit diff, `35/35` cross-session SHA-256 invariance.
+- **How it works:** Hybrid BM25 + bigram + proper-noun + **learned `L22` dense semantic vector (`attach_session_bus_vector`)** + Stage-2 grounded-entity certification on top of Lemma A.1 `L22` read gating + associative RULER monoids (`VT`, `MK-MV-NIAH`, `FWE`).
+
+**Updated Positioning for Our ONN Pathway 4 Ablations:**
+- **Include an explicit neuro-symbolic discrete/paraboloid ceiling arm** alongside `full_kv` and `oracle_delta_tap` on verbatim lookup (`S6`) and exact state tracking (`S7`), rather than claiming continuous neural fast weights beat `f64` hash/paraboloid cubes on symbolic rollbacks.
+- **Focus continuous ONN/SSM ablations (`ONN-AsymEP`, `D-LinOSS`, `DeltaNet`)** on regimes where fixed-size continuous dynamical state and backprop-free local adaptation genuinely complement or outperform symbolic indices: dense semantic episodic compression (`S5`), continuous state interpolation, and local online adaptation without backprop.
+
+### 5.2 Seven Concrete Upgrades Adopted Into Our Harness
+
+1. **Family 325 Complete Crouzeix Numerical-Radius Guard (`batter#22`, `egg` Theorem 6):**
+   - Our original stability check only bounded the symmetric part $\lambda_{\max}((W + W^\top)/2)$ (the $\theta = 0$ slice). For asymmetric / non-normal $W_{\mathbb{R}}$ (AsymEP, D-LinOSS, stacked ZSD readers), the full **numerical radius** $w(A) = \max_\theta \lambda_{\max}(\operatorname{Re}(e^{i\theta} A))$ bounds every $k$-step matrix polynomial simultaneously via $\|P[A]\|_2 \le 2 \sup_{z \in W(A)} \|P(z)\|_2$ (`< 1 ms` CPU for `256x256`). Adopted into `stuart_landau.py`, `phase0_verify.py`, and our 6-point Oscillator X-Ray.
+2. **Breaking the Frozen-Reader Wall + `1 / sqrt(choke)` PreGate Scaling (`02-mid-stack-zsd-reader`, `batter_retrospective.md` Fake Win #3):**
+   - Frozen upper layers hit a hard causal ceiling on relational reasoning (`Compare` = `25%` ID, `8.3%` OODBio), whereas co-training upper ZSD reader adapters under counterfactual-pair supervision lifted `Compare` to `91.7%–100%` at `0.00000` Dormant KL and `0.00216` Forced-Open KL.
+   - On `Qwen3.5-0.8B` (`7.18×` mean / `8.73×` max output-gate choke), un-normalized PreGate implicitly multiplies `o_proj` LR by `~7.3×` and blows up held-out KL. Scaling per-layer PreGate alpha by **`1 / sqrt(layer_choke)`** fixes the overshoot (`+11.0 pp` exact, `4.2×` lower Forced-Open KL).
+3. **Family 148 Closed-Gate Leakage Horizon ($L_{\text{hold}}$) & Family 251 Discrete Snapping (`egg` Theorem 5):**
+   - Under soft gating $\Theta_t = (1 - g_t)\Theta_{t-1} + g_t v_t$, closed-gate leakage $\chi_{\text{closed}} = -\mathbb{E}[\log(1 - g_t)]$ erases state below resolution $\delta$ in $L_{\text{hold}}(\delta) = \log(1/\delta) / \chi_{\text{closed}}$. Adopted as an explicit **soft vs. hard/straight-through write-gate** ablation in Stage-2 v3.
+4. **Strict `f32`/`f64` Control-Path Precision (`batter#22`, `egg` Theorem 1):**
+   - `bf16`'s largest value `< 1.0` is `0.99609375` (half-life `~177` steps: `0.99609375^500 = 0.141`), and `f32` quadratic/paraboloid keys collide at $k \ge 2^{12} = 4096$. All ONN phases, oscillator damping/frequencies, decays, and gate logits are pinned to `f32`/`f64`, with `kb7_bf16_decay_or_soft_leak` added to Phase 0.
+5. **Dual-KL Collateral Audit (`Dormant KL` + `Forced-Open KL`) + `8/8` Known-Bad Controls (`batter_retrospective.md`, `known_bad.rs`):**
+   - Dormant KL (`0.00000`) proves the gate closes; **Forced-Open KL** (forcing the sidecar/adapter ON during off-task prompts) proves the underlying injection geometry does not wreck untouched chat/math even if the gate misfires. Expanded `phase0_verify.py` from `6/6` to `8/8` known-bad controls (`kb7_bf16_decay_or_soft_leak` + `kb8_bos_sink_hijack`).
+6. **Zero-Training Sink-Theft & Active-Erasure Diagnostic (`09-future-idea-sink-theft-diagnostic`, Fake Wins #1–#2):**
+   - Strictly separate virtual sinks ($p_{\text{sink}} \ge 0.10$, $V_{\text{sink}} = 0$) from physical token-0 BOS sinks ($p_0 \ge 0.85$ over $t \ge 8$, excluding trailing EOS!), and run the **Rank-#2 Behind BOS Test + Active-Erasure Cosine $\cos(W_O \alpha_0 v_0, u_{\text{target}})$ + Zero-Training Sink-Logit Clamping** across `Qwen3-0.6B` vs. `Qwen3.5-0.8B`.
+7. **2-Layer GELU Gate/Router (Family 096) + Dual-View Token-MIL (`Pothole #6`) + Prefill Parity Gate (`batter#23`):**
+   - Family 096 proves 1-layer linear probes hit a $9/(8\pi)$ ceiling for $k \ge 3$ classes; long-prompt mean pooling dilutes 1–3 token cues as `1/T` (fixed by Dual-View Token-MIL); any cross-backend prefill comparison must check per-layer hidden-state max-abs parity at `n_query >= 16`.
+
+### 5.3 Already Audited & Rejected Dead Ends (Do Not Repeat)
+
+- **Vilenkin Basis KV decomposition** — tested and refuted on RoPE `head_dim = 128` (no energy compaction).
+- **Family 143 Quintic Liénard bistable latch** — rejected vs. discrete unit-circle / monoid snapping.
+- **Families 093 & 101 Log-Sobolev / isotropic entropy bounds** — violated because Layer-0 `K` projections have excess kurtosis `-1.56 < -1.2` (non-log-concave).
+- **Families 149 (weakly reversible mass-action) & 116 (noncommutative matrix hitting points)** — audited and rejected.
+- **Prepending raw Layer-0 bus embeddings at position 0** — `0%` IIA due to BOS sink capture and RoPE shift; always splice contextualized mid-stack states right before the query/assistant turn.
+- **Training small models with raw long context visible without counterfactual masking** — gradient descent exploits raw-token shortcuts (`0/48` IIA on `DSpark`, matching our Stage-2 v1 finding).
+- **Rank inflation (`r=32`) + `1.35×` Q/O gain on GQA** — bleeds K/V into sibling Live Q heads and triggers repetition loops.

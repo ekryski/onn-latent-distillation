@@ -1,5 +1,5 @@
 {
-  "schema": "onn.phase0.receipt.v1",
+  "schema": "onn.phase0.receipt.v2",
   "seed": 0,
   "G1.0_procrustes": {
     "passed": true,
@@ -25,7 +25,31 @@
     "asymep_vs_fd_cos": 0.9999999999867037,
     "asymep_vs_fd_rel_l2": 5.551029963302191e-06,
     "skew_loss_ratio": 0.005447709077355405,
-    "skew_learned_asym_norm": 1.8956596867175777
+    "skew_learned_asym_norm": 1.8956596867175777,
+    "crouzeix_skew_xray": {
+      "op_norm": 0.43451,
+      "frob_norm": 0.95178,
+      "sym_log_norm": 0.03855,
+      "crouzeix_num_radius": 0.41701,
+      "crouzeix_2w_bound": 0.83401,
+      "spectral_radius": 0.41537,
+      "max_real_eig": -0.00023,
+      "max_imag_eig": 0.41532,
+      "skew_ratio": 0.99585,
+      "effective_rank": 9.966,
+      "top5_singular_vals": [
+        0.4345,
+        0.4052,
+        0.337,
+        0.2954,
+        0.2696
+      ]
+    },
+    "pure_skew_sym_vs_w_vs_op": [
+      0.0,
+      0.45,
+      0.45
+    ]
   },
   "G3.0_swiglu_resolvent": {
     "passed": true,
@@ -55,14 +79,16 @@
   },
   "known_bad_controls": {
     "passed": true,
-    "rejected": "6/6",
+    "rejected": "8/8",
     "details": {
       "kb1_buggy_curl_fix_rejected": true,
       "kb2_hermitian_update_rejected": true,
       "kb3_f3_bifurcation_rejected": true,
       "kb4_buggy_swiglu_fold_rejected": true,
       "kb5_unclipped_online_rejected": true,
-      "kb6_deadband_fail_closed_rejected": true
+      "kb6_deadband_fail_closed_rejected": true,
+      "kb7_bf16_decay_or_soft_leak_rejected": true,
+      "kb8_bos_sink_hijack_rejected": true
     }
   },
   "verdict": "PASS"

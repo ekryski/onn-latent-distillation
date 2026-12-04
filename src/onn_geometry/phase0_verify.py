@@ -4,7 +4,8 @@ Phase 0 Verification Harness (Zero-LLM Mathematical & Dynamical Gates):
 - Gate G2.0: Centered AsymEP vs Exact IFT & Autograd (> 0.9999 cos), zero-loss = 0, skew learning
 - Gate G3.0: SwiGLU J(0) = 0, Bipartite exactness, DEQ Resolvent identity, Ridge vs buggy fold
 - Gate G4.0: Corrected T=60 persistence sweep & Synthetic MQAR capacity vs Linear DeltaNet
-- 6 Automated Known-Bad Fault Controls (adapted from `waffuruai/batter`)
+- 8 Automated Known-Bad Fault Controls (adapted from `waffuruai/batter`)
+- Family 325 Complete Crouzeix numerical radius w(W) & Oscillator X-Ray audit
 
 Usage:
     uv run python -m onn_geometry.phase0_verify --out runs/phase0_receipt.json
@@ -165,6 +166,19 @@ def gate_g2_asymep_oracle(seed: int = 0) -> Dict[str, Any]:
         with torch.no_grad():
             bank_skew.W_real.sub_(1.5 * grads["W_real"])
     skew_asym_norm = (bank_skew.W_real - bank_skew.W_real.T).norm().item()
+    xray_skew = RealWidelyLinearStuartLandau.oscillator_xray(bank_skew.W_real)
+    # Family 325 Complete Crouzeix inequalities on pure skew matrix & learned W_real:
+    # rho(W) <= w(W) <= ||W||_2 <= 2 w(W), and for pure skew W_skew: sym_log_norm == 0 while w(W_skew) == ||W_skew||_2!
+    pure_skew_sym = float(torch.linalg.eigvalsh(0.5 * (W_skew + W_skew.T)).max().item())
+    pure_skew_w = RealWidelyLinearStuartLandau.estimate_numerical_radius(W_skew, n_angles=16)
+    pure_skew_op = float(torch.linalg.matrix_norm(W_skew, ord=2).item())
+    crouzeix_ok = (
+        xray_skew["spectral_radius"] <= xray_skew["crouzeix_num_radius"] + 1e-4
+        and xray_skew["crouzeix_num_radius"] <= xray_skew["op_norm"] + 1e-4
+        and xray_skew["op_norm"] <= 2.0 * xray_skew["crouzeix_num_radius"] + 1e-4
+        and abs(pure_skew_sym) < 1e-12
+        and abs(pure_skew_w - pure_skew_op) < 1e-3
+    )
 
     passed = (
         iso_err < 1e-12
@@ -176,6 +190,7 @@ def gate_g2_asymep_oracle(seed: int = 0) -> Dict[str, Any]:
         and rel_ep_fd < 1e-3
         and final_loss < 0.05 * init_loss
         and skew_asym_norm > 0.5
+        and crouzeix_ok
     )
     return {
         "passed": passed,
@@ -189,6 +204,8 @@ def gate_g2_asymep_oracle(seed: int = 0) -> Dict[str, Any]:
         "asymep_vs_fd_rel_l2": rel_ep_fd,
         "skew_loss_ratio": final_loss / max(init_loss, 1e-12),
         "skew_learned_asym_norm": skew_asym_norm,
+        "crouzeix_skew_xray": xray_skew,
+        "pure_skew_sym_vs_w_vs_op": [round(pure_skew_sym, 6), round(pure_skew_w, 6), round(pure_skew_op, 6)],
     }
 
 
@@ -341,8 +358,15 @@ def run_known_bad_controls(seed: int = 0) -> Dict[str, Any]:
     W_down = torch.randn(8, 24, dtype=torch.float64)
     kb4_rejected = fold_swiglu_orig_buggy(W_up, W_down).abs().max().item() > 0.1
 
-    # KB5: Unnormalized huge online step without clipping MUST violate Lean Theorem 21 bound
-    kb5_rejected = (10.0 > 0.3 + 0.005 / 0.02)
+    # KB5: Unclipped online fast-weight update loop MUST violate Lean Theorem 21 bound
+    bank_unclip = RealWidelyLinearStuartLandau(N=8, gamma_leak=1.0, mu_init=-0.05, init_spectral_scale=0.3).double()
+    m0_u = float(torch.linalg.matrix_norm(bank_unclip.W0, ord=2).item())
+    bound_u = m0_u + 0.005 / 0.02
+    with torch.no_grad():
+        for _ in range(20):
+            huge_g = torch.randn(16, 16, dtype=torch.float64) * 2.0
+            bank_unclip.W_real.mul_(0.98).add_(0.02 * bank_unclip.W0).sub_(0.5 * huge_g)
+    kb5_rejected = float(torch.linalg.matrix_norm(bank_unclip.W_real, ord=2).item()) > bound_u
 
     # KB6: Unresolved Lemma A.1 deadband margin MUST fail closed to UNRESOLVED_DORMANT
     gate = DormantTriggerGate(d_model=64, threshold_prob=0.5)
@@ -351,6 +375,36 @@ def run_known_bad_controls(seed: int = 0) -> Dict[str, Any]:
     v_dead, _, _ = gate.evaluate_certified(torch.zeros(64))
     kb6_rejected = v_dead == "UNRESOLVED_DORMANT"
 
+    # KB7: BF16 sub-unity decay cliff (0.99609375^500 = 0.141) & Family 148 soft-gate leak MUST fail
+    # Adapted from `waffuruai/batter` known_bad.rs (`kb_f32_drift_or_unsnapped`) & issue #22
+    bf16_alpha = torch.tensor(0.99609375, dtype=torch.bfloat16)
+    z_bf16 = torch.tensor(1.0, dtype=torch.bfloat16)
+    for _ in range(500):
+        z_bf16 = z_bf16 * bf16_alpha
+    bf16_drift = abs(float(z_bf16.item()) - 1.0)
+    soft_leak = RealWidelyLinearStuartLandau.compute_closed_gate_leakage_horizon(
+        torch.full((64,), 0.05, dtype=torch.float64), delta=1e-3
+    )
+    hard_leak = RealWidelyLinearStuartLandau.compute_closed_gate_leakage_horizon(
+        torch.zeros(64, dtype=torch.float64), delta=1e-3
+    )
+    kb7_rejected = (
+        bf16_drift > 0.5
+        and soft_leak["L_hold_mean_tokens"] < 200.0
+        and hard_leak["L_hold_mean_tokens"] == float("inf")
+    )
+
+    # KB8: Physical token-0 BOS sink chute (p_0 = 0.91 >= 0.85) & virtual sink (p_sink = 0.85 >= 0.10)
+    # MUST be rejected by ZSD admissibility filter (adapted from `batter` Fake Win #2 & known_bad.rs)
+    sp_bos_chute = classify_head_species(coh=0.005, p_sink=0.91, d_model=1024, has_virtual_sinks=False)
+    sp_virt_chute = classify_head_species(coh=0.005, p_sink=0.85, d_model=1024, has_virtual_sinks=True)
+    sp_clean_zsd = classify_head_species(coh=0.005, p_sink=0.04, d_model=1024, has_virtual_sinks=False)
+    kb8_rejected = (
+        sp_bos_chute == "Sink-Dead"
+        and sp_virt_chute == "Sink-Dead"
+        and sp_clean_zsd == "ZSD"
+    )
+
     all_kb = {
         "kb1_buggy_curl_fix_rejected": kb1_rejected,
         "kb2_hermitian_update_rejected": kb2_rejected,
@@ -358,9 +412,11 @@ def run_known_bad_controls(seed: int = 0) -> Dict[str, Any]:
         "kb4_buggy_swiglu_fold_rejected": kb4_rejected,
         "kb5_unclipped_online_rejected": kb5_rejected,
         "kb6_deadband_fail_closed_rejected": kb6_rejected,
+        "kb7_bf16_decay_or_soft_leak_rejected": kb7_rejected,
+        "kb8_bos_sink_hijack_rejected": kb8_rejected,
     }
     n_rej = sum(int(v) for v in all_kb.values())
-    return {"passed": n_rej == 6, "rejected": f"{n_rej}/6", "details": all_kb}
+    return {"passed": n_rej == 8, "rejected": f"{n_rej}/8", "details": all_kb}
 
 
 def main() -> None:
@@ -370,7 +426,7 @@ def main() -> None:
     args = parser.parse_args()
 
     results = {
-        "schema": "onn.phase0.receipt.v1",
+        "schema": "onn.phase0.receipt.v2",
         "seed": args.seed,
         "G1.0_procrustes": gate_g1_procrustes(args.seed),
         "G2.0_asymep_oracle": gate_g2_asymep_oracle(args.seed),
