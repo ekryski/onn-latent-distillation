@@ -1,0 +1,45 @@
+'ONNGeometry.WidelyLinear.widely_linear_equiv_real' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ONNGeometry.WidelyLinear.widely_linear_roundtrip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ONNGeometry.WidelyLinear.u1_equivariance_iff_B_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ONNGeometry.WidelyLinear.hermitian_outer_diff_is_hermitian' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ONNGeometry.WidelyLinear.symmetric_outer_diff_is_symmetric' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ONNGeometry.OnlinePlasticity.homeostatic_norm_invariant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ONNGeometry.OnlinePlasticity.rls_rank1_scalar_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ONNGeometry.Procrustes.procrustes_frobenius_expansion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ONNGeometry.Procrustes.forward_reverse_scale_product_le_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ONNGeometry.Procrustes.stiefel_preserves_dot_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ONNGeometry.Procrustes.isometric_bridge_roundtrip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ONNGeometry.Procrustes.basis_conjugation_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ONNGeometry.SwiGLUAndResolvent.silu_zero_and_deriv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ONNGeometry.SwiGLUAndResolvent.swiglu_fderiv_at_zero_is_zero' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'ONNGeometry.SwiGLUAndResolvent.bipartite_swiglu_exact_equilibrium' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'ONNGeometry.SwiGLUAndResolvent.deq_resolvent_exact_inversion' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'ONNGeometry.SwiGLUAndResolvent.naive_deq_resolvent_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ONNGeometry.StuartLandauJacobian.phi2_hasFDerivAt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ONNGeometry.StuartLandauJacobian.dphi2_symm_and_contractive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ONNGeometry.StuartLandauJacobian.intrinsicSL_hasFDerivAt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ONNGeometry.StuartLandauJacobian.intrinsicSL_jacobian_transpose' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'ONNGeometry.StuartLandauJacobian.bifurcation_counterexample_F3' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'ONNGeometry.StuartLandauJacobian.nonzero_omega_only_zero_equilibrium' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'ONNGeometry.StuartLandauJacobian.unique_equilibrium_of_strictly_dissipative' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'ONNGeometry.AsymEP.constant_curl_fix_breaks_zero_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ONNGeometry.AsymEP.half_antisym_gives_symm_not_transpose' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ONNGeometry.AsymEP.ift_adjoint_gradient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ONNGeometry.AsymEP.asymep_nudged_jacobian_is_transpose' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ONNGeometry.AsymEP.asymep_tangent_solves_adjoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ONNGeometry.AsymEP.centered_difference_cubic_remainder' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ONNGeometry.AsymEP.centered_difference_second_order' depends on axioms: [propext, Classical.choice, Quot.sound]

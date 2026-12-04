@@ -262,6 +262,19 @@ class RealWidelyLinearStuartLandau(nn.Module):
         v3 = u2 * sin_w + v2 * cos_w
         return torch.cat([u3, v3], dim=-1)
 
+    def _radial_precond(self, s_ref: torch.Tensor, dt_base: float = 0.8) -> torch.Tensor:
+        """
+        Per-oscillator strictly positive radial Newton preconditioner:
+            h_i(s) = dt_base / (1 + dt_base * (max(0, gamma_leak - mu_i + 3*beta*r_i^2) + |omega_i|))
+        Preserves fixed points F(s*) = 0 identically (h_i > 0) while eliminating cubic explicit-Euler
+        stiffness on massive-activation outliers (e.g. 50x Qwen residual channels).
+        """
+        u, v = s_ref[..., : self.N], s_ref[..., self.N :]
+        r2 = u * u + v * v
+        damp = (self.gamma_leak - self.mu + 3.0 * self.beta_cubic * r2).clamp_min(0.0) + self.omega.abs()
+        h = dt_base / (1.0 + dt_base * damp)
+        return torch.cat([h, h], dim=-1)
+
     # --- True Type-II Anderson Acceleration Solver ---
     @torch.no_grad()
     def anderson_solve(
@@ -274,17 +287,23 @@ class RealWidelyLinearStuartLandau(nn.Module):
         lam: float = 1e-6,
         tol: float = 1e-5,
         warmup_steps: int = 2,
+        precond_fn: Optional[Callable[[torch.Tensor], torch.Tensor]] = None,
     ) -> Tuple[torch.Tensor, float, int]:
         orig_shape = s0.shape
         s = s0.reshape(-1, self.D).clone()
         B = s.shape[0]
+
+        def _step_delta(s_cur: torch.Tensor, r_cur: torch.Tensor) -> torch.Tensor:
+            if precond_fn is not None:
+                return precond_fn(s_cur) * r_cur
+            return dt * r_cur
 
         for _ in range(warmup_steps):
             r = f_residual(s)
             res_norm = r.abs().max().item()
             if res_norm < tol:
                 return s.reshape(orig_shape), res_norm, 0
-            s = s + dt * r
+            s = s + _step_delta(s, r)
 
         X_hist = torch.zeros(B, m, self.D, device=s.device, dtype=s.dtype)
         F_hist = torch.zeros(B, m, self.D, device=s.device, dtype=s.dtype)
@@ -299,10 +318,11 @@ class RealWidelyLinearStuartLandau(nn.Module):
             if res_norm < tol:
                 break
 
-            g = s + dt * r
+            delta = _step_delta(s, r)
+            g = s + delta
             idx = k % m
             X_hist[:, idx] = s
-            F_hist[:, idx] = dt * r
+            F_hist[:, idx] = delta
 
             hist_len = min(k + 1, m)
             if hist_len == 1:
@@ -321,7 +341,8 @@ class RealWidelyLinearStuartLandau(nn.Module):
                 alpha = w / (w.sum(dim=1, keepdim=True) + 1e-12)
                 s_aa = (alpha * (Xh + Fh)).sum(dim=1)
                 r_aa = f_residual(s_aa)
-                use_aa = (r_aa.norm(dim=-1) <= 2.0 * r.norm(dim=-1)).unsqueeze(-1)
+                finite_aa = torch.isfinite(r_aa).all(dim=-1)
+                use_aa = (finite_aa & (r_aa.norm(dim=-1) <= 2.0 * r.norm(dim=-1))).unsqueeze(-1)
                 s = torch.where(use_aa, s_aa, g)
             except RuntimeError:
                 s = g
@@ -336,9 +357,23 @@ class RealWidelyLinearStuartLandau(nn.Module):
         max_iter: int = 35,
         tol: float = 1e-5,
     ) -> Tuple[torch.Tensor, float, int]:
-        s0 = torch.zeros_like(x_drive) if s_init is None else s_init
         x_flat = x_drive.reshape(-1, self.D)
-        return self.anderson_solve(lambda s: self.vector_field(s, x_flat), s0, max_iter=max_iter, tol=tol)
+        if s_init is None:
+            # Smooth cubic-aware warm start: linear for small |x|, cube-root for large |x|
+            xu, xv = x_flat[:, : self.N], x_flat[:, self.N :]
+            xr2 = (self.kappa * self.kappa) * (xu * xu + xv * xv)
+            inv_scale = (1.0 + self.beta_cubic * xr2).pow(-1.0 / 3.0) / max(0.5, self.gamma_leak)
+            s0 = (self.kappa * x_flat) * torch.cat([inv_scale, inv_scale], dim=-1)
+            s0 = s0.reshape(x_drive.shape)
+        else:
+            s0 = s_init
+        return self.anderson_solve(
+            lambda s: self.vector_field(s, x_flat),
+            s0,
+            max_iter=max_iter,
+            tol=tol,
+            precond_fn=self._radial_precond,
+        )
 
     # --- Exact Centered AsymEP & Exact IFT Adjoint Oracle (Lean Module 3) ---
     @torch.no_grad()
@@ -360,11 +395,17 @@ class RealWidelyLinearStuartLandau(nn.Module):
         x_flat = x_drive.reshape(-1, self.D)
         g_flat = grad_L_s.reshape(-1, self.D)
         B = s_flat.shape[0]
+        h_star = self._radial_precond(s_flat)
 
         if mode == "exact_adjoint":
             f_adj = lambda lam: self.vjp_at(s_flat, lam, x_flat) - g_flat
             lam_hat, adj_res, adj_iters = self.anderson_solve(
-                f_adj, torch.zeros_like(s_flat), max_iter=35, warmup_steps=1, tol=tol
+                f_adj,
+                torch.zeros_like(s_flat),
+                max_iter=35,
+                warmup_steps=1,
+                tol=tol,
+                precond_fn=lambda _lam: h_star,
             )
         else:
             def f_nudged(s: torch.Tensor, sign: float) -> torch.Tensor:
@@ -372,15 +413,26 @@ class RealWidelyLinearStuartLandau(nn.Module):
                 corr = self.vjp_at(s_flat, delta, x_flat) - self.jvp_at(s_flat, delta, x_flat)
                 return self.vector_field(s, x_flat) + corr - (sign * beta_nudge) * g_flat
 
+            precond_nudge = lambda s: torch.minimum(self._radial_precond(s), h_star)
             s_pos, res_p, it_p = self.anderson_solve(
-                lambda s: f_nudged(s, +1.0), s_flat, max_iter=30, warmup_steps=1, tol=tol
+                lambda s: f_nudged(s, +1.0),
+                s_flat,
+                max_iter=30,
+                warmup_steps=1,
+                tol=tol,
+                precond_fn=precond_nudge,
             )
             if mode == "onesided_asymep":
                 lam_hat = (s_pos - s_flat) / beta_nudge
                 adj_res, adj_iters = res_p, it_p
             else:
                 s_neg, res_n, it_n = self.anderson_solve(
-                    lambda s: f_nudged(s, -1.0), s_flat, max_iter=30, warmup_steps=1, tol=tol
+                    lambda s: f_nudged(s, -1.0),
+                    s_flat,
+                    max_iter=30,
+                    warmup_steps=1,
+                    tol=tol,
+                    precond_fn=precond_nudge,
                 )
                 lam_hat = (s_pos - s_neg) / (2.0 * beta_nudge)
                 adj_res, adj_iters = max(res_p, res_n), it_p + it_n

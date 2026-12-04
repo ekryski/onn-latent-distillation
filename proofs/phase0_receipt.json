@@ -17,15 +17,15 @@
   "G2.0_asymep_oracle": {
     "passed": true,
     "widely_linear_iso_err": 1.1102230246251565e-16,
-    "free_res": 4.241107465219329e-12,
-    "free_iters": 29,
+    "free_res": 4.972522393842382e-12,
+    "free_iters": 25,
     "zero_loss_max_grad": 0.0,
-    "asymep_vs_ift_cos": 1.0,
-    "asymep_vs_ift_rel_l2": 5.789763692119449e-09,
-    "asymep_vs_fd_cos": 0.999999999980001,
-    "asymep_vs_fd_rel_l2": 6.332259704085099e-06,
-    "skew_loss_ratio": 0.005447708449885814,
-    "skew_learned_asym_norm": 1.8956596983077918
+    "asymep_vs_ift_cos": 0.9999999999999998,
+    "asymep_vs_ift_rel_l2": 6.7490832617160495e-09,
+    "asymep_vs_fd_cos": 0.9999999999867037,
+    "asymep_vs_fd_rel_l2": 5.551029963302191e-06,
+    "skew_loss_ratio": 0.005447709077355405,
+    "skew_learned_asym_norm": 1.8956596867175777
   },
   "G3.0_swiglu_resolvent": {
     "passed": true,
@@ -48,7 +48,7 @@
   },
   "G4.0_online_stability_mqar": {
     "passed": true,
-    "online_max_op_norm": 0.5712109804153442,
+    "online_max_op_norm": 0.5712111592292786,
     "lean_theoretical_bound": 0.8164218664169312,
     "uncoupled_T60_retained_amp": 8.142704851479344e-31,
     "deltanet_mqar_k16_cos": 0.9305302500724792
