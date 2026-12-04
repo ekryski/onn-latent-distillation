@@ -475,6 +475,32 @@ class RealWidelyLinearStuartLandau(nn.Module):
         rayleigh = torch.dot(v, W_sym @ v).item()
         return rayleigh
 
+    @staticmethod
+    @torch.no_grad()
+    def estimate_op_norm(M: torch.Tensor, n_iters: int = 12) -> float:
+        """Fast, rank-deficiency-safe spectral norm ||M||_2 via power iteration (MPS-native)."""
+        frob = M.norm().item()
+        if not math.isfinite(frob) or frob < 1e-12:
+            return 0.0
+        v = torch.ones(M.shape[1], device=M.device, dtype=M.dtype)
+        # Mix deterministic non-uniform start so repeated columns don't cancel
+        idx = torch.arange(M.shape[1], device=M.device, dtype=M.dtype)
+        v = torch.sin(idx * 1.6180339 + 0.5)
+        v = v / (v.norm() + 1e-12)
+        sigma = 0.0
+        for _ in range(n_iters):
+            u = M @ v
+            u_norm = u.norm().item()
+            if u_norm < 1e-12:
+                return 0.0
+            u = u / u_norm
+            v = M.T @ u
+            sigma = v.norm().item()
+            if sigma < 1e-12:
+                return 0.0
+            v = v / sigma
+        return min(sigma, frob)
+
     @torch.no_grad()
     def online_fast_weight_update(
         self,
@@ -493,7 +519,7 @@ class RealWidelyLinearStuartLandau(nn.Module):
         """
         phi_sq = self.phi(s_star.reshape(-1, self.D)).pow(2).sum(dim=-1).mean().item()
         step = -(eta_fast / (phi_sq + rls_eps)) * grad_W
-        step_norm = torch.linalg.matrix_norm(step, ord=2).item()
+        step_norm = self.estimate_op_norm(step, n_iters=12)
         if step_norm > delta_max:
             step = step * (delta_max / (step_norm + 1e-12))
 

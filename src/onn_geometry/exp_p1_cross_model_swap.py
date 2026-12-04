@@ -222,27 +222,29 @@ def main() -> None:
     Ha_val = capture_final_token_states(mod_a, tok_a, val_anchors, la, device)
     Hb_val = capture_final_token_states(mod_b, tok_b, val_anchors, lb, device)
 
-    # Fit exact isometric Orthogonal Procrustes bridge A -> B (and exact inverse B -> A)
-    bridge_ab = ProcrustesBridge()
-    bridge_ab.fit(Ha_cal, Hb_cal)
-    Hb_val_hat = bridge_ab.forward(Ha_val)
-    Ha_val_hat_rev = bridge_ab.inverse(Hb_val)
-
-    # Compare fixed s_rev vs buggy 1/s_fwd on held-out anchors (Lean Theorem 15b!)
-    buggy_inv_scale = 1.0 / max(bridge_ab.s_fwd, 1e-8)
-    Ha_val_buggy = ((Hb_val - bridge_ab.H_mean) @ bridge_ab.R.T) * buggy_inv_scale + bridge_ab.X_mean
-    mse_fixed_rev = (Ha_val - Ha_val_hat_rev).pow(2).mean().item()
+    # Fit exact Orthogonal Procrustes bridges: regression (to verify Lean Theorem 15b) & isometric (for swap)
+    D_a, D_b = Ha_cal.shape[-1], Hb_cal.shape[-1]
+    bridge_reg = ProcrustesBridge(d_x=D_a, d_h=D_b)
+    reg_stats = bridge_reg.fit(Ha_cal, Hb_cal, scale_mode="regression")
+    Ha_val_hat_rev_reg = bridge_reg.inverse_to_onn(Hb_val)
+    buggy_inv_scale = 1.0 / max(reg_stats["s_fwd"], 1e-8)
+    Ha_val_buggy = ((Hb_val - bridge_reg.H_mean) @ bridge_reg.R.T) * buggy_inv_scale + bridge_reg.X_mean
+    mse_fixed_rev = (Ha_val - Ha_val_hat_rev_reg).pow(2).mean().item()
     mse_buggy_inv = (Ha_val - Ha_val_buggy).pow(2).mean().item()
+
+    bridge_ab = ProcrustesBridge(d_x=D_a, d_h=D_b)
+    iso_stats = bridge_ab.fit(Ha_cal, Hb_cal, scale_mode="isometric")
+    Hb_val_hat = bridge_ab.forward_to_llm(Ha_val)
 
     # Random orthogonal control matrix
     torch.manual_seed(0)
     Q_rand, _ = torch.linalg.qr(torch.randn_like(bridge_ab.R))
 
     def map_ab_procrustes(x):
-        return bridge_ab.forward(x)
+        return bridge_ab.forward_to_llm(x)
 
     def map_ba_procrustes(y):
-        return bridge_ab.inverse(y)
+        return bridge_ab.inverse_to_onn(y)
 
     def map_ab_rand(x):
         return ((x - bridge_ab.X_mean) @ Q_rand) * bridge_ab.s_fwd + bridge_ab.H_mean
@@ -259,7 +261,7 @@ def main() -> None:
         xc = (x - bridge_ab.X_mean) / (rms_a + 1e-8)
         th = torch.atan2(xc[..., N:], xc[..., :N])
         x_tor = torch.cat([torch.cos(th), torch.sin(th)], dim=-1) * rms_a + bridge_ab.X_mean
-        return bridge_ab.forward(x_tor)
+        return bridge_ab.forward_to_llm(x_tor)
 
     # 4. Run live bidirectional cross-model causal concept swaps!
     res_ab_proc = eval_directional_swap(mod_a, tok_a, la, mod_b, tok_b, lb, shared_known, map_ab_procrustes, device)
@@ -287,10 +289,12 @@ def main() -> None:
         "bridge_geometry_heldout_anchors": {
             "n_cal_anchors": len(cal_anchors),
             "n_val_anchors": len(val_anchors),
-            "s_fwd": round(bridge_ab.s_fwd, 5),
-            "s_rev": round(bridge_ab.s_rev, 5),
-            "s_fwd_times_s_rev": round(bridge_ab.s_fwd * bridge_ab.s_rev, 5),
-            "theorem15b_le_1": (bridge_ab.s_fwd * bridge_ab.s_rev) <= 1.0 + 1e-6,
+            "reg_s_fwd": round(reg_stats["s_fwd"], 5),
+            "reg_s_rev": round(reg_stats["s_rev"], 5),
+            "reg_s_fwd_times_s_rev": round(reg_stats["s_product"], 5),
+            "theorem15b_le_1": reg_stats["s_product"] <= 1.0 + 1e-6,
+            "iso_s_fwd": round(iso_stats["s_fwd"], 5),
+            "stiefel_err": iso_stats["stiefel_err"],
             "val_fwd_centered_cos": round(centered_cosine(Hb_val_hat, Hb_val), 4),
             "val_fwd_linear_cka": round(linear_cka(Hb_val_hat, Hb_val), 4),
             "val_rev_mse_fixed_s_rev": round(mse_fixed_rev, 4),

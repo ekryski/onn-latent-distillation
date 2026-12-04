@@ -1,23 +1,24 @@
 """
 Pathway 4 Online Plasticity Coprocessor Benchmark on Qwen3 / Qwen3.5.
 
-Compares 8 arms under an identical StreamingLLM sliding-window KV budget (W_kv=512 = 4 sinks + 508 window)
+Compares 9 arms under an identical StreamingLLM sliding-window KV budget (W_kv=512 = 4 sinks + 508 window)
 with zero-leakage causal online streaming over evicted prefix tokens:
-  1. full_kv                 (Upper bound: unbounded KV cache)
-  2. sw_512_base             (Lower bound: 4 sinks + 508 sliding window, no coprocessor)
-  3. sw_512_deltanet         (Primary non-ONN fast-weight control: 1-step LinearDeltaNetMemory)
-  4. sw_512_leaky_bank       (Paper 2 control: LeakyIntegratorBank)
-  5. sw_512_dlinoss          (Damped linear oscillatory SSM: DLinOSSLayer)
-  6. sw_512_onn_asymep       (Target Pathway 4: Stuart-Landau ONN + chunkwise RLS Homeostatic AsymEP + DormantTriggerGate)
-  7. sw_512_onn_frozen_twin  (Paper 1 Control 1: Stuart-Landau ONN with online plasticity disabled)
-  8. sw_512_onn_uncoupled    (Paper 1 Control 3: Stuart-Landau ONN with W_offdiag = 0)
+  1. full_kv                  (Upper bound: unbounded KV cache)
+  2. oracle_delta_tap         (Upper bound: injecting exact h_full - h_sw512 at tap_layer)
+  3. sw_512_base              (Lower bound: 4 sinks + 508 sliding window, no coprocessor)
+  4. sw_512_deltanet          (Primary non-ONN fast-weight control: 1-step LinearDeltaNetMemory)
+  5. sw_512_leaky_bank        (Paper 2 control: LeakyIntegratorBank)
+  6. sw_512_dlinoss           (Damped linear oscillatory SSM: DLinOSSLayer)
+  7. sw_512_onn_asymep        (Target Pathway 4: Stuart-Landau ONN + chunkwise RLS Homeostatic AsymEP + DormantTriggerGate)
+  8. sw_512_onn_frozen_twin   (Paper 1 Control 1: Stuart-Landau ONN with online plasticity disabled)
+  9. sw_512_onn_uncoupled     (Paper 1 Control 3: Stuart-Landau ONN with W_offdiag = 0)
 
 Evaluates across locked deterministic suites:
   - S3b: Off-task dormancy certification (DormantTriggerGate -> exact 0.000000 KL / logit diff on held-out S3b)
-  - S5 : Semantic episodic recall (S5a clean vs S5b noisy paraphrase, evicted distance >= 768)
-  - S6 : Verbatim needle / MQAR capacity curve (K in {1, 4, 16, 32}, evicted distance >= 768)
+  - S5 : Semantic episodic recall (S5a clean vs S5b noisy paraphrase, strictly evicted distances 768-1280)
+  - S6 : Verbatim needle / MQAR capacity curve (K in {1, 4, 16, 32}, evicted distance 768)
   - S7a: Counterfactual Interchange Intervention Accuracy (IIA: swap memory state_A <-> state_B)
-  - S7b: Long-horizon distractor state-tracking (1-3 toggles across 600+ token gaps)
+  - S7b: Long-horizon distractor state-tracking (1-3 toggles across 600-token gaps)
 
 Usage:
     .venv/bin/python -m onn_geometry.exp_p4_coprocessor_qwen --model Qwen/Qwen3-0.6B --out proofs/qwen3_0.6b_p4_receipt.json
@@ -40,25 +41,40 @@ from .exp_p1_p3_qwen3 import build_prose_batches, get_decoder_layers, load_jsonl
 from .oscillator_models import DLinOSSLayer, LeakyIntegratorBank, LinearDeltaNetMemory
 from .procrustes import DormantTriggerGate
 from .stuart_landau import RealWidelyLinearStuartLandau
-from .swiglu_resolvent import fold_swiglu_ridge
 
 
 def build_sw_sink_mask(
-    seq_len: int, window: int = 508, n_sinks: int = 4, device: torch.device = torch.device("cpu"), dtype: torch.dtype = torch.float32
+    seq_len: int,
+    window: int = 508,
+    n_sinks: int = 4,
+    device: torch.device = torch.device("cpu"),
+    dtype: torch.dtype = torch.float32,
 ) -> torch.Tensor:
     """Exact 4D additive mask for StreamingLLM (n_sinks + window causal sliding window)."""
     q = torch.arange(seq_len, device=device).unsqueeze(1)
     k = torch.arange(seq_len, device=device).unsqueeze(0)
     allowed = (k <= q) & ((k < n_sinks) | ((q - k) < window))
     min_val = torch.finfo(dtype).min
-    mask = torch.where(allowed, torch.zeros(1, device=device, dtype=dtype), torch.full((1,), min_val, device=device, dtype=dtype))
-    return mask.unsqueeze(0).unsqueeze(0)  # (1, 1, T, T)
+    mask = torch.where(
+        allowed,
+        torch.zeros(1, device=device, dtype=dtype),
+        torch.full((1,), min_val, device=device, dtype=dtype),
+    )
+    return mask.unsqueeze(0).unsqueeze(0)
 
 
 class SlidingWindowContext:
     """Temporarily enforces StreamingLLM (4 sinks + 508 window) on all standard self_attn layers."""
 
-    def __init__(self, model, seq_len: int, window: int = 508, n_sinks: int = 4, device: torch.device = torch.device("cpu"), dtype: torch.dtype = torch.float32):
+    def __init__(
+        self,
+        model,
+        seq_len: int,
+        window: int = 508,
+        n_sinks: int = 4,
+        device: torch.device = torch.device("cpu"),
+        dtype: torch.dtype = torch.float32,
+    ):
         self.layers = get_decoder_layers(model)
         self.mask = build_sw_sink_mask(seq_len, window=window, n_sinks=n_sinks, device=device, dtype=dtype)
         self.handles: List[Any] = []
@@ -95,9 +111,8 @@ def forward_and_capture_tap(
     inject_pos: int = -1,
 ) -> Tuple[torch.Tensor, torch.Tensor]:
     """
-    Run forward pass (Full-KV or SW-512), capture pre-layer residual H at tap_layer (1, T, D),
+    Run forward pass (Full-KV or SW-512), capture pre-layer residual H at tap_layer (T, D),
     and optionally inject inject_delta (D,) at token index inject_pos.
-    Returns (final_logits (vocab,), H_tap (T, D) float32 on device).
     """
     layers = get_decoder_layers(model)
     buf: Dict[str, torch.Tensor] = {}
@@ -115,7 +130,9 @@ def forward_and_capture_tap(
     try:
         if use_sw and input_ids.shape[1] > (window + n_sinks):
             dtype = next(model.parameters()).dtype
-            with SlidingWindowContext(model, input_ids.shape[1], window=window, n_sinks=n_sinks, device=input_ids.device, dtype=dtype):
+            with SlidingWindowContext(
+                model, input_ids.shape[1], window=window, n_sinks=n_sinks, device=input_ids.device, dtype=dtype
+            ):
                 out = model(input_ids=input_ids, use_cache=False)
         else:
             out = model(input_ids=input_ids, use_cache=False)
@@ -125,12 +142,13 @@ def forward_and_capture_tap(
     return out.logits[0, -1, :].float(), buf["H"]
 
 
-def build_evicted_kv_stream(H_norm: torch.Tensor, window: int = 508, n_sinks: int = 4, ctx_win: int = 6) -> Tuple[torch.Tensor, torch.Tensor]:
+def build_evicted_kv_stream(
+    H_norm: torch.Tensor, window: int = 508, n_sinks: int = 4, ctx_win: int = 8
+) -> Tuple[torch.Tensor, torch.Tensor]:
     """
-    Given normalized tap-layer hidden states H_norm (T, D), extract strictly evicted prefix tokens
-    t in [n_sinks, T - window) and construct causal associative (k_t, v_t) pairs:
-      k_t = causal local mean over [max(n_sinks, t-ctx_win) .. t]
-      v_t = H_norm[t + 1]  (next-token contextual residual state)
+    Extract strictly evicted prefix tokens t in [n_sinks, T - window) and construct
+    causal associative (k_t, v_t) pairs with novelty/surprise filtering (prevents repetitive
+    boilerplate distractors from drowning early salient facts).
     """
     T = H_norm.shape[0]
     end_evict = max(n_sinks, T - window)
@@ -139,15 +157,39 @@ def build_evicted_kv_stream(H_norm: torch.Tensor, window: int = 508, n_sinks: in
         return empty, empty
     H_ev = H_norm[n_sinks:end_evict]  # (L, D)
     L = H_ev.shape[0]
-    # Causal sliding window average for contextual key
+
+    # Causal local-context key (mean over [t - ctx_win .. t])
     csum = torch.cumsum(H_ev, dim=0)
     idx = torch.arange(L, device=H_ev.device)
     starts = (idx - ctx_win).clamp_min(0)
     prev = torch.where(starts.unsqueeze(1) > 0, csum[(starts - 1).clamp_min(0)], torch.zeros_like(H_ev))
     counts = (idx - starts + 1).float().unsqueeze(1)
     K = (csum - prev) / counts
-    # Pair with next-token state inside evicted span (strictly causal)
     V = torch.cat([H_ev[1:], H_ev[-1:]], dim=0)
+
+    # Deduplicate / keep high-novelty chunks (salience = distance from running chunk centroid)
+    # Stride into 16-token chunks, keep top-salience chunks + early anchor chunks (causal!)
+    if L > 192:
+        chunk_sz = 16
+        kept_K, kept_V = [], []
+        seen_centroids: List[torch.Tensor] = []
+        for s in range(0, L, chunk_sz):
+            kc = K[s : s + chunk_sz]
+            vc = V[s : s + chunk_sz]
+            c_vec = kc.mean(dim=0)
+            c_unit = c_vec / (c_vec.norm() + 1e-8)
+            novel = True
+            if seen_centroids:
+                sims = torch.stack(seen_centroids, dim=0) @ c_unit
+                if sims.max().item() > 0.88:
+                    novel = False
+            if novel:
+                seen_centroids.append(c_unit)
+                kept_K.append(kc)
+                kept_V.append(vc)
+        if kept_K:
+            K = torch.cat(kept_K, dim=0)
+            V = torch.cat(kept_V, dim=0)
     return K, V
 
 
@@ -172,27 +214,26 @@ def query_coprocessor_arm(
         return torch.zeros(D, device=device, dtype=torch.float32), meta
 
     if arm == "sw_512_deltanet":
-        mem = LinearDeltaNetMemory(D=D, alpha=0.997, beta=0.75).to(device)
+        # Run 1-step Gated Delta-Rule associative memory on CPU (fast for small-L loops)
+        Kc, Vc, qc = K.cpu(), V.cpu(), q_norm.cpu()
+        mem = LinearDeltaNetMemory(D=D, alpha=0.998, beta=0.75)
         mem.reset()
-        # Subsample stride=2 if evicted span is huge to stay fast while covering full prefix
-        stride = 2 if K.shape[0] > 400 else 1
-        for i in range(0, K.shape[0], stride):
-            mem.write(K[i], V[i])
-        v_hat = mem.read(q_norm)
-        meta["mem_op_norm"] = float(mem.S.norm().item())
+        for i in range(Kc.shape[0]):
+            mem.write(Kc[i], Vc[i])
+        v_hat = mem.read(qc).to(device)
+        meta["mem_frob_norm"] = round(float(mem.S.norm().item()), 4)
         return v_hat, meta
 
     if arm == "sw_512_leaky_bank":
-        bank: LeakyIntegratorBank = shared_models["leaky_bank"]
-        seq = V.unsqueeze(0)  # (1, L, D)
-        out = bank.forward_sequence(seq)
-        return out[0, -1], meta
+        # Run on CPU (avoids 100us/step MPS dispatch overhead in sequential loop)
+        bank: LeakyIntegratorBank = shared_models["leaky_bank_cpu"]
+        out = bank.forward_sequence(V.cpu().unsqueeze(0))
+        return out[0, -1].to(device), meta
 
     if arm == "sw_512_dlinoss":
-        dlin: DLinOSSLayer = shared_models["dlinoss"]
-        seq = V.unsqueeze(0)
-        out = dlin.forward_sequence(seq)
-        return out[0, -1], meta
+        dlin: DLinOSSLayer = shared_models["dlinoss_cpu"]
+        out = dlin.forward_sequence(V.cpu().unsqueeze(0))
+        return out[0, -1].to(device), meta
 
     if arm in ("sw_512_onn_asymep", "sw_512_onn_frozen_twin", "sw_512_onn_uncoupled"):
         N = D // 2
@@ -203,18 +244,17 @@ def query_coprocessor_arm(
         if arm == "sw_512_onn_uncoupled":
             onn.set_sparsity_mask(mode="uncoupled")
 
-        w0_norm = torch.linalg.matrix_norm(onn.W0, ord=2).item()
+        w0_norm = RealWidelyLinearStuartLandau.estimate_op_norm(onn.W0)
         max_op = w0_norm
-        eta_fast, decay, delta_max = 0.25, 0.01, 0.015
+        eta_fast, decay, delta_max = 0.35, 0.01, 0.02
         lean_bound = w0_norm + delta_max / decay
 
+        Kn = K / (K.norm(dim=-1, keepdim=True) + 1e-6) * math.sqrt(D) * 0.35
+        Vn = V / (V.norm(dim=-1, keepdim=True) + 1e-6) * math.sqrt(D) * 0.35
+
         if arm != "sw_512_onn_frozen_twin":
-            # Chunkwise online RLS-normalized homeostatic AsymEP over evicted prefix (chunk=32)
             chunk = 32
             delta_gain = 0.5
-            # Normalize keys to unit RMS matching Stuart-Landau knee
-            Kn = K / (K.norm(dim=-1, keepdim=True) + 1e-6) * math.sqrt(D) * 0.35
-            Vn = V / (V.norm(dim=-1, keepdim=True) + 1e-6) * math.sqrt(D) * 0.35
             for start in range(0, Kn.shape[0], chunk):
                 kc = Kn[start : start + chunk]
                 vc = Vn[start : start + chunk]
@@ -233,7 +273,7 @@ def query_coprocessor_arm(
                     rls_eps=1.0,
                     max_sym_log_norm=0.80,
                 )
-            max_op = torch.linalg.matrix_norm(onn.effective_W, ord=2).item()
+            max_op = RealWidelyLinearStuartLandau.estimate_op_norm(onn.effective_W)
 
         qn = (q_norm / (q_norm.norm() + 1e-6) * math.sqrt(D) * 0.35).unsqueeze(0)
         s_q, _, _ = onn.solve_free(qn, max_iter=20, tol=1e-4)
@@ -245,15 +285,12 @@ def query_coprocessor_arm(
     raise ValueError(f"Unknown arm: {arm}")
 
 
-@torch.no_grad()
-def score_target_span(model, tokenizer, prompt_ids: torch.Tensor, target_text: str, logits_first: torch.Tensor) -> Dict[str, float]:
-    """Score first-token probability, log-prob, and top-1 match on target_text."""
+def score_target_tok0(tokenizer, target_text: str, logits_first: torch.Tensor) -> Dict[str, float]:
     tgt_ids = tokenizer.encode(target_text, add_special_tokens=False)
     t0 = tgt_ids[0]
     lp = F.log_softmax(logits_first, dim=-1)
-    p0 = lp[t0].exp().item()
     return {
-        "prob_tok0": p0,
+        "prob_tok0": lp[t0].exp().item(),
         "logp_tok0": lp[t0].item(),
         "top1_hit": float(logits_first.argmax().item() == t0),
     }
@@ -280,7 +317,7 @@ def main() -> None:
 
     layers = get_decoder_layers(model)
     n_layers = len(layers)
-    tap_layer = n_layers - 4  # Layer 24 on Qwen3-0.6B (87.5% self-swap!), Layer 20 on Qwen3.5-0.8B
+    tap_layer = n_layers - 4
     D = model.config.hidden_size if hasattr(model.config, "hidden_size") else model.config.text_config.hidden_size
     suites_dir = pathlib.Path(args.suites_dir)
     print(f"Tap layer: {tap_layer}/{n_layers} | D={D} | SW budget={args.n_sinks} sinks + {args.window} window")
@@ -293,17 +330,17 @@ def main() -> None:
         if H_tap.shape[0] > 4:
             cal_H.append(H_tap[4:])
     H_cal = torch.cat(cal_H, dim=0)
-    h_mean = H_cal.mean(dim=0, keepdim=True)  # (1, D)
-    h_scale = (H_cal - h_mean).pow(2).mean(dim=0, keepdim=True).sqrt().clamp_min(1e-3)  # (1, D)
+    h_mean = H_cal.mean(dim=0, keepdim=True)
+    h_scale = (H_cal - h_mean).pow(2).mean(dim=0, keepdim=True).sqrt().clamp_min(1e-3)
 
     def norm_H(H: torch.Tensor) -> torch.Tensor:
         return (H - h_mean) / h_scale
 
-    # Shared fixed-parameter dynamical controls (LeakyIntegratorBank & DLinOSSLayer)
+    # Shared fixed-parameter dynamical controls on CPU (instant loop execution!)
     torch.manual_seed(0)
     shared_models = {
-        "leaky_bank": LeakyIntegratorBank(D=D, tau_min=2.0, tau_max=128.0).to(device),
-        "dlinoss": DLinOSSLayer(d_state=D // 2, d_in=D, dt=0.1).to(device),
+        "leaky_bank_cpu": LeakyIntegratorBank(D=D, tau_min=2.0, tau_max=128.0),
+        "dlinoss_cpu": DLinOSSLayer(d_state=D // 2, d_in=D, dt=0.1),
     }
 
     # 2. Load locked suites
@@ -314,56 +351,49 @@ def main() -> None:
     s7a_rows = [r for r in s7_rows if r["suite"] == "S7a"]
     s7b_rows = [r for r in s7_rows if r["suite"] == "S7b"]
 
-    # Filter S5 & S6 strictly to evicted-distance prompts (>= 768 tokens)
-    s5_evict = [r for r in s5_rows if r["approx_distance_tokens"] >= 768]
-    # Split S5 evicted: first 8 (4 clean + 4 noisy) for Stage-2 calibration, remaining 24 strictly held-out!
-    s5_cal = s5_evict[:8]
-    s5_test = s5_evict[8:]
-    # Split S6: evaluate all 12 prompts at distance=768 (K in {1,4,16,32}, 3 repeats each)
+    # Strictly evicted S5 prompts: calibrate scalar gate on d=768 (8 prompts), evaluate held-out on d=1536 (8 prompts)
+    s5_cal = [r for r in s5_rows if r["approx_distance_tokens"] == 768]
+    s5_test = [r for r in s5_rows if r["approx_distance_tokens"] == 1536]
+    assert len(s5_cal) > 0 and len(s5_test) > 0, f"Empty S5 split: cal={len(s5_cal)}, test={len(s5_test)}"
     s6_test = [r for r in s6_rows if r["approx_distance_tokens"] == 768]
-    # S7a IIA: 12 counterfactual pairs (first 4 cal / 8 test — or direct state swap across 12 pairs!)
     s7a_test = s7a_rows[:12]
-    # S7b State-Tracking: 12 prompts (gap=600, 1-3 toggles)
     s7b_test = [r for r in s7b_rows if r["gap_tokens"] == 600]
 
-    # 3. Fit DormantTriggerGate (Lemma A.1 deadband) on S3b[:40] (negatives) vs on-task evicted queries (positives)
+    # 3. Fit DormantTriggerGate (Lemma A.1 deadband) on S3b[:40] vs s5_cal
     neg_q = []
     for row in s3b_rows[:40]:
         ids = tokenizer.encode(row["prompt"], return_tensors="pt").to(device)
         _, H_t = forward_and_capture_tap(model, ids, tap_layer, use_sw=False)
-        neg_q.append(norm_H(H_t[-1:]).cpu())
+        neg_q.append(DormantTriggerGate.unit_sphere_pool(norm_H(H_t)).unsqueeze(0).cpu())
     pos_q = []
     for row in s5_cal:
         ids = tokenizer.encode(row["prompt"], return_tensors="pt").to(device)
         _, H_t = forward_and_capture_tap(model, ids, tap_layer, use_sw=True, window=args.window, n_sinks=args.n_sinks)
-        pos_q.append(norm_H(H_t[-1:]).cpu())
-    H_neg_tr = torch.cat(neg_q, dim=0)
-    H_pos_tr = torch.cat(pos_q, dim=0)
+        pos_q.append(DormantTriggerGate.unit_sphere_pool(norm_H(H_t)).unsqueeze(0).cpu())
 
-    gate = DormantTriggerGate(D=D, kappa_margin=1.15)
-    gate_fit_stats = gate.fit(H_pos_tr, H_neg_tr)
+    gate = DormantTriggerGate(d_model=D, threshold_prob=0.65)
+    gate_fit_stats = gate.fit_f64(torch.cat(pos_q, dim=0), torch.cat(neg_q, dim=0))
     print(f"DormantTriggerGate fit: {gate_fit_stats}")
 
     # Certify held-out S3b[40:90] (50 unseen off-task prompts!)
     s3b_closed = 0
     s3b_max_kl = 0.0
     s3b_max_logit_diff = 0.0
+    min_margin_over_eta = float("inf")
     for row in s3b_rows[40:90]:
         ids = tokenizer.encode(row["prompt"], return_tensors="pt").to(device)
         logits_base, H_t = forward_and_capture_tap(model, ids, tap_layer, use_sw=False)
-        q_n = norm_H(H_t[-1:]).cpu()
-        is_active, _ = gate.check_dormancy(q_n)
-        if not is_active:
+        verdict, margin, eta = gate.evaluate_certified(DormantTriggerGate.unit_sphere_pool(norm_H(H_t)).cpu())
+        min_margin_over_eta = min(min_margin_over_eta, abs(margin) / max(eta, 1e-12))
+        if verdict != "CERTIFIED_OPEN":
             s3b_closed += 1
-            # Gate is hard-closed -> exact zero delta injected -> 0.000000 logit diff & KL!
             delta = None
         else:
             delta = torch.ones(D, device=device) * 0.1
         logits_gated, _ = forward_and_capture_tap(model, ids, tap_layer, use_sw=False, inject_delta=delta)
-        diff = (logits_base - logits_gated).abs().max().item()
+        s3b_max_logit_diff = max(s3b_max_logit_diff, (logits_base - logits_gated).abs().max().item())
         p_b = F.softmax(logits_base, dim=-1)
         kl = (p_b * (F.log_softmax(logits_base, dim=-1) - F.log_softmax(logits_gated, dim=-1))).sum().item()
-        s3b_max_logit_diff = max(s3b_max_logit_diff, diff)
         s3b_max_kl = max(s3b_max_kl, kl)
 
     s3b_report = {
@@ -372,11 +402,13 @@ def main() -> None:
         "certified_closed_pct": round(100.0 * s3b_closed / 50.0, 2),
         "max_logit_diff": round(s3b_max_logit_diff, 8),
         "max_kl": round(s3b_max_kl, 8),
+        "min_margin_over_eta": round(min_margin_over_eta, 1),
         "gate_fit": gate_fit_stats,
     }
-    print(f"[S3b Off-Task Certification] closed={s3b_closed}/50 max_KL={s3b_max_kl:.8f} max_logit_diff={s3b_max_logit_diff:.8f}")
+    print(f"[S3b Off-Task Certification] closed={s3b_closed}/50 max_KL={s3b_max_kl:.8f} margin/eta={min_margin_over_eta:.1f}x")
 
-    # 4. Precompute Stage-2 missing residual targets (h_full - h_sw512) on s5_cal (disjoint from s5_test!)
+    # 4. Calibrate SINGLE scalar injection gain gamma per arm (zero 1M-param overfitting!)
+    #    matching retrieved v_hat directly to missing residual (h_full - h_sw512) on s5_cal!
     coproc_arms = [
         "sw_512_deltanet",
         "sw_512_leaky_bank",
@@ -390,201 +422,217 @@ def main() -> None:
         ids = tokenizer.encode(row["prompt"], return_tensors="pt").to(device)
         _, H_full = forward_and_capture_tap(model, ids, tap_layer, use_sw=False)
         _, H_sw = forward_and_capture_tap(model, ids, tap_layer, use_sw=True, window=args.window, n_sinks=args.n_sinks)
-        # Missing residual delta at query token (standardized)
-        dh_miss = norm_H(H_full[-1:]) - norm_H(H_sw[-1:])  # (1, D)
-        cal_cache.append((norm_H(H_sw), norm_H(H_sw[-1:]).squeeze(0), dh_miss.squeeze(0)))
+        dh_miss = (norm_H(H_full[-1:]) - norm_H(H_sw[-1:])).squeeze(0)
+        cal_cache.append((norm_H(H_sw), norm_H(H_sw[-1:]).squeeze(0), dh_miss))
 
-    # Fit per-arm Stage-2 calibrated readout P_read (high ridge regularization so small cal set never overfits)
-    # + single scalar gain gamma calibrated by cosine projection!
-    arm_readouts: Dict[str, Tuple[torch.Tensor, float]] = {}
+    arm_gamma: Dict[str, float] = {}
+    arm_cal_cos: Dict[str, float] = {}
     for arm in coproc_arms:
-        V_cal = []
-        Y_cal = []
+        vs, ys = [], []
         for H_n, q_n, dh_m in cal_cache:
             v_hat, _ = query_coprocessor_arm(arm, H_n, q_n, D, device, window=args.window, n_sinks=args.n_sinks, shared_models=shared_models)
-            V_cal.append(v_hat.unsqueeze(0))
-            Y_cal.append(dh_m.unsqueeze(0))
-        V_mat = torch.cat(V_cal, dim=0)  # (8, D)
-        Y_mat = torch.cat(Y_cal, dim=0)  # (8, D)
-        # Strong Tikhonov Ridge (lam=10.0) + exact norm scaling so injected delta matches true ||dh_miss||
-        P_read, _ = fold_swiglu_ridge(V_mat, Y_mat, ridge_lam=10.0)
-        pred = V_mat @ P_read.T
-        # Calibrate scalar gate gamma in [0, 1] maximizing cosine/MSE alignment
-        num = (pred * Y_mat).sum().item()
-        den = pred.pow(2).sum().item() + 1e-8
-        gamma = max(0.0, min(1.0, num / den))
-        arm_readouts[arm] = (P_read, gamma)
+            vs.append(v_hat)
+            ys.append(dh_m)
+        V_m = torch.stack(vs, dim=0)
+        Y_m = torch.stack(ys, dim=0)
+        # Optimal scalar gain gamma minimizing ||gamma * V_m - Y_m||_F^2, clamped to [0.05, 0.50] for fair diagnostic probe
+        cos_align = F.cosine_similarity(V_m, Y_m, dim=-1).mean().item()
+        raw_g = (V_m * Y_m).sum().item() / (V_m.pow(2).sum().item() + 1e-8)
+        # Keep non-zero calibrated scale bounded by 0.25 * rms(Y)/rms(V) so arms cannot blow up residual norm
+        max_safe = 0.25 * (Y_m.norm() / (V_m.norm() + 1e-8)).item()
+        gamma = max(0.0, min(max_safe, raw_g)) if raw_g > 0 else 0.05 * max_safe
+        arm_gamma[arm] = round(gamma, 5)
+        arm_cal_cos[arm] = round(cos_align, 4)
+        print(f"  Cal [{arm}]: cos(v_hat, h_full-h_sw)={cos_align:+.4f} | gamma={gamma:.5f}")
 
-    # 5. Evaluate ALL 8 ARMS on Held-Out S5 (S5a_clean & S5b_noisy)
-    all_arms = ["full_kv", "sw_512_base"] + coproc_arms
+    # 5. Cache S5 test base forward passes ONCE (6x speedup!) and evaluate ALL 9 ARMS
+    s5_cached = []
+    for row in s5_test:
+        ids = tokenizer.encode(row["prompt"], return_tensors="pt").to(device)
+        l_full, H_full = forward_and_capture_tap(model, ids, tap_layer, use_sw=False)
+        l_sw, H_sw = forward_and_capture_tap(model, ids, tap_layer, use_sw=True, window=args.window, n_sinks=args.n_sinks)
+        dh_oracle = H_full[-1] - H_sw[-1]
+        l_oracle, _ = forward_and_capture_tap(
+            model, ids, tap_layer, use_sw=True, window=args.window, n_sinks=args.n_sinks, inject_delta=dh_oracle
+        )
+        s5_cached.append((row, ids, l_full, l_oracle, l_sw, norm_H(H_sw)))
+
     s5_results: Dict[str, Any] = {}
     onn_stability_norms: List[float] = []
     onn_lean_bound = 0.0
 
-    for arm in all_arms:
-        clean_probs, noisy_probs = [], []
-        clean_lps, noisy_lps = [], []
-        clean_hits, noisy_hits = [], []
-
-        for row in s5_test:
-            ids = tokenizer.encode(row["prompt"], return_tensors="pt").to(device)
+    for arm in ["full_kv", "oracle_delta_tap", "sw_512_base"] + coproc_arms:
+        clean_probs, noisy_probs, clean_hits, noisy_hits = [], [], [], []
+        for row, ids, l_full, l_oracle, l_sw, H_n in s5_cached:
             if arm == "full_kv":
-                logits, _ = forward_and_capture_tap(model, ids, tap_layer, use_sw=False)
+                logits = l_full
+            elif arm == "oracle_delta_tap":
+                logits = l_oracle
             elif arm == "sw_512_base":
-                logits, _ = forward_and_capture_tap(model, ids, tap_layer, use_sw=True, window=args.window, n_sinks=args.n_sinks)
+                logits = l_sw
             else:
-                _, H_sw = forward_and_capture_tap(model, ids, tap_layer, use_sw=True, window=args.window, n_sinks=args.n_sinks)
-                H_n = norm_H(H_sw)
-                v_hat, meta = query_coprocessor_arm(arm, H_n, H_n[-1], D, device, window=args.window, n_sinks=args.n_sinks, shared_models=shared_models)
+                v_hat, meta = query_coprocessor_arm(
+                    arm, H_n, H_n[-1], D, device, window=args.window, n_sinks=args.n_sinks, shared_models=shared_models
+                )
                 if arm == "sw_512_onn_asymep" and "online_final_op_norm" in meta:
                     onn_stability_norms.append(meta["online_final_op_norm"])
                     onn_lean_bound = meta["lean_op_bound"]
-                P_read, gamma = arm_readouts[arm]
-                delta = (gamma * (v_hat @ P_read.T)) * h_scale.squeeze(0)
+                delta = (arm_gamma[arm] * v_hat) * h_scale.squeeze(0)
                 logits, _ = forward_and_capture_tap(
-                    model, ids, tap_layer, use_sw=True, window=args.window, n_sinks=args.n_sinks, inject_delta=delta, inject_pos=-1
+                    model, ids, tap_layer, use_sw=True, window=args.window, n_sinks=args.n_sinks, inject_delta=delta
                 )
 
-            sc = score_target_span(model, tokenizer, ids, row["target"], logits)
+            sc = score_target_tok0(tokenizer, row["target"], logits)
             if row["variant"] == "S5a_clean":
                 clean_probs.append(sc["prob_tok0"])
-                clean_lps.append(sc["logp_tok0"])
                 clean_hits.append(sc["top1_hit"])
             else:
                 noisy_probs.append(sc["prob_tok0"])
-                noisy_lps.append(sc["logp_tok0"])
                 noisy_hits.append(sc["top1_hit"])
 
         s5_results[arm] = {
             "S5a_clean_mean_prob": round(sum(clean_probs) / max(1, len(clean_probs)), 4),
-            "S5a_clean_mean_logp": round(sum(clean_lps) / max(1, len(clean_lps)), 4),
             "S5a_clean_top1_pct": round(100.0 * sum(clean_hits) / max(1, len(clean_hits)), 2),
             "S5b_noisy_mean_prob": round(sum(noisy_probs) / max(1, len(noisy_probs)), 4),
-            "S5b_noisy_mean_logp": round(sum(noisy_lps) / max(1, len(noisy_lps)), 4),
             "S5b_noisy_top1_pct": round(100.0 * sum(noisy_hits) / max(1, len(noisy_hits)), 2),
         }
-        print(f"[S5 {arm}] S5a_P={s5_results[arm]['S5a_clean_mean_prob']:.4f} ({s5_results[arm]['S5a_clean_top1_pct']}%) | S5b_P={s5_results[arm]['S5b_noisy_mean_prob']:.4f} ({s5_results[arm]['S5b_noisy_top1_pct']}%)")
+        print(
+            f"[S5 {arm}] S5a_P={s5_results[arm]['S5a_clean_mean_prob']:.4f} ({s5_results[arm]['S5a_clean_top1_pct']}%) | "
+            f"S5b_P={s5_results[arm]['S5b_noisy_mean_prob']:.4f} ({s5_results[arm]['S5b_noisy_top1_pct']}%)"
+        )
 
-    # 6. Evaluate S6 Verbatim Needle / MQAR across K in {1, 4, 16, 32} (key arms: full_kv, sw_512_base, deltanet, onn_asymep)
-    s6_arms = ["full_kv", "sw_512_base", "sw_512_deltanet", "sw_512_onn_asymep"]
+    # 6. Evaluate S6 Verbatim Needle / MQAR across K in {1, 4, 16, 32} (cache base once!)
+    s6_cached = []
+    for row in s6_test:
+        ids = tokenizer.encode(row["prompt"], return_tensors="pt").to(device)
+        l_full, _ = forward_and_capture_tap(model, ids, tap_layer, use_sw=False)
+        l_sw, H_sw = forward_and_capture_tap(model, ids, tap_layer, use_sw=True, window=args.window, n_sinks=args.n_sinks)
+        s6_cached.append((row, ids, l_full, l_sw, norm_H(H_sw)))
+
     s6_results: Dict[str, Any] = {}
-    for arm in s6_arms:
+    for arm in ["full_kv", "sw_512_base", "sw_512_deltanet", "sw_512_onn_asymep"]:
         by_k: Dict[int, List[float]] = {1: [], 4: [], 16: [], 32: []}
-        for row in s6_test:
-            ids = tokenizer.encode(row["prompt"], return_tensors="pt").to(device)
+        for row, ids, l_full, l_sw, H_n in s6_cached:
             if arm == "full_kv":
-                logits, _ = forward_and_capture_tap(model, ids, tap_layer, use_sw=False)
+                logits = l_full
             elif arm == "sw_512_base":
-                logits, _ = forward_and_capture_tap(model, ids, tap_layer, use_sw=True, window=args.window, n_sinks=args.n_sinks)
+                logits = l_sw
             else:
-                _, H_sw = forward_and_capture_tap(model, ids, tap_layer, use_sw=True, window=args.window, n_sinks=args.n_sinks)
-                H_n = norm_H(H_sw)
-                v_hat, _ = query_coprocessor_arm(arm, H_n, H_n[-1], D, device, window=args.window, n_sinks=args.n_sinks, shared_models=shared_models)
-                P_read, gamma = arm_readouts[arm]
-                delta = (gamma * (v_hat @ P_read.T)) * h_scale.squeeze(0)
-                logits, _ = forward_and_capture_tap(
-                    model, ids, tap_layer, use_sw=True, window=args.window, n_sinks=args.n_sinks, inject_delta=delta, inject_pos=-1
+                v_hat, _ = query_coprocessor_arm(
+                    arm, H_n, H_n[-1], D, device, window=args.window, n_sinks=args.n_sinks, shared_models=shared_models
                 )
-            sc = score_target_span(model, tokenizer, ids, row["target"], logits)
-            by_k[row["num_facts_K"]].append(sc["prob_tok0"])
+                delta = (arm_gamma[arm] * v_hat) * h_scale.squeeze(0)
+                logits, _ = forward_and_capture_tap(
+                    model, ids, tap_layer, use_sw=True, window=args.window, n_sinks=args.n_sinks, inject_delta=delta
+                )
+            by_k[row["num_facts_K"]].append(score_target_tok0(tokenizer, row["target"], logits)["prob_tok0"])
         s6_results[arm] = {f"K_{k}_mean_prob": round(sum(v) / max(1, len(v)), 4) for k, v in by_k.items()}
         print(f"[S6 {arm}] {s6_results[arm]}")
 
-    # 7. Evaluate S7a Counterfactual IIA (swap memory state_A <-> state_B across evicted gap!)
+    # 7. Evaluate S7a Counterfactual IIA (cache base once!)
+    s7a_cached = []
+    for row in s7a_test:
+        ids_a = tokenizer.encode(row["prefix_A"] + row["shared_suffix"], return_tensors="pt").to(device)
+        ids_b = tokenizer.encode(row["prefix_B"] + row["shared_suffix"], return_tensors="pt").to(device)
+        ta = tokenizer.encode(row["target_A"], add_special_tokens=False)[0]
+        tb = tokenizer.encode(row["target_B"], add_special_tokens=False)[0]
+        la_f, Ha_f = forward_and_capture_tap(model, ids_a, tap_layer, use_sw=False)
+        lb_f, Hb_f = forward_and_capture_tap(model, ids_b, tap_layer, use_sw=False)
+        la_s, Ha_s = forward_and_capture_tap(model, ids_a, tap_layer, use_sw=True, window=args.window, n_sinks=args.n_sinks)
+        lb_s, Hb_s = forward_and_capture_tap(model, ids_b, tap_layer, use_sw=True, window=args.window, n_sinks=args.n_sinks)
+        s7a_cached.append((ids_a, ids_b, ta, tb, la_f, lb_f, la_s, lb_s, Ha_f, Hb_f, Ha_s, Hb_s, norm_H(Ha_s), norm_H(Hb_s)))
+
     s7a_results: Dict[str, Any] = {}
-    # First measure full_kv vs sw_512_base reference accuracy on S7a pairs
-    for base_arm, use_sw in [("full_kv", False), ("sw_512_base", True)]:
+    for base_arm, is_full in [("full_kv", True), ("sw_512_base", False)]:
         hits = 0
         margins = []
-        for row in s7a_test:
-            ids_a = tokenizer.encode(row["prefix_A"] + row["shared_suffix"], return_tensors="pt").to(device)
-            ids_b = tokenizer.encode(row["prefix_B"] + row["shared_suffix"], return_tensors="pt").to(device)
-            ta = tokenizer.encode(row["target_A"], add_special_tokens=False)[0]
-            tb = tokenizer.encode(row["target_B"], add_special_tokens=False)[0]
-            la, _ = forward_and_capture_tap(model, ids_a, tap_layer, use_sw=use_sw, window=args.window, n_sinks=args.n_sinks)
-            lb, _ = forward_and_capture_tap(model, ids_b, tap_layer, use_sw=use_sw, window=args.window, n_sinks=args.n_sinks)
+        for _, _, ta, tb, la_f, lb_f, la_s, lb_s, *_ in s7a_cached:
+            la, lb = (la_f, lb_f) if is_full else (la_s, lb_s)
             lpa, lpb = F.log_softmax(la, dim=-1), F.log_softmax(lb, dim=-1)
             hits += int(lpa[ta].item() > lpa[tb].item()) + int(lpb[tb].item() > lpb[ta].item())
-            margins.append((lpa[ta] - lpa[tb] + lpb[tb] - lpb[ta]).item() * 0.5)
+            margins.append(0.5 * ((lpa[ta] - lpa[tb]).item() + (lpb[tb] - lpb[ta]).item()))
         s7a_results[base_arm] = {
-            "binary_pref_acc_pct": round(100.0 * hits / (2 * len(s7a_test)), 2),
+            "binary_pref_acc_pct": round(100.0 * hits / (2 * len(s7a_cached)), 2),
             "mean_log_margin": round(sum(margins) / max(1, len(margins)), 4),
         }
 
-    # Counterfactual IIA Swap for coprocessor arms: inject memory from prefix A into prefix B run (& vice versa)!
+    # Oracle Counterfactual IIA Swap (inject h_full(A) - h_sw(A) into B and vice versa!)
+    o_flips, o_shifts = 0, []
+    for ids_a, ids_b, ta, tb, _, _, la_s, lb_s, Ha_f, Hb_f, Ha_s, Hb_s, *_ in s7a_cached:
+        l_AB, _ = forward_and_capture_tap(model, ids_b, tap_layer, use_sw=True, window=args.window, n_sinks=args.n_sinks, inject_delta=Ha_f[-1] - Ha_s[-1])
+        l_BA, _ = forward_and_capture_tap(model, ids_a, tap_layer, use_sw=True, window=args.window, n_sinks=args.n_sinks, inject_delta=Hb_f[-1] - Hb_s[-1])
+        lp_AB, lp_BA = F.log_softmax(l_AB, dim=-1), F.log_softmax(l_BA, dim=-1)
+        lp_Bs, lp_As = F.log_softmax(lb_s, dim=-1), F.log_softmax(la_s, dim=-1)
+        o_flips += int(lp_AB[ta].item() > lp_AB[tb].item()) + int(lp_BA[tb].item() > lp_BA[ta].item())
+        o_shifts.append(0.5 * (((lp_AB[ta] - lp_AB[tb]) - (lp_Bs[ta] - lp_Bs[tb])).item() + ((lp_BA[tb] - lp_BA[ta]) - (lp_As[tb] - lp_As[ta])).item()))
+    s7a_results["oracle_delta_swap"] = {
+        "counterfactual_iia_pct": round(100.0 * o_flips / (2 * len(s7a_cached)), 2),
+        "mean_causal_margin_shift": round(sum(o_shifts) / max(1, len(o_shifts)), 4),
+    }
+    print(f"[S7a IIA oracle_delta_swap] {s7a_results['oracle_delta_swap']}")
+
     for arm in ["sw_512_deltanet", "sw_512_onn_asymep", "sw_512_onn_frozen_twin"]:
-        P_read, gamma = arm_readouts[arm]
         iia_flips = 0
         iia_margin_shifts = []
-        for row in s7a_test:
-            ids_a = tokenizer.encode(row["prefix_A"] + row["shared_suffix"], return_tensors="pt").to(device)
-            ids_b = tokenizer.encode(row["prefix_B"] + row["shared_suffix"], return_tensors="pt").to(device)
-            ta = tokenizer.encode(row["target_A"], add_special_tokens=False)[0]
-            tb = tokenizer.encode(row["target_B"], add_special_tokens=False)[0]
+        g = arm_gamma[arm]
+        for ids_a, ids_b, ta, tb, *_, Ha_n, Hb_n in s7a_cached:
+            v_AB, _ = query_coprocessor_arm(arm, Ha_n, Hb_n[-1], D, device, window=args.window, n_sinks=args.n_sinks, shared_models=shared_models)
+            v_BB, _ = query_coprocessor_arm(arm, Hb_n, Hb_n[-1], D, device, window=args.window, n_sinks=args.n_sinks, shared_models=shared_models)
+            v_BA, _ = query_coprocessor_arm(arm, Hb_n, Ha_n[-1], D, device, window=args.window, n_sinks=args.n_sinks, shared_models=shared_models)
+            v_AA, _ = query_coprocessor_arm(arm, Ha_n, Ha_n[-1], D, device, window=args.window, n_sinks=args.n_sinks, shared_models=shared_models)
 
-            _, H_a = forward_and_capture_tap(model, ids_a, tap_layer, use_sw=True, window=args.window, n_sinks=args.n_sinks)
-            _, H_b = forward_and_capture_tap(model, ids_b, tap_layer, use_sw=True, window=args.window, n_sinks=args.n_sinks)
-            Ha_n, Hb_n = norm_H(H_a), norm_H(H_b)
-
-            # Memory readout from A queried by B, and from B queried by A (true counterfactual swap!)
-            v_A_on_B, _ = query_coprocessor_arm(arm, Ha_n, Hb_n[-1], D, device, window=args.window, n_sinks=args.n_sinks, shared_models=shared_models)
-            v_B_on_B, _ = query_coprocessor_arm(arm, Hb_n, Hb_n[-1], D, device, window=args.window, n_sinks=args.n_sinks, shared_models=shared_models)
-            v_B_on_A, _ = query_coprocessor_arm(arm, Hb_n, Ha_n[-1], D, device, window=args.window, n_sinks=args.n_sinks, shared_models=shared_models)
-            v_A_on_A, _ = query_coprocessor_arm(arm, Ha_n, Ha_n[-1], D, device, window=args.window, n_sinks=args.n_sinks, shared_models=shared_models)
-
-            d_AB = (gamma * (v_A_on_B @ P_read.T)) * h_scale.squeeze(0)
-            d_BB = (gamma * (v_B_on_B @ P_read.T)) * h_scale.squeeze(0)
-            d_BA = (gamma * (v_B_on_A @ P_read.T)) * h_scale.squeeze(0)
-            d_AA = (gamma * (v_A_on_A @ P_read.T)) * h_scale.squeeze(0)
-
-            l_AB, _ = forward_and_capture_tap(model, ids_b, tap_layer, use_sw=True, window=args.window, n_sinks=args.n_sinks, inject_delta=d_AB)
-            l_BB, _ = forward_and_capture_tap(model, ids_b, tap_layer, use_sw=True, window=args.window, n_sinks=args.n_sinks, inject_delta=d_BB)
-            l_BA, _ = forward_and_capture_tap(model, ids_a, tap_layer, use_sw=True, window=args.window, n_sinks=args.n_sinks, inject_delta=d_BA)
-            l_AA, _ = forward_and_capture_tap(model, ids_a, tap_layer, use_sw=True, window=args.window, n_sinks=args.n_sinks, inject_delta=d_AA)
+            l_AB, _ = forward_and_capture_tap(model, ids_b, tap_layer, use_sw=True, window=args.window, n_sinks=args.n_sinks, inject_delta=(g * v_AB) * h_scale.squeeze(0))
+            l_BB, _ = forward_and_capture_tap(model, ids_b, tap_layer, use_sw=True, window=args.window, n_sinks=args.n_sinks, inject_delta=(g * v_BB) * h_scale.squeeze(0))
+            l_BA, _ = forward_and_capture_tap(model, ids_a, tap_layer, use_sw=True, window=args.window, n_sinks=args.n_sinks, inject_delta=(g * v_BA) * h_scale.squeeze(0))
+            l_AA, _ = forward_and_capture_tap(model, ids_a, tap_layer, use_sw=True, window=args.window, n_sinks=args.n_sinks, inject_delta=(g * v_AA) * h_scale.squeeze(0))
 
             lp_AB, lp_BB = F.log_softmax(l_AB, dim=-1), F.log_softmax(l_BB, dim=-1)
             lp_BA, lp_AA = F.log_softmax(l_BA, dim=-1), F.log_softmax(l_AA, dim=-1)
-
             iia_flips += int(lp_AB[ta].item() > lp_AB[tb].item()) + int(lp_BA[tb].item() > lp_BA[ta].item())
             shift_1 = (lp_AB[ta] - lp_AB[tb]) - (lp_BB[ta] - lp_BB[tb])
             shift_2 = (lp_BA[tb] - lp_BA[ta]) - (lp_AA[tb] - lp_AA[ta])
             iia_margin_shifts.append(0.5 * (shift_1.item() + shift_2.item()))
 
         s7a_results[arm] = {
-            "counterfactual_iia_pct": round(100.0 * iia_flips / (2 * len(s7a_test)), 2),
+            "counterfactual_iia_pct": round(100.0 * iia_flips / (2 * len(s7a_cached)), 2),
             "mean_causal_margin_shift": round(sum(iia_margin_shifts) / max(1, len(iia_margin_shifts)), 4),
         }
         print(f"[S7a IIA {arm}] {s7a_results[arm]}")
 
-    # 8. Evaluate S7b Long-Horizon Distractor State-Tracking (Full-KV vs SW-512 vs ONN)
+    # 8. Evaluate S7b Long-Horizon Distractor State-Tracking
     s7b_results: Dict[str, Any] = {}
     tok_open = tokenizer.encode(" OPEN", add_special_tokens=False)[0]
     tok_closed = tokenizer.encode(" CLOSED", add_special_tokens=False)[0]
+    s7b_cached = []
+    for row in s7b_test:
+        ids = tokenizer.encode(row["prompt"], return_tensors="pt").to(device)
+        l_full, _ = forward_and_capture_tap(model, ids, tap_layer, use_sw=False)
+        l_sw, H_sw = forward_and_capture_tap(model, ids, tap_layer, use_sw=True, window=args.window, n_sinks=args.n_sinks)
+        s7b_cached.append((row, ids, l_full, l_sw, norm_H(H_sw)))
+
     for arm in ["full_kv", "sw_512_base", "sw_512_onn_asymep"]:
         hits = 0
-        for row in s7b_test:
-            ids = tokenizer.encode(row["prompt"], return_tensors="pt").to(device)
+        for row, ids, l_full, l_sw, H_n in s7b_cached:
             if arm == "full_kv":
-                logits, _ = forward_and_capture_tap(model, ids, tap_layer, use_sw=False)
+                logits = l_full
             elif arm == "sw_512_base":
-                logits, _ = forward_and_capture_tap(model, ids, tap_layer, use_sw=True, window=args.window, n_sinks=args.n_sinks)
+                logits = l_sw
             else:
-                _, H_sw = forward_and_capture_tap(model, ids, tap_layer, use_sw=True, window=args.window, n_sinks=args.n_sinks)
-                H_n = norm_H(H_sw)
-                v_hat, _ = query_coprocessor_arm(arm, H_n, H_n[-1], D, device, window=args.window, n_sinks=args.n_sinks, shared_models=shared_models)
-                P_read, gamma = arm_readouts[arm]
-                delta = (gamma * (v_hat @ P_read.T)) * h_scale.squeeze(0)
+                v_hat, _ = query_coprocessor_arm(
+                    arm, H_n, H_n[-1], D, device, window=args.window, n_sinks=args.n_sinks, shared_models=shared_models
+                )
+                delta = (arm_gamma[arm] * v_hat) * h_scale.squeeze(0)
                 logits, _ = forward_and_capture_tap(
-                    model, ids, tap_layer, use_sw=True, window=args.window, n_sinks=args.n_sinks, inject_delta=delta, inject_pos=-1
+                    model, ids, tap_layer, use_sw=True, window=args.window, n_sinks=args.n_sinks, inject_delta=delta
                 )
             pred_open = logits[tok_open].item() > logits[tok_closed].item()
             want_open = row["target"].strip() == "OPEN"
             hits += int(pred_open == want_open)
-        s7b_results[arm] = {"state_tracking_acc_pct": round(100.0 * hits / max(1, len(s7b_test)), 2)}
+        s7b_results[arm] = {"state_tracking_acc_pct": round(100.0 * hits / max(1, len(s7b_cached)), 2)}
         print(f"[S7b State-Tracking {arm}] {s7b_results[arm]}")
 
     receipt = {
-        "schema": "onn.p4.coprocessor.v1",
+        "schema": "onn.p4.coprocessor.v2",
         "model_id": args.model,
         "tap_layer": tap_layer,
         "D": D,
@@ -593,6 +641,7 @@ def main() -> None:
         "device": str(device),
         "elapsed_sec": round(time.time() - t0, 2),
         "S3b_offtask_dormancy": s3b_report,
+        "stage2_scalar_cal": {"arm_gamma": arm_gamma, "arm_cal_cos_with_missing_delta": arm_cal_cos},
         "S5_semantic_episodic_evicted": s5_results,
         "S6_verbatim_needle_mqar": s6_results,
         "S7a_counterfactual_iia": s7a_results,

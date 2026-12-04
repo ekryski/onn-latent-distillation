@@ -48,7 +48,7 @@
   },
   "G4.0_online_stability_mqar": {
     "passed": true,
-    "online_max_op_norm": 0.5712111592292786,
+    "online_max_op_norm": 0.5713189244270325,
     "lean_theoretical_bound": 0.8164218664169312,
     "uncoupled_T60_retained_amp": 8.142704851479344e-31,
     "deltanet_mqar_k16_cos": 0.9305302500724792
