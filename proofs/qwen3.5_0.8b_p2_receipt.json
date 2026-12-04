@@ -1,0 +1,258 @@
+{
+  "schema": "onn.p2.distill.v2",
+  "model_id": "Qwen/Qwen3.5-0.8B",
+  "layer_distilled": 12,
+  "N": 512,
+  "D": 1024,
+  "delta_gain": 0.5,
+  "steps": 80,
+  "seed": 0,
+  "device": "mps",
+  "elapsed_sec": 217.49,
+  "base_eval_ppl": 70.1851,
+  "arms": {
+    "zero_delta_skip_mlp": {
+      "r2_test": 0.0,
+      "spliced": {
+        "ppl": 72.7049,
+        "delta_ppl": 2.5197,
+        "kl": 0.04146
+      }
+    },
+    "linear_ridge": {
+      "r2_test": 0.0988,
+      "centered_cos": 0.6244,
+      "linear_cka": 0.8881,
+      "spliced": {
+        "ppl": 73.4162,
+        "delta_ppl": 3.231,
+        "kl": 0.0361
+      }
+    },
+    "frozen_onn_twin": {
+      "r2_test": 0.1621,
+      "centered_cos": 0.6272,
+      "linear_cka": 0.8918,
+      "deq_converged_pct": 100.0,
+      "mean_deq_iters": 12.0,
+      "step10_dead_tensors": 0,
+      "step10_all_finite": true,
+      "spliced": {
+        "ppl": 73.2093,
+        "delta_ppl": 3.0241,
+        "kl": 0.03376
+      }
+    },
+    "uncoupled_retrained": {
+      "r2_test": -0.1043,
+      "centered_cos": 0.1546,
+      "linear_cka": 0.8559,
+      "deq_converged_pct": 100.0,
+      "mean_deq_iters": 9.61,
+      "step10_dead_tensors": 0,
+      "step10_all_finite": true,
+      "loss_checkpoints": [
+        129.3008,
+        124.4485,
+        120.5862,
+        114.3885,
+        115.8123
+      ],
+      "spliced": {
+        "ppl": 73.2525,
+        "delta_ppl": 3.0674,
+        "kl": 0.04533
+      }
+    },
+    "sl_asymep_dense": {
+      "r2_test": 0.1813,
+      "centered_cos": 0.5526,
+      "linear_cka": 0.8821,
+      "deq_converged_pct": 100.0,
+      "mean_deq_iters": 20.77,
+      "step10_dead_tensors": 0,
+      "step10_all_finite": true,
+      "loss_checkpoints": [
+        150.554,
+        62.5231,
+        36.5024,
+        29.3596,
+        23.7792
+      ],
+      "spliced": {
+        "ppl": 71.3709,
+        "delta_ppl": 1.1858,
+        "kl": 0.03847
+      }
+    },
+    "sl_asymep_zeroed_at_test": {
+      "r2_test": -0.1572,
+      "centered_cos": 0.1648,
+      "linear_cka": 0.87,
+      "spliced": {
+        "ppl": 73.5063,
+        "delta_ppl": 3.3211,
+        "kl": 0.04994
+      }
+    },
+    "sl_ift_oracle": {
+      "r2_test": 0.1813,
+      "centered_cos": 0.5526,
+      "linear_cka": 0.8822,
+      "deq_converged_pct": 100.0,
+      "mean_deq_iters": 20.74,
+      "step10_dead_tensors": 0,
+      "step10_all_finite": true,
+      "loss_checkpoints": [
+        150.554,
+        62.524,
+        36.5047,
+        29.366,
+        23.7786
+      ],
+      "spliced": {
+        "ppl": 71.4562,
+        "delta_ppl": 1.271,
+        "kl": 0.03853
+      }
+    },
+    "sl_modular_20pct": {
+      "r2_test": 0.0096,
+      "centered_cos": 0.4028,
+      "linear_cka": 0.8635,
+      "deq_converged_pct": 100.0,
+      "mean_deq_iters": 13.93,
+      "step10_dead_tensors": 0,
+      "step10_all_finite": true,
+      "loss_checkpoints": [
+        133.5242,
+        68.3715,
+        47.6849,
+        43.9135,
+        37.1985
+      ],
+      "spliced": {
+        "ppl": 72.2203,
+        "delta_ppl": 2.0351,
+        "kl": 0.04215
+      }
+    },
+    "sl_random_20pct": {
+      "r2_test": 0.0079,
+      "centered_cos": 0.4045,
+      "linear_cka": 0.8628,
+      "deq_converged_pct": 100.0,
+      "mean_deq_iters": 13.5,
+      "step10_dead_tensors": 0,
+      "step10_all_finite": true,
+      "loss_checkpoints": [
+        133.6175,
+        68.5269,
+        47.5658,
+        43.6586,
+        36.7953
+      ],
+      "spliced": {
+        "ppl": 73.7617,
+        "delta_ppl": 3.5766,
+        "kl": 0.04233
+      }
+    },
+    "sl_p3_resolvent_step0": {
+      "r2_test": 0.1885,
+      "centered_cos": 0.5545,
+      "linear_cka": 0.8734,
+      "mean_deq_iters": 34.0,
+      "resolvent_stats": {
+        "max_real_eig_W_deq": 0.37187209725379944,
+        "resolvent_identity_err": 0.07656534016132115
+      },
+      "spliced": {
+        "ppl": 72.9701,
+        "delta_ppl": 2.785,
+        "kl": 0.03381
+      }
+    },
+    "sl_p3_resolvent_asymep": {
+      "r2_test": 0.1649,
+      "centered_cos": 0.5912,
+      "linear_cka": 0.8863,
+      "deq_converged_pct": 27.5,
+      "mean_deq_iters": 30.0,
+      "step10_dead_tensors": 0,
+      "step10_all_finite": true,
+      "loss_checkpoints": [
+        35.4805,
+        54.7876,
+        34.1292,
+        22.9215,
+        17.199
+      ],
+      "spliced": {
+        "ppl": 72.3719,
+        "delta_ppl": 2.1868,
+        "kl": 0.03721
+      }
+    },
+    "sl_inj_phase_rot": {
+      "r2_test": -0.2811,
+      "centered_cos": 0.395,
+      "linear_cka": 0.8604,
+      "deq_converged_pct": 100.0,
+      "mean_deq_iters": 18.25,
+      "step10_dead_tensors": 0,
+      "step10_all_finite": true,
+      "loss_checkpoints": [
+        221.62,
+        106.5177,
+        62.711,
+        49.2289
+      ],
+      "spliced": {
+        "ppl": 72.2934,
+        "delta_ppl": 2.1083,
+        "kl": 0.08695
+      }
+    },
+    "sl_inj_freq_mod": {
+      "r2_test": -3.3408,
+      "centered_cos": 0.2238,
+      "linear_cka": 0.7966,
+      "deq_converged_pct": 0.0,
+      "mean_deq_iters": 30.0,
+      "step10_dead_tensors": 0,
+      "step10_all_finite": true,
+      "loss_checkpoints": [
+        723.8181,
+        389.5084,
+        239.1233,
+        189.8845
+      ],
+      "spliced": {
+        "ppl": 103.2832,
+        "delta_ppl": 33.0981,
+        "kl": 0.42391
+      }
+    },
+    "sl_inj_input_gated": {
+      "r2_test": -1.6212,
+      "centered_cos": 0.2501,
+      "linear_cka": 0.834,
+      "deq_converged_pct": 90.0,
+      "mean_deq_iters": 28.4,
+      "step10_dead_tensors": 0,
+      "step10_all_finite": true,
+      "loss_checkpoints": [
+        355.3766,
+        278.7586,
+        202.1337,
+        161.3158
+      ],
+      "spliced": {
+        "ppl": 85.6198,
+        "delta_ppl": 15.4347,
+        "kl": 0.23723
+      }
+    }
+  }
+}
