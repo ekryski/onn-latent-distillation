@@ -1,0 +1,159 @@
+{
+  "schema": "onn.p4.stage2_counterfactual.v2",
+  "model_id": "Qwen/Qwen3.5-0.8B",
+  "tap_layer": 20,
+  "D": 1024,
+  "d_mem": 128,
+  "epochs": 40,
+  "n_train_pairs": 38,
+  "n_val_pairs": 10,
+  "elapsed_sec": 728.23,
+  "training_stats": {
+    "deltanet": {
+      "train_sec": 21.48,
+      "val_cf_diff_cos": 0.4365,
+      "val_cf_diff_r2": 0.2302,
+      "val_pred_vs_tgt_norm_ratio": 0.411
+    },
+    "onn_asymep": {
+      "train_sec": 89.18,
+      "val_cf_diff_cos": 0.4099,
+      "val_cf_diff_r2": 0.0061,
+      "val_pred_vs_tgt_norm_ratio": 0.006
+    },
+    "dlinoss": {
+      "train_sec": 18.71,
+      "val_cf_diff_cos": 0.2319,
+      "val_cf_diff_r2": 0.0785,
+      "val_pred_vs_tgt_norm_ratio": 0.26
+    },
+    "onn_frozen_twin": {
+      "train_sec": 8.34,
+      "val_cf_diff_cos": 0.0,
+      "val_cf_diff_r2": 0.0,
+      "val_pred_vs_tgt_norm_ratio": 0.0
+    }
+  },
+  "S5_semantic_episodic_evicted": {
+    "full_kv": {
+      "S5a_clean_prob": 0.4831,
+      "S5a_top1_pct": 100.0,
+      "S5b_noisy_prob": 0.5679,
+      "S5b_top1_pct": 75.0
+    },
+    "oracle_delta_tap": {
+      "S5a_clean_prob": 0.6162,
+      "S5a_top1_pct": 100.0,
+      "S5b_noisy_prob": 0.6633,
+      "S5b_top1_pct": 75.0
+    },
+    "sw_512_base": {
+      "S5a_clean_prob": 0.0068,
+      "S5a_top1_pct": 0.0,
+      "S5b_noisy_prob": 0.0396,
+      "S5b_top1_pct": 25.0
+    },
+    "stage2_cf_deltanet": {
+      "S5a_clean_prob": 0.003,
+      "S5a_top1_pct": 0.0,
+      "S5b_noisy_prob": 0.0196,
+      "S5b_top1_pct": 0.0
+    },
+    "stage2_cf_onn_asymep": {
+      "S5a_clean_prob": 0.008,
+      "S5a_top1_pct": 0.0,
+      "S5b_noisy_prob": 0.0446,
+      "S5b_top1_pct": 25.0
+    },
+    "stage2_cf_dlinoss": {
+      "S5a_clean_prob": 0.0043,
+      "S5a_top1_pct": 0.0,
+      "S5b_noisy_prob": 0.019,
+      "S5b_top1_pct": 12.5
+    },
+    "stage2_cf_onn_frozen_twin": {
+      "S5a_clean_prob": 0.0068,
+      "S5a_top1_pct": 0.0,
+      "S5b_noisy_prob": 0.0396,
+      "S5b_top1_pct": 25.0
+    }
+  },
+  "S6_true_first_digit_mqar": {
+    "full_kv": {
+      "K_1_digit0_prob": 0.9908,
+      "K_4_digit0_prob": 0.9184,
+      "K_16_digit0_prob": 0.7323,
+      "K_32_digit0_prob": 0.6425,
+      "overall_digit0_top1_pct": 100.0
+    },
+    "oracle_delta_tap": {
+      "K_1_digit0_prob": 0.9747,
+      "K_4_digit0_prob": 0.935,
+      "K_16_digit0_prob": 0.8168,
+      "K_32_digit0_prob": 0.7253,
+      "overall_digit0_top1_pct": 100.0
+    },
+    "sw_512_base": {
+      "K_1_digit0_prob": 0.0735,
+      "K_4_digit0_prob": 0.2647,
+      "K_16_digit0_prob": 0.2625,
+      "K_32_digit0_prob": 0.0833,
+      "overall_digit0_top1_pct": 33.33
+    },
+    "stage2_cf_deltanet": {
+      "K_1_digit0_prob": 0.3783,
+      "K_4_digit0_prob": 0.1083,
+      "K_16_digit0_prob": 0.3005,
+      "K_32_digit0_prob": 0.2965,
+      "overall_digit0_top1_pct": 25.0
+    },
+    "stage2_cf_onn_asymep": {
+      "K_1_digit0_prob": 0.0736,
+      "K_4_digit0_prob": 0.281,
+      "K_16_digit0_prob": 0.3022,
+      "K_32_digit0_prob": 0.0848,
+      "overall_digit0_top1_pct": 33.33
+    },
+    "stage2_cf_dlinoss": {
+      "K_1_digit0_prob": 0.0096,
+      "K_4_digit0_prob": 0.3211,
+      "K_16_digit0_prob": 0.2168,
+      "K_32_digit0_prob": 0.014,
+      "overall_digit0_top1_pct": 16.67
+    },
+    "stage2_cf_onn_frozen_twin": {
+      "K_1_digit0_prob": 0.0735,
+      "K_4_digit0_prob": 0.2647,
+      "K_16_digit0_prob": 0.2625,
+      "K_32_digit0_prob": 0.0833,
+      "overall_digit0_top1_pct": 33.33
+    }
+  },
+  "S7a_counterfactual_iia": {
+    "stage2_cf_deltanet": {
+      "in_place_binary_acc_pct": 50.0,
+      "counterfactual_iia_pct": 50.0,
+      "mean_causal_margin_shift": 0.3079
+    },
+    "stage2_cf_onn_asymep": {
+      "in_place_binary_acc_pct": 58.33,
+      "counterfactual_iia_pct": 41.67,
+      "mean_causal_margin_shift": 0.0703
+    },
+    "stage2_cf_dlinoss": {
+      "in_place_binary_acc_pct": 62.5,
+      "counterfactual_iia_pct": 45.83,
+      "mean_causal_margin_shift": 0.6654
+    },
+    "stage2_cf_onn_frozen_twin": {
+      "in_place_binary_acc_pct": 54.17,
+      "counterfactual_iia_pct": 45.83,
+      "mean_causal_margin_shift": 0.0
+    }
+  },
+  "online_lyapunov_stability_pure_asymep": {
+    "max_observed_op_norm": 1.2319,
+    "lean_theorem21_bound": 6.048,
+    "bound_respected": true
+  }
+}
