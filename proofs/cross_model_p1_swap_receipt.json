@@ -1,0 +1,93 @@
+{
+  "schema": "onn.p1.cross_model_swap.v2",
+  "model_a": "Qwen/Qwen3-0.6B",
+  "model_b": "Qwen/Qwen3.5-0.8B",
+  "device": "mps",
+  "elapsed_sec": 52.77,
+  "shared_known_s1_pairs": 13,
+  "self_swap_ceiling": {
+    "model_a_layer": 26,
+    "model_a_acc_pct": 100.0,
+    "model_a_sweep": {
+      "layer_14": 0.0,
+      "layer_21": 38.46,
+      "layer_23": 84.62,
+      "layer_24": 76.92,
+      "layer_25": 92.31,
+      "layer_26": 100.0
+    },
+    "model_b_layer": 21,
+    "model_b_acc_pct": 100.0,
+    "model_b_sweep": {
+      "layer_12": 0.0,
+      "layer_18": 0.0,
+      "layer_19": 0.0,
+      "layer_20": 7.69,
+      "layer_21": 100.0,
+      "layer_22": 100.0
+    }
+  },
+  "bridge_geometry_heldout_anchors": {
+    "n_cal_anchors": 2433,
+    "n_val_anchors": 609,
+    "reg_s_fwd": 0.0228,
+    "reg_s_rev": 38.99389,
+    "reg_s_fwd_times_s_rev": 0.88903,
+    "theorem15b_le_1": true,
+    "iso_s_fwd": 0.02418,
+    "stiefel_err": 8.344650268554688e-07,
+    "val_fwd_procrustes_cos": 0.9068,
+    "val_fwd_procrustes_cka": 0.908,
+    "val_fwd_ridge_cos": 0.9509,
+    "val_fwd_ridge_cka": 0.9857,
+    "val_rev_mse_fixed_s_rev": 13.3357,
+    "val_rev_mse_buggy_inv_s_fwd": 14.1916,
+    "buggy_overamp_ratio": 1.064
+  },
+  "causal_swap_A_to_B": {
+    "orthogonal_procrustes": {
+      "top1_donor_swap_pct": 0.0,
+      "donor_gt_recip_flip_pct": 53.85,
+      "mean_p_donor_before": 0.0,
+      "mean_p_donor_after": 0.0001
+    },
+    "linear_ridge_bridge": {
+      "top1_donor_swap_pct": 0.0,
+      "donor_gt_recip_flip_pct": 30.77,
+      "mean_p_donor_before": 0.0,
+      "mean_p_donor_after": 0.0
+    },
+    "toroidal_atan2_retracted": {
+      "top1_donor_swap_pct": 0.0,
+      "donor_gt_recip_flip_pct": 53.85,
+      "mean_p_donor_before": 0.0,
+      "mean_p_donor_after": 0.0001
+    },
+    "random_orthogonal_control": {
+      "top1_donor_swap_pct": 0.0,
+      "donor_gt_recip_flip_pct": 53.85,
+      "mean_p_donor_before": 0.0,
+      "mean_p_donor_after": 0.0
+    }
+  },
+  "causal_swap_B_to_A": {
+    "orthogonal_procrustes": {
+      "top1_donor_swap_pct": 0.0,
+      "donor_gt_recip_flip_pct": 69.23,
+      "mean_p_donor_before": 0.0,
+      "mean_p_donor_after": 0.0
+    },
+    "linear_ridge_bridge": {
+      "top1_donor_swap_pct": 0.0,
+      "donor_gt_recip_flip_pct": 53.85,
+      "mean_p_donor_before": 0.0,
+      "mean_p_donor_after": 0.0
+    },
+    "random_orthogonal_control": {
+      "top1_donor_swap_pct": 0.0,
+      "donor_gt_recip_flip_pct": 23.08,
+      "mean_p_donor_before": 0.0,
+      "mean_p_donor_after": 0.0
+    }
+  }
+}

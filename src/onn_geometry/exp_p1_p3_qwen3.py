@@ -174,7 +174,13 @@ def run_pathway1_swap_and_roundtrip(
         tgt_b = tokenizer.encode(row["recipient_target"], add_special_tokens=False)[0]
         probs_a = F.softmax(model(input_ids=ids_a, use_cache=False).logits[0, -1].float(), dim=-1)
         probs_b = F.softmax(model(input_ids=ids_b, use_cache=False).logits[0, -1].float(), dim=-1)
-        if probs_a[tgt_a].item() >= 0.50 and probs_b[tgt_b].item() >= 0.50 and tgt_a != tgt_b:
+        if (
+            probs_a.argmax().item() == tgt_a
+            and probs_b.argmax().item() == tgt_b
+            and probs_a[tgt_a].item() >= 0.15
+            and probs_b[tgt_b].item() >= 0.15
+            and tgt_a != tgt_b
+        ):
             row["_tgt_a"] = tgt_a
             row["_tgt_b"] = tgt_b
             known_rows.append(row)

@@ -1,0 +1,188 @@
+{
+  "schema": "onn.p1_p3.diagnostic.v1",
+  "model_id": "Qwen/Qwen3.5-0.8B",
+  "device": "mps",
+  "elapsed_sec": 50.81,
+  "geometry_audit": {
+    "layer_0": {
+      "anisotropy_raw_cos": 0.0732,
+      "massive_act_ratio": 5.21,
+      "effective_rank": 35.23,
+      "pc90": 49,
+      "pc95": 63,
+      "pc99": 81,
+      "rms_norm": 0.653
+    },
+    "layer_6": {
+      "anisotropy_raw_cos": 0.3637,
+      "massive_act_ratio": 29.2,
+      "effective_rank": 72.5,
+      "pc90": 78,
+      "pc95": 123,
+      "pc99": 308,
+      "rms_norm": 1.997
+    },
+    "layer_12": {
+      "anisotropy_raw_cos": 0.3546,
+      "massive_act_ratio": 24.03,
+      "effective_rank": 87.34,
+      "pc90": 106,
+      "pc95": 178,
+      "pc99": 418,
+      "rms_norm": 2.303
+    },
+    "layer_18": {
+      "anisotropy_raw_cos": 0.3664,
+      "massive_act_ratio": 24.77,
+      "effective_rank": 85.29,
+      "pc90": 94,
+      "pc95": 148,
+      "pc99": 356,
+      "rms_norm": 5.393
+    },
+    "layer_22": {
+      "anisotropy_raw_cos": 0.4945,
+      "massive_act_ratio": 34.1,
+      "effective_rank": 84.41,
+      "pc90": 103,
+      "pc95": 161,
+      "pc99": 375,
+      "rms_norm": 9.485
+    },
+    "layer_23": {
+      "anisotropy_raw_cos": 0.4647,
+      "massive_act_ratio": 29.65,
+      "effective_rank": 86.15,
+      "pc90": 104,
+      "pc95": 164,
+      "pc99": 381,
+      "rms_norm": 9.979
+    }
+  },
+  "pathway1_procrustes": {
+    "s1_total_pairs": 44,
+    "s1_base_known_pairs": 13,
+    "self_swap_acc_by_layer_pct": {
+      "layer_2": 0.0,
+      "layer_4": 0.0,
+      "layer_8": 0.0,
+      "layer_10": 0.0,
+      "layer_12": 0.0,
+      "layer_14": 0.0,
+      "layer_16": 0.0,
+      "layer_18": 0.0,
+      "layer_20": 7.69,
+      "layer_22": 100.0
+    },
+    "optimal_tap_layer": 22,
+    "optimal_self_swap_acc_pct": 100.0,
+    "base_eval_ppl": 19.069,
+    "roundtrip_ablation": {
+      "cartesian_2N_256": {
+        "ppl": 21.8355,
+        "delta_ppl": 2.7666,
+        "kl": 0.252
+      },
+      "cartesian_2N_512": {
+        "ppl": 20.2807,
+        "delta_ppl": 1.2117,
+        "kl": 0.11075
+      },
+      "cartesian_2N_1024": {
+        "ppl": 19.0071,
+        "delta_ppl": -0.0618,
+        "kl": 0.00342
+      },
+      "toroidal_atan2_2N_full": {
+        "ppl": 26.1725,
+        "delta_ppl": 7.1035,
+        "kl": 0.35424
+      }
+    }
+  },
+  "pathway3_swiglu_and_anatomy": {
+    "tau_death": 0.030008,
+    "p_sink_measured_layers": 6,
+    "swiglu_ceiling_by_layer": {
+      "layer_0": {
+        "r2_orig_buggy_0.5WdownWup": -12.0557,
+        "r2_fixed_mean_jacobian": 0.1109,
+        "r2_ridge_optimal": 0.6959
+      },
+      "layer_6": {
+        "r2_orig_buggy_0.5WdownWup": -12.3829,
+        "r2_fixed_mean_jacobian": -0.1327,
+        "r2_ridge_optimal": 0.5233
+      },
+      "layer_12": {
+        "r2_orig_buggy_0.5WdownWup": -10.0871,
+        "r2_fixed_mean_jacobian": -0.035,
+        "r2_ridge_optimal": 0.3979,
+        "midpoint_spliced_eval": {
+          "zero_delta_skip_mlp": {
+            "ppl": 18.8075,
+            "delta_ppl": -0.2615,
+            "kl": 0.03633
+          },
+          "orig_buggy_0.5WdownWup": {
+            "ppl": 28.8098,
+            "delta_ppl": 9.7408,
+            "kl": 0.4285
+          },
+          "fixed_mean_jacobian": {
+            "ppl": 20.1204,
+            "delta_ppl": 1.0514,
+            "kl": 0.03354
+          },
+          "ridge_optimal_DxD": {
+            "ppl": 19.2044,
+            "delta_ppl": 0.1354,
+            "kl": 0.02692
+          },
+          "bipartite_sl_mlp": {
+            "ppl": 19.073,
+            "delta_ppl": 0.004,
+            "kl": 0.000444
+          }
+        }
+      },
+      "layer_18": {
+        "r2_orig_buggy_0.5WdownWup": -5.2325,
+        "r2_fixed_mean_jacobian": 0.1752,
+        "r2_ridge_optimal": 0.5718
+      },
+      "layer_23": {
+        "r2_orig_buggy_0.5WdownWup": -3.855,
+        "r2_fixed_mean_jacobian": -0.9166,
+        "r2_ridge_optimal": 0.88
+      }
+    },
+    "head_anatomy_scanned_layers": 6,
+    "head_anatomy_counts": {
+      "ZSD": 12,
+      "Sink-Dead": 0,
+      "Live-Negative": 16,
+      "Live-Positive": 20
+    },
+    "causal_head_ablation": {
+      "ablate_zsd_heads": {
+        "n_heads_ablated": 12,
+        "ppl": 44.2624,
+        "delta_ppl": 25.1934,
+        "kl": 0.85414
+      },
+      "ablate_sink_dead_heads": {
+        "n_heads_ablated": 0,
+        "ppl": 19.069,
+        "delta_ppl": 0.0,
+        "kl": 0.0
+      },
+      "ablate_live_negative_heads": {
+        "n_heads_ablated": 16,
+        "ppl": 30.5214,
+        "delta_ppl": 11.4524,
+        "kl": 0.5207
+      }
+    }
+  }
+}

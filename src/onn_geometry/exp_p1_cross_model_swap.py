@@ -29,6 +29,60 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from .exp_p1_p3_qwen3 import get_decoder_layers, load_jsonl
 from .procrustes import ProcrustesBridge, centered_cosine, linear_cka
+from .swiglu_resolvent import fold_swiglu_ridge
+
+
+@torch.no_grad()
+def capture_token_aligned_anchors(
+    mod_a,
+    tok_a,
+    la: int,
+    mod_b,
+    tok_b,
+    lb: int,
+    texts: List[str],
+    device: torch.device,
+    max_tokens: int = 3200,
+) -> Tuple[torch.Tensor, torch.Tensor]:
+    """Capture 1-to-1 token-aligned hidden states across disjoint prose where tok_a.tokenize == tok_b.tokenize."""
+    layers_a = get_decoder_layers(mod_a)
+    layers_b = get_decoder_layers(mod_b)
+    Ha_list, Hb_list = [], []
+    total = 0
+
+    for text in texts:
+        if total >= max_tokens:
+            break
+        ta = tok_a.tokenize(text)
+        tb = tok_b.tokenize(text)
+        if ta != tb or len(ta) < 12:
+            continue
+        ids_a = tok_a.encode(text, add_special_tokens=False, return_tensors="pt")[:, :128].to(device)
+        ids_b = tok_b.encode(text, add_special_tokens=False, return_tensors="pt")[:, :128].to(device)
+        if ids_a.shape[1] != ids_b.shape[1] or ids_a.shape[1] < 12:
+            continue
+
+        buf_a, buf_b = {}, {}
+
+        def _cap_a(_m, args):
+            buf_a["h"] = args[0][0, 4:, :].detach().float().cpu()
+
+        def _cap_b(_m, args):
+            buf_b["h"] = args[0][0, 4:, :].detach().float().cpu()
+
+        ha = layers_a[la].register_forward_pre_hook(_cap_a)
+        mod_a(input_ids=ids_a, use_cache=False)
+        ha.remove()
+
+        hb = layers_b[lb].register_forward_pre_hook(_cap_b)
+        mod_b(input_ids=ids_b, use_cache=False)
+        hb.remove()
+
+        Ha_list.append(buf_a["h"])
+        Hb_list.append(buf_b["h"])
+        total += buf_a["h"].shape[0]
+
+    return torch.cat(Ha_list, dim=0)[:max_tokens], torch.cat(Hb_list, dim=0)[:max_tokens]
 
 
 @torch.no_grad()
@@ -188,9 +242,15 @@ def main() -> None:
             ids_r = tok.encode(row["recipient_prompt"], return_tensors="pt").to(device)
             td = tok.encode(row["donor_target"], add_special_tokens=False)[0]
             tr = tok.encode(row["recipient_target"], add_special_tokens=False)[0]
-            pd = F.softmax(mod(input_ids=ids_d, use_cache=False).logits[0, -1].float(), dim=-1)[td].item()
-            pr = F.softmax(mod(input_ids=ids_r, use_cache=False).logits[0, -1].float(), dim=-1)[tr].item()
-            if pd < 0.50 or pr < 0.50 or td == tr:
+            probs_d = F.softmax(mod(input_ids=ids_d, use_cache=False).logits[0, -1].float(), dim=-1)
+            probs_r = F.softmax(mod(input_ids=ids_r, use_cache=False).logits[0, -1].float(), dim=-1)
+            if (
+                probs_d.argmax().item() != td
+                or probs_r.argmax().item() != tr
+                or probs_d[td].item() < 0.15
+                or probs_r[tr].item() < 0.15
+                or td == tr
+            ):
                 ok = False
                 break
         if ok:
@@ -202,25 +262,17 @@ def main() -> None:
     lb, acc_b, sweep_b = find_best_self_swap_layer(mod_b, tok_b, shared_known, device)
     print(f"Optimal tap layers: Model A L{la} ({acc_a*100:.1f}%) | Model B L{lb} ({acc_b*100:.1f}%)")
 
-    # 3. Build 200 strictly DISJOINT anchor prompts (from S2 + S3b — zero overlap with S1!)
-    anchor_prompts: List[str] = []
-    for fname in ["s2_copy_suppression.jsonl", "s3b_offtask_dormant.jsonl"]:
+    # 3. Capture 3000+ FULL-RANK (> D=1024) strictly DISJOINT token-aligned prose anchors from S2 + S3b + S5!
+    anchor_texts: List[str] = []
+    for fname in ["s2_copy_suppression.jsonl", "s3b_offtask_dormant.jsonl", "s5_semantic_episodic.jsonl"]:
         for row in load_jsonl(suites_dir / fname):
-            anchor_prompts.append(row["prompt"])
-    # Also add prefixes of varying lengths to diversify syntactic/semantic anchors
-    extra = []
-    for p in anchor_prompts[:60]:
-        words = p.split()
-        if len(words) > 6:
-            extra.append(" ".join(words[: len(words) // 2]))
-    all_anchors = anchor_prompts + extra
-    cal_anchors = all_anchors[:180]
-    val_anchors = all_anchors[180:240]
+            anchor_texts.append(row["prompt"])
 
-    Ha_cal = capture_final_token_states(mod_a, tok_a, cal_anchors, la, device)
-    Hb_cal = capture_final_token_states(mod_b, tok_b, cal_anchors, lb, device)
-    Ha_val = capture_final_token_states(mod_a, tok_a, val_anchors, la, device)
-    Hb_val = capture_final_token_states(mod_b, tok_b, val_anchors, lb, device)
+    Ha_all, Hb_all = capture_token_aligned_anchors(mod_a, tok_a, la, mod_b, tok_b, lb, anchor_texts, device, max_tokens=3200)
+    n_cal = int(0.8 * Ha_all.shape[0])
+    Ha_cal, Hb_cal = Ha_all[:n_cal], Hb_all[:n_cal]
+    Ha_val, Hb_val = Ha_all[n_cal:], Hb_all[n_cal:]
+    print(f"Captured {Ha_all.shape[0]} full-rank token-aligned anchors (cal={Ha_cal.shape[0]}, val={Ha_val.shape[0]})")
 
     # Fit exact Orthogonal Procrustes bridges: regression (to verify Lean Theorem 15b) & isometric (for swap)
     D_a, D_b = Ha_cal.shape[-1], Hb_cal.shape[-1]
@@ -236,6 +288,11 @@ def main() -> None:
     iso_stats = bridge_ab.fit(Ha_cal, Hb_cal, scale_mode="isometric")
     Hb_val_hat = bridge_ab.forward_to_llm(Ha_val)
 
+    # Also fit unconstrained Ridge linear bridge (A -> B and B -> A) to test orthogonal vs affine
+    W_ab_ridge, _ = fold_swiglu_ridge(Ha_cal - bridge_ab.X_mean, Hb_cal - bridge_ab.H_mean, ridge_lam=100.0)
+    W_ba_ridge, _ = fold_swiglu_ridge(Hb_cal - bridge_ab.H_mean, Ha_cal - bridge_ab.X_mean, ridge_lam=10.0)
+    Hb_val_ridge = (Ha_val - bridge_ab.X_mean) @ W_ab_ridge.T + bridge_ab.H_mean
+
     # Random orthogonal control matrix
     torch.manual_seed(0)
     Q_rand, _ = torch.linalg.qr(torch.randn_like(bridge_ab.R))
@@ -245,6 +302,12 @@ def main() -> None:
 
     def map_ba_procrustes(y):
         return bridge_ab.inverse_to_onn(y)
+
+    def map_ab_ridge(x):
+        return (x - bridge_ab.X_mean) @ W_ab_ridge.T + bridge_ab.H_mean
+
+    def map_ba_ridge(y):
+        return (y - bridge_ab.H_mean) @ W_ba_ridge.T + bridge_ab.X_mean
 
     def map_ab_rand(x):
         return ((x - bridge_ab.X_mean) @ Q_rand) * bridge_ab.s_fwd + bridge_ab.H_mean
@@ -265,14 +328,16 @@ def main() -> None:
 
     # 4. Run live bidirectional cross-model causal concept swaps!
     res_ab_proc = eval_directional_swap(mod_a, tok_a, la, mod_b, tok_b, lb, shared_known, map_ab_procrustes, device)
+    res_ab_ridge = eval_directional_swap(mod_a, tok_a, la, mod_b, tok_b, lb, shared_known, map_ab_ridge, device)
     res_ab_atan2 = eval_directional_swap(mod_a, tok_a, la, mod_b, tok_b, lb, shared_known, map_ab_atan2, device)
     res_ab_rand = eval_directional_swap(mod_a, tok_a, la, mod_b, tok_b, lb, shared_known, map_ab_rand, device)
 
     res_ba_proc = eval_directional_swap(mod_b, tok_b, lb, mod_a, tok_a, la, shared_known, map_ba_procrustes, device)
+    res_ba_ridge = eval_directional_swap(mod_b, tok_b, lb, mod_a, tok_a, la, shared_known, map_ba_ridge, device)
     res_ba_rand = eval_directional_swap(mod_b, tok_b, lb, mod_a, tok_a, la, shared_known, map_ba_rand, device)
 
     receipt = {
-        "schema": "onn.p1.cross_model_swap.v1",
+        "schema": "onn.p1.cross_model_swap.v2",
         "model_a": args.model_a,
         "model_b": args.model_b,
         "device": str(device),
@@ -287,27 +352,31 @@ def main() -> None:
             "model_b_sweep": sweep_b,
         },
         "bridge_geometry_heldout_anchors": {
-            "n_cal_anchors": len(cal_anchors),
-            "n_val_anchors": len(val_anchors),
+            "n_cal_anchors": int(Ha_cal.shape[0]),
+            "n_val_anchors": int(Ha_val.shape[0]),
             "reg_s_fwd": round(reg_stats["s_fwd"], 5),
             "reg_s_rev": round(reg_stats["s_rev"], 5),
             "reg_s_fwd_times_s_rev": round(reg_stats["s_product"], 5),
             "theorem15b_le_1": reg_stats["s_product"] <= 1.0 + 1e-6,
             "iso_s_fwd": round(iso_stats["s_fwd"], 5),
             "stiefel_err": iso_stats["stiefel_err"],
-            "val_fwd_centered_cos": round(centered_cosine(Hb_val_hat, Hb_val), 4),
-            "val_fwd_linear_cka": round(linear_cka(Hb_val_hat, Hb_val), 4),
+            "val_fwd_procrustes_cos": round(centered_cosine(Hb_val_hat, Hb_val), 4),
+            "val_fwd_procrustes_cka": round(linear_cka(Hb_val_hat[:512], Hb_val[:512]), 4),
+            "val_fwd_ridge_cos": round(centered_cosine(Hb_val_ridge, Hb_val), 4),
+            "val_fwd_ridge_cka": round(linear_cka(Hb_val_ridge[:512], Hb_val[:512]), 4),
             "val_rev_mse_fixed_s_rev": round(mse_fixed_rev, 4),
             "val_rev_mse_buggy_inv_s_fwd": round(mse_buggy_inv, 4),
             "buggy_overamp_ratio": round(mse_buggy_inv / max(mse_fixed_rev, 1e-8), 3),
         },
         "causal_swap_A_to_B": {
             "orthogonal_procrustes": res_ab_proc,
+            "linear_ridge_bridge": res_ab_ridge,
             "toroidal_atan2_retracted": res_ab_atan2,
             "random_orthogonal_control": res_ab_rand,
         },
         "causal_swap_B_to_A": {
             "orthogonal_procrustes": res_ba_proc,
+            "linear_ridge_bridge": res_ba_ridge,
             "random_orthogonal_control": res_ba_rand,
         },
     }
