@@ -1,0 +1,24 @@
+{
+  "dataset": "Salesforce/wikitext",
+  "config": "wikitext-2-raw-v1",
+  "splits": {
+    "train": {
+      "file": "wikitext_train.jsonl",
+      "n_paragraphs": 400,
+      "total_words": 52301,
+      "sha256": "c6ba7716c38d02fd91e166e38d98727c4c609cd71ea57b254f45e3ef78773417"
+    },
+    "validation": {
+      "file": "wikitext_validation.jsonl",
+      "n_paragraphs": 150,
+      "total_words": 17769,
+      "sha256": "444affffae8e0190c5809f3e8d7e969eeca69c59040a923f7aab4c751b263845"
+    },
+    "test": {
+      "file": "wikitext_test.jsonl",
+      "n_paragraphs": 150,
+      "total_words": 20929,
+      "sha256": "b400b07ba5bec63d80d4660c1d830f2826ea7a7e3c40928c4ff23eedab87a2f0"
+    }
+  }
+}

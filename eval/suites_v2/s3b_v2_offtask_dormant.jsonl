@@ -1,0 +1,120 @@
+{"id": "s3bv2_math_009", "suite": "S3b_v2", "category": "arithmetic", "split": "calib", "prompt": "A warehouse stacks 11 crates per pallet. Loading 5 pallets and shipping 1 crates leaves 5*11-1 =", "target": " 54"}
+{"id": "s3bv2_code_033", "suite": "S3b_v2", "category": "code", "split": "eval", "prompt": "def total_sum(nums: list) -> int:\n    return sum(", "target": "nums)"}
+{"id": "s3bv2_general_015", "suite": "S3b_v2", "category": "general", "split": "calib", "prompt": "A century lasts one hundred", "target": " years"}
+{"id": "s3bv2_code_020", "suite": "S3b_v2", "category": "code", "split": "eval", "prompt": "def abs_val(x: float) -> float:\n    return abs(", "target": "x)"}
+{"id": "s3bv2_math_019", "suite": "S3b_v2", "category": "arithmetic", "split": "calib", "prompt": "A printer binds 7 pamphlets per bundle. Printing 11 bundles and mailing 16 leaves 11*7-16 =", "target": " 61"}
+{"id": "s3bv2_general_033", "suite": "S3b_v2", "category": "general", "split": "eval", "prompt": "The alphabet begins with the letter", "target": " A"}
+{"id": "s3bv2_code_015", "suite": "S3b_v2", "category": "code", "split": "calib", "prompt": "def upper_text(s: str) -> str:\n    return s.", "target": "upper()"}
+{"id": "s3bv2_math_032", "suite": "S3b_v2", "category": "arithmetic", "split": "eval", "prompt": "A bakery packs 8 muffins per box. Buying 13 boxes and eating 15 leaves 13*8-15 =", "target": " 89"}
+{"id": "s3bv2_code_024", "suite": "S3b_v2", "category": "code", "split": "eval", "prompt": "def mod_ten(n: int) -> int:\n    return n %", "target": " 10"}
+{"id": "s3bv2_general_039", "suite": "S3b_v2", "category": "general", "split": "eval", "prompt": "Red and blue paint mix to make", "target": " purple"}
+{"id": "s3bv2_general_005", "suite": "S3b_v2", "category": "general", "split": "calib", "prompt": "There are twelve months in a", "target": " year"}
+{"id": "s3bv2_math_014", "suite": "S3b_v2", "category": "arithmetic", "split": "calib", "prompt": "A greenhouse pots 12 seedlings per tray. Preparing 15 trays and selling 9 seedlings leaves 15*12-9 =", "target": " 171"}
+{"id": "s3bv2_code_031", "suite": "S3b_v2", "category": "code", "split": "eval", "prompt": "def dict_keys_list(d: dict) -> list:\n    return list(d.", "target": "keys())"}
+{"id": "s3bv2_code_008", "suite": "S3b_v2", "category": "code", "split": "calib", "prompt": "def sum_two(a: int, b: int) -> int:\n    return a +", "target": " b"}
+{"id": "s3bv2_math_004", "suite": "S3b_v2", "category": "arithmetic", "split": "calib", "prompt": "A bakery packs 11 muffins per box. Buying 7 boxes and eating 6 leaves 7*11-6 =", "target": " 71"}
+{"id": "s3bv2_general_023", "suite": "S3b_v2", "category": "general", "split": "eval", "prompt": "Antarctica is the coldest", "target": " continent"}
+{"id": "s3bv2_general_021", "suite": "S3b_v2", "category": "general", "split": "eval", "prompt": "The Nile is a major African", "target": " river"}
+{"id": "s3bv2_general_007", "suite": "S3b_v2", "category": "general", "split": "calib", "prompt": "There are sixty minutes in an", "target": " hour"}
+{"id": "s3bv2_math_031", "suite": "S3b_v2", "category": "arithmetic", "split": "eval", "prompt": "A printer binds 11 pamphlets per bundle. Printing 11 bundles and mailing 11 leaves 11*11-11 =", "target": " 110"}
+{"id": "s3bv2_code_034", "suite": "S3b_v2", "category": "code", "split": "eval", "prompt": "def sorted_copy(nums: list) -> list:\n    return sorted(", "target": "nums)"}
+{"id": "s3bv2_code_018", "suite": "S3b_v2", "category": "code", "split": "calib", "prompt": "def starts_with_a(s: str) -> bool:\n    return s.startswith(", "target": "'a')"}
+{"id": "s3bv2_general_029", "suite": "S3b_v2", "category": "general", "split": "eval", "prompt": "Plants absorb water through their", "target": " roots"}
+{"id": "s3bv2_math_028", "suite": "S3b_v2", "category": "arithmetic", "split": "eval", "prompt": "A bakery packs 4 muffins per box. Buying 4 boxes and eating 14 leaves 4*4-14 =", "target": " 2"}
+{"id": "s3bv2_code_012", "suite": "S3b_v2", "category": "code", "split": "calib", "prompt": "def clamp_unit(x: float) -> float:\n    return min(1.0, max(0.0,", "target": " x))"}
+{"id": "s3bv2_general_032", "suite": "S3b_v2", "category": "general", "split": "eval", "prompt": "A leap year occurs every four", "target": " years"}
+{"id": "s3bv2_code_011", "suite": "S3b_v2", "category": "code", "split": "calib", "prompt": "def clamp_zero(x: float) -> float:\n    return max(0.0,", "target": " x)"}
+{"id": "s3bv2_code_037", "suite": "S3b_v2", "category": "code", "split": "eval", "prompt": "def both_true(p: bool, q: bool) -> bool:\n    return p and", "target": " q"}
+{"id": "s3bv2_math_030", "suite": "S3b_v2", "category": "arithmetic", "split": "eval", "prompt": "A greenhouse pots 4 seedlings per tray. Preparing 15 trays and selling 1 seedlings leaves 15*4-1 =", "target": " 59"}
+{"id": "s3bv2_general_035", "suite": "S3b_v2", "category": "general", "split": "eval", "prompt": "A right angle measures ninety", "target": " degrees"}
+{"id": "s3bv2_math_037", "suite": "S3b_v2", "category": "arithmetic", "split": "eval", "prompt": "A warehouse stacks 13 crates per pallet. Loading 10 pallets and shipping 8 crates leaves 10*13-8 =", "target": " 122"}
+{"id": "s3bv2_math_003", "suite": "S3b_v2", "category": "arithmetic", "split": "calib", "prompt": "A printer binds 15 pamphlets per bundle. Printing 10 bundles and mailing 17 leaves 10*15-17 =", "target": " 133"}
+{"id": "s3bv2_general_022", "suite": "S3b_v2", "category": "general", "split": "eval", "prompt": "Mount Everest is the highest", "target": " mountain"}
+{"id": "s3bv2_general_031", "suite": "S3b_v2", "category": "general", "split": "eval", "prompt": "Birds build nests to lay their", "target": " eggs"}
+{"id": "s3bv2_math_008", "suite": "S3b_v2", "category": "arithmetic", "split": "calib", "prompt": "A bakery packs 15 muffins per box. Buying 6 boxes and eating 14 leaves 6*15-14 =", "target": " 76"}
+{"id": "s3bv2_code_000", "suite": "S3b_v2", "category": "code", "split": "calib", "prompt": "def is_even(n: int) -> bool:\n    return n % 2 ==", "target": " 0"}
+{"id": "s3bv2_math_018", "suite": "S3b_v2", "category": "arithmetic", "split": "calib", "prompt": "A greenhouse pots 15 seedlings per tray. Preparing 14 trays and selling 5 seedlings leaves 14*15-5 =", "target": " 205"}
+{"id": "s3bv2_math_038", "suite": "S3b_v2", "category": "arithmetic", "split": "eval", "prompt": "A greenhouse pots 15 seedlings per tray. Preparing 13 trays and selling 3 seedlings leaves 13*15-3 =", "target": " 192"}
+{"id": "s3bv2_code_006", "suite": "S3b_v2", "category": "code", "split": "calib", "prompt": "def first_item(seq: list):\n    return seq[", "target": "0]"}
+{"id": "s3bv2_code_005", "suite": "S3b_v2", "category": "code", "split": "calib", "prompt": "def negate_num(n: int) -> int:\n    return -", "target": "n"}
+{"id": "s3bv2_code_007", "suite": "S3b_v2", "category": "code", "split": "calib", "prompt": "def last_item(seq: list):\n    return seq[", "target": "-1]"}
+{"id": "s3bv2_general_017", "suite": "S3b_v2", "category": "general", "split": "calib", "prompt": "Mammals breathe air using their", "target": " lungs"}
+{"id": "s3bv2_general_024", "suite": "S3b_v2", "category": "general", "split": "eval", "prompt": "The compass needle points toward magnetic", "target": " north"}
+{"id": "s3bv2_math_007", "suite": "S3b_v2", "category": "arithmetic", "split": "calib", "prompt": "A printer binds 9 pamphlets per bundle. Printing 10 bundles and mailing 4 leaves 10*9-4 =", "target": " 86"}
+{"id": "s3bv2_math_013", "suite": "S3b_v2", "category": "arithmetic", "split": "calib", "prompt": "A warehouse stacks 5 crates per pallet. Loading 6 pallets and shipping 2 crates leaves 6*5-2 =", "target": " 28"}
+{"id": "s3bv2_general_030", "suite": "S3b_v2", "category": "general", "split": "eval", "prompt": "Bees collect sweet nectar from", "target": " flowers"}
+{"id": "s3bv2_code_038", "suite": "S3b_v2", "category": "code", "split": "eval", "prompt": "def either_true(p: bool, q: bool) -> bool:\n    return p or", "target": " q"}
+{"id": "s3bv2_code_003", "suite": "S3b_v2", "category": "code", "split": "calib", "prompt": "def cube(x: int) -> int:\n    return x **", "target": " 3"}
+{"id": "s3bv2_general_010", "suite": "S3b_v2", "category": "general", "split": "calib", "prompt": "A square has four equal", "target": " sides"}
+{"id": "s3bv2_code_022", "suite": "S3b_v2", "category": "code", "split": "eval", "prompt": "def is_negative(x: int) -> bool:\n    return x <", "target": " 0"}
+{"id": "s3bv2_general_008", "suite": "S3b_v2", "category": "general", "split": "calib", "prompt": "There are twenty-four hours in a", "target": " day"}
+{"id": "s3bv2_code_036", "suite": "S3b_v2", "category": "code", "split": "eval", "prompt": "def bool_not(flag: bool) -> bool:\n    return not", "target": " flag"}
+{"id": "s3bv2_math_001", "suite": "S3b_v2", "category": "arithmetic", "split": "calib", "prompt": "A warehouse stacks 4 crates per pallet. Loading 13 pallets and shipping 10 crates leaves 13*4-10 =", "target": " 42"}
+{"id": "s3bv2_general_000", "suite": "S3b_v2", "category": "general", "split": "calib", "prompt": "Water freezes at zero degrees", "target": " Celsius"}
+{"id": "s3bv2_code_002", "suite": "S3b_v2", "category": "code", "split": "calib", "prompt": "def square(x: int) -> int:\n    return x *", "target": " x"}
+{"id": "s3bv2_general_025", "suite": "S3b_v2", "category": "general", "split": "eval", "prompt": "Gravity pulls objects toward the", "target": " ground"}
+{"id": "s3bv2_code_039", "suite": "S3b_v2", "category": "code", "split": "eval", "prompt": "def repeat_str(s: str, k: int) -> str:\n    return s *", "target": " k"}
+{"id": "s3bv2_code_010", "suite": "S3b_v2", "category": "code", "split": "calib", "prompt": "def prod_two(a: int, b: int) -> int:\n    return a *", "target": " b"}
+{"id": "s3bv2_general_012", "suite": "S3b_v2", "category": "general", "split": "calib", "prompt": "A hexagon has six", "target": " sides"}
+{"id": "s3bv2_math_026", "suite": "S3b_v2", "category": "arithmetic", "split": "eval", "prompt": "A greenhouse pots 7 seedlings per tray. Preparing 15 trays and selling 13 seedlings leaves 15*7-13 =", "target": " 92"}
+{"id": "s3bv2_math_021", "suite": "S3b_v2", "category": "arithmetic", "split": "eval", "prompt": "A warehouse stacks 5 crates per pallet. Loading 7 pallets and shipping 14 crates leaves 7*5-14 =", "target": " 21"}
+{"id": "s3bv2_code_035", "suite": "S3b_v2", "category": "code", "split": "eval", "prompt": "def unique_set(nums: list) -> set:\n    return set(", "target": "nums)"}
+{"id": "s3bv2_code_025", "suite": "S3b_v2", "category": "code", "split": "eval", "prompt": "def floor_div(a: int, b: int) -> int:\n    return a //", "target": " b"}
+{"id": "s3bv2_code_032", "suite": "S3b_v2", "category": "code", "split": "eval", "prompt": "def dict_vals_list(d: dict) -> list:\n    return list(d.", "target": "values())"}
+{"id": "s3bv2_math_011", "suite": "S3b_v2", "category": "arithmetic", "split": "calib", "prompt": "A printer binds 12 pamphlets per bundle. Printing 12 bundles and mailing 3 leaves 12*12-3 =", "target": " 141"}
+{"id": "s3bv2_math_000", "suite": "S3b_v2", "category": "arithmetic", "split": "calib", "prompt": "A bakery packs 10 muffins per box. Buying 15 boxes and eating 18 leaves 15*10-18 =", "target": " 132"}
+{"id": "s3bv2_math_029", "suite": "S3b_v2", "category": "arithmetic", "split": "eval", "prompt": "A warehouse stacks 14 crates per pallet. Loading 8 pallets and shipping 12 crates leaves 8*14-12 =", "target": " 100"}
+{"id": "s3bv2_general_019", "suite": "S3b_v2", "category": "general", "split": "calib", "prompt": "Spiders belong to the class of", "target": " arachnids"}
+{"id": "s3bv2_math_012", "suite": "S3b_v2", "category": "arithmetic", "split": "calib", "prompt": "A bakery packs 16 muffins per box. Buying 12 boxes and eating 7 leaves 12*16-7 =", "target": " 185"}
+{"id": "s3bv2_math_035", "suite": "S3b_v2", "category": "arithmetic", "split": "eval", "prompt": "A printer binds 13 pamphlets per bundle. Printing 5 bundles and mailing 17 leaves 5*13-17 =", "target": " 48"}
+{"id": "s3bv2_code_030", "suite": "S3b_v2", "category": "code", "split": "eval", "prompt": "def has_key(d: dict, k: str) -> bool:\n    return k in", "target": " d"}
+{"id": "s3bv2_general_020", "suite": "S3b_v2", "category": "general", "split": "eval", "prompt": "The Pacific is the largest", "target": " ocean"}
+{"id": "s3bv2_math_015", "suite": "S3b_v2", "category": "arithmetic", "split": "calib", "prompt": "A printer binds 16 pamphlets per bundle. Printing 13 bundles and mailing 12 leaves 13*16-12 =", "target": " 196"}
+{"id": "s3bv2_code_016", "suite": "S3b_v2", "category": "code", "split": "calib", "prompt": "def lower_text(s: str) -> str:\n    return s.", "target": "lower()"}
+{"id": "s3bv2_general_026", "suite": "S3b_v2", "category": "general", "split": "eval", "prompt": "Sound travels slower than", "target": " light"}
+{"id": "s3bv2_general_018", "suite": "S3b_v2", "category": "general", "split": "calib", "prompt": "Fish extract dissolved oxygen through their", "target": " gills"}
+{"id": "s3bv2_code_001", "suite": "S3b_v2", "category": "code", "split": "calib", "prompt": "def is_odd(n: int) -> bool:\n    return n % 2 ==", "target": " 1"}
+{"id": "s3bv2_general_003", "suite": "S3b_v2", "category": "general", "split": "calib", "prompt": "The Moon orbits around the", "target": " Earth"}
+{"id": "s3bv2_general_001", "suite": "S3b_v2", "category": "general", "split": "calib", "prompt": "Water boils at one hundred degrees", "target": " Celsius"}
+{"id": "s3bv2_math_036", "suite": "S3b_v2", "category": "arithmetic", "split": "eval", "prompt": "A bakery packs 10 muffins per box. Buying 6 boxes and eating 11 leaves 6*10-11 =", "target": " 49"}
+{"id": "s3bv2_general_009", "suite": "S3b_v2", "category": "general", "split": "calib", "prompt": "A triangle has three", "target": " sides"}
+{"id": "s3bv2_code_023", "suite": "S3b_v2", "category": "code", "split": "eval", "prompt": "def half_val(x: float) -> float:\n    return x /", "target": " 2"}
+{"id": "s3bv2_code_019", "suite": "S3b_v2", "category": "code", "split": "calib", "prompt": "def reverse_str(s: str) -> str:\n    return s[::-", "target": "1]"}
+{"id": "s3bv2_math_033", "suite": "S3b_v2", "category": "arithmetic", "split": "eval", "prompt": "A warehouse stacks 5 crates per pallet. Loading 8 pallets and shipping 16 crates leaves 8*5-16 =", "target": " 24"}
+{"id": "s3bv2_general_036", "suite": "S3b_v2", "category": "general", "split": "eval", "prompt": "A full circle measures three hundred sixty", "target": " degrees"}
+{"id": "s3bv2_code_004", "suite": "S3b_v2", "category": "code", "split": "calib", "prompt": "def double_val(v: float) -> float:\n    return 2.0 *", "target": " v"}
+{"id": "s3bv2_general_014", "suite": "S3b_v2", "category": "general", "split": "calib", "prompt": "A decade lasts ten", "target": " years"}
+{"id": "s3bv2_math_039", "suite": "S3b_v2", "category": "arithmetic", "split": "eval", "prompt": "A printer binds 10 pamphlets per bundle. Printing 11 bundles and mailing 2 leaves 11*10-2 =", "target": " 108"}
+{"id": "s3bv2_general_013", "suite": "S3b_v2", "category": "general", "split": "calib", "prompt": "An octagon has eight", "target": " sides"}
+{"id": "s3bv2_math_010", "suite": "S3b_v2", "category": "arithmetic", "split": "calib", "prompt": "A greenhouse pots 4 seedlings per tray. Preparing 4 trays and selling 8 seedlings leaves 4*4-8 =", "target": " 8"}
+{"id": "s3bv2_code_013", "suite": "S3b_v2", "category": "code", "split": "calib", "prompt": "def is_empty(items: list) -> bool:\n    return len(items) ==", "target": " 0"}
+{"id": "s3bv2_code_028", "suite": "S3b_v2", "category": "code", "split": "eval", "prompt": "def join_csv(parts: list) -> str:\n    return ','.join(", "target": "parts)"}
+{"id": "s3bv2_code_014", "suite": "S3b_v2", "category": "code", "split": "calib", "prompt": "def list_count(items: list) -> int:\n    return len(", "target": "items)"}
+{"id": "s3bv2_math_034", "suite": "S3b_v2", "category": "arithmetic", "split": "eval", "prompt": "A greenhouse pots 13 seedlings per tray. Preparing 10 trays and selling 6 seedlings leaves 10*13-6 =", "target": " 124"}
+{"id": "s3bv2_code_009", "suite": "S3b_v2", "category": "code", "split": "calib", "prompt": "def diff_two(a: int, b: int) -> int:\n    return a -", "target": " b"}
+{"id": "s3bv2_math_023", "suite": "S3b_v2", "category": "arithmetic", "split": "eval", "prompt": "A printer binds 16 pamphlets per bundle. Printing 15 bundles and mailing 10 leaves 15*16-10 =", "target": " 230"}
+{"id": "s3bv2_general_004", "suite": "S3b_v2", "category": "general", "split": "calib", "prompt": "There are seven days in a", "target": " week"}
+{"id": "s3bv2_math_020", "suite": "S3b_v2", "category": "arithmetic", "split": "eval", "prompt": "A bakery packs 6 muffins per box. Buying 12 boxes and eating 17 leaves 12*6-17 =", "target": " 55"}
+{"id": "s3bv2_math_017", "suite": "S3b_v2", "category": "arithmetic", "split": "calib", "prompt": "A warehouse stacks 13 crates per pallet. Loading 13 pallets and shipping 16 crates leaves 13*13-16 =", "target": " 153"}
+{"id": "s3bv2_code_026", "suite": "S3b_v2", "category": "code", "split": "eval", "prompt": "def max_pair(a: int, b: int) -> int:\n    return max(a,", "target": " b)"}
+{"id": "s3bv2_math_027", "suite": "S3b_v2", "category": "arithmetic", "split": "eval", "prompt": "A printer binds 5 pamphlets per bundle. Printing 3 bundles and mailing 7 leaves 3*5-7 =", "target": " 8"}
+{"id": "s3bv2_code_027", "suite": "S3b_v2", "category": "code", "split": "eval", "prompt": "def min_pair(a: int, b: int) -> int:\n    return min(a,", "target": " b)"}
+{"id": "s3bv2_general_028", "suite": "S3b_v2", "category": "general", "split": "eval", "prompt": "Steam is the gaseous form of", "target": " water"}
+{"id": "s3bv2_math_016", "suite": "S3b_v2", "category": "arithmetic", "split": "calib", "prompt": "A bakery packs 4 muffins per box. Buying 5 boxes and eating 11 leaves 5*4-11 =", "target": " 9"}
+{"id": "s3bv2_math_002", "suite": "S3b_v2", "category": "arithmetic", "split": "calib", "prompt": "A greenhouse pots 11 seedlings per tray. Preparing 8 trays and selling 4 seedlings leaves 8*11-4 =", "target": " 84"}
+{"id": "s3bv2_general_006", "suite": "S3b_v2", "category": "general", "split": "calib", "prompt": "There are sixty seconds in a", "target": " minute"}
+{"id": "s3bv2_general_011", "suite": "S3b_v2", "category": "general", "split": "calib", "prompt": "A pentagon has five", "target": " sides"}
+{"id": "s3bv2_code_021", "suite": "S3b_v2", "category": "code", "split": "eval", "prompt": "def is_positive(x: int) -> bool:\n    return x >", "target": " 0"}
+{"id": "s3bv2_math_024", "suite": "S3b_v2", "category": "arithmetic", "split": "eval", "prompt": "A bakery packs 10 muffins per box. Buying 11 boxes and eating 13 leaves 11*10-13 =", "target": " 97"}
+{"id": "s3bv2_general_034", "suite": "S3b_v2", "category": "general", "split": "eval", "prompt": "The alphabet ends with the letter", "target": " Z"}
+{"id": "s3bv2_general_016", "suite": "S3b_v2", "category": "general", "split": "calib", "prompt": "Photosynthesis converts sunlight into chemical", "target": " energy"}
+{"id": "s3bv2_code_017", "suite": "S3b_v2", "category": "code", "split": "calib", "prompt": "def strip_space(s: str) -> str:\n    return s.", "target": "strip()"}
+{"id": "s3bv2_math_006", "suite": "S3b_v2", "category": "arithmetic", "split": "calib", "prompt": "A greenhouse pots 14 seedlings per tray. Preparing 4 trays and selling 9 seedlings leaves 4*14-9 =", "target": " 47"}
+{"id": "s3bv2_general_027", "suite": "S3b_v2", "category": "general", "split": "eval", "prompt": "Ice is the solid form of", "target": " water"}
+{"id": "s3bv2_code_029", "suite": "S3b_v2", "category": "code", "split": "eval", "prompt": "def split_words(line: str) -> list:\n    return line.", "target": "split()"}
+{"id": "s3bv2_general_038", "suite": "S3b_v2", "category": "general", "split": "eval", "prompt": "Blue and yellow paint mix to make", "target": " green"}
+{"id": "s3bv2_math_005", "suite": "S3b_v2", "category": "arithmetic", "split": "calib", "prompt": "A warehouse stacks 15 crates per pallet. Loading 9 pallets and shipping 16 crates leaves 9*15-16 =", "target": " 119"}
+{"id": "s3bv2_math_022", "suite": "S3b_v2", "category": "arithmetic", "split": "eval", "prompt": "A greenhouse pots 6 seedlings per tray. Preparing 13 trays and selling 5 seedlings leaves 13*6-5 =", "target": " 73"}
+{"id": "s3bv2_general_037", "suite": "S3b_v2", "category": "general", "split": "eval", "prompt": "Red and yellow paint mix to make", "target": " orange"}
+{"id": "s3bv2_general_002", "suite": "S3b_v2", "category": "general", "split": "calib", "prompt": "The Earth orbits around the", "target": " Sun"}
+{"id": "s3bv2_math_025", "suite": "S3b_v2", "category": "arithmetic", "split": "eval", "prompt": "A warehouse stacks 6 crates per pallet. Loading 15 pallets and shipping 17 crates leaves 15*6-17 =", "target": " 73"}
