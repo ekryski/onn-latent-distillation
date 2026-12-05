@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import pathlib
 from typing import Any, Dict
 
@@ -119,7 +120,7 @@ def gate_g2_asymep_oracle(seed: int = 0) -> Dict[str, Any]:
         s_star, x_drive, grad_L_s, mode="exact_adjoint", tol=1e-12
     )
 
-    # Exact central finite-difference check on 16 random entries of W_real + all mu/omega
+    # Exact central finite-difference check on W_real[0:4, 0:4] PLUS mu[0:4] & omega[0:4]!
     eps = 1e-6
     fd_vals, ep_vals = [], []
     with torch.no_grad():
@@ -134,6 +135,48 @@ def gate_g2_asymep_oracle(seed: int = 0) -> Dict[str, Any]:
                 lm = 0.5 * (sm - y_tgt).pow(2).sum(dim=-1).mean().item()
                 fd_vals.append((lp - lm) / (2.0 * eps))
                 ep_vals.append(g_ep["W_real"][i, j].item())
+        for i in range(4):
+            bank.mu[i] += eps
+            sp, _, _ = bank.solve_free(x_drive, s_init=s_star, max_iter=50, tol=1e-12)
+            bank.mu[i] -= 2.0 * eps
+            sm, _, _ = bank.solve_free(x_drive, s_init=s_star, max_iter=50, tol=1e-12)
+            bank.mu[i] += eps
+            fd_vals.append((0.5 * (sp - y_tgt).pow(2).sum(dim=-1).mean().item() - 0.5 * (sm - y_tgt).pow(2).sum(dim=-1).mean().item()) / (2.0 * eps))
+            ep_vals.append(g_ep["mu"][i].item())
+
+            bank.omega[i] += eps
+            sp, _, _ = bank.solve_free(x_drive, s_init=s_star, max_iter=50, tol=1e-12)
+            bank.omega[i] -= 2.0 * eps
+            sm, _, _ = bank.solve_free(x_drive, s_init=s_star, max_iter=50, tol=1e-12)
+            bank.omega[i] += eps
+            fd_vals.append((0.5 * (sp - y_tgt).pow(2).sum(dim=-1).mean().item() - 0.5 * (sm - y_tgt).pow(2).sum(dim=-1).mean().item()) / (2.0 * eps))
+            ep_vals.append(g_ep["omega"][i].item())
+
+    # Verify ALL 4 injection modes (additive, phase_rot, freq_mod, input_gated) against exact FD!
+    all_mode_fd_cos: Dict[str, float] = {}
+    all_mode_fd_rel: Dict[str, float] = {}
+    for mode_name in ("additive", "phase_rot", "freq_mod", "input_gated"):
+        bm = RealWidelyLinearStuartLandau(
+            N=6, gamma_leak=1.0, mu_init=-0.05, omega_scale=0.2, init_spectral_scale=0.3, injection_mode=mode_name  # type: ignore[arg-type]
+        ).double()
+        xm = torch.randn(4, 12, dtype=torch.float64) * 0.45
+        ym = torch.randn(4, 12, dtype=torch.float64) * 0.45
+        sm_star, _, _ = bm.solve_free(xm, max_iter=50, tol=1e-11)
+        gm_ep, _, _ = bm.compute_asymep_grads(sm_star, xm, sm_star - ym, beta_nudge=1e-4, mode="centered_asymep", tol=1e-12)
+        m_fd, m_ep = [], []
+        with torch.no_grad():
+            for i in range(3):
+                for j in range(3):
+                    bm.W_real[i, j] += eps
+                    sp, _, _ = bm.solve_free(xm, s_init=sm_star, max_iter=50, tol=1e-12)
+                    bm.W_real[i, j] -= 2.0 * eps
+                    sm_, _, _ = bm.solve_free(xm, s_init=sm_star, max_iter=50, tol=1e-12)
+                    bm.W_real[i, j] += eps
+                    m_fd.append((0.5 * (sp - ym).pow(2).sum(dim=-1).mean().item() - 0.5 * (sm_ - ym).pow(2).sum(dim=-1).mean().item()) / (2.0 * eps))
+                    m_ep.append(gm_ep["W_real"][i, j].item())
+        all_mode_fd_cos[mode_name] = round(_cos(torch.tensor(m_ep), torch.tensor(m_fd)), 8)
+        all_mode_fd_rel[mode_name] = round(_rel_l2(torch.tensor(m_ep), torch.tensor(m_fd)), 8)
+    all_modes_ok = all(c > 0.9999 for c in all_mode_fd_cos.values()) and all(r < 1e-3 for r in all_mode_fd_rel.values())
 
     fd_t = torch.tensor(fd_vals, dtype=torch.float64)
     ep_t = torch.tensor(ep_vals, dtype=torch.float64)
@@ -191,6 +234,7 @@ def gate_g2_asymep_oracle(seed: int = 0) -> Dict[str, Any]:
         and final_loss < 0.05 * init_loss
         and skew_asym_norm > 0.5
         and crouzeix_ok
+        and all_modes_ok
     )
     return {
         "passed": passed,
@@ -202,6 +246,8 @@ def gate_g2_asymep_oracle(seed: int = 0) -> Dict[str, Any]:
         "asymep_vs_ift_rel_l2": rel_ep_adj,
         "asymep_vs_fd_cos": cos_ep_fd,
         "asymep_vs_fd_rel_l2": rel_ep_fd,
+        "all_4_injection_modes_fd_cos": all_mode_fd_cos,
+        "all_4_injection_modes_fd_rel_l2": all_mode_fd_rel,
         "skew_loss_ratio": final_loss / max(init_loss, 1e-12),
         "skew_learned_asym_norm": skew_asym_norm,
         "crouzeix_skew_xray": xray_skew,
@@ -292,6 +338,19 @@ def gate_g4_online_stability_and_mqar(seed: int = 0) -> Dict[str, Any]:
         cur_norm = torch.linalg.matrix_norm(bank.W_real, ord=2).item()
         max_observed_norm = max(max_observed_norm, cur_norm)
 
+    # 1b. Verify exact sym_log_norm & strict Crouzeix / sym_log_norm guards even with oversized W0!
+    bank_big = RealWidelyLinearStuartLandau(N=N, gamma_leak=1.0, mu_init=-0.05, init_spectral_scale=2.5).double()
+    exact_sym = float(torch.linalg.eigvalsh(0.5 * (bank_big.W_real + bank_big.W_real.T)).max().item())
+    est_sym = bank_big.estimate_sym_log_norm()
+    sym_err = abs(exact_sym - est_sym)
+    x_b = torch.randn(4, D, dtype=torch.float64) * 0.2
+    bank_big.online_fast_weight_update(
+        x_b, torch.randn(D, D, dtype=torch.float64), eta_fast=0.5, decay=0.02, delta_max=0.01,
+        max_sym_log_norm=0.85, max_crouzeix_radius=0.95,
+    )
+    post_sym = bank_big.estimate_sym_log_norm()
+    post_w = bank_big.estimate_numerical_radius(bank_big.effective_W, n_angles=16)
+
     # 2. Corrected T=60 persistence check with W=0 (proves F15 false positive is fixed!)
     bank_zero = RealWidelyLinearStuartLandau(N=N, gamma_leak=1.0, mu_init=-0.05, init_spectral_scale=0.0)
     z_run = torch.ones(4, D)
@@ -310,6 +369,9 @@ def gate_g4_online_stability_and_mqar(seed: int = 0) -> Dict[str, Any]:
 
     passed = (
         max_observed_norm <= theoretical_bound + 1e-4
+        and sym_err < 1e-9
+        and post_sym <= 0.85 + 1e-4
+        and post_w <= 0.95 + 1e-3
         and uncoupled_t60_amp < 1e-6
         and delta_clean_cos > 0.85
     )
@@ -317,6 +379,9 @@ def gate_g4_online_stability_and_mqar(seed: int = 0) -> Dict[str, Any]:
         "passed": passed,
         "online_max_op_norm": max_observed_norm,
         "lean_theoretical_bound": theoretical_bound,
+        "sym_log_norm_exact_err": sym_err,
+        "oversized_W0_post_guard_sym_ln": round(post_sym, 5),
+        "oversized_W0_post_guard_crouzeix_w": round(post_w, 5),
         "uncoupled_T60_retained_amp": uncoupled_t60_amp,
         "deltanet_mqar_k16_cos": delta_clean_cos,
     }
@@ -368,12 +433,16 @@ def run_known_bad_controls(seed: int = 0) -> Dict[str, Any]:
             bank_unclip.W_real.mul_(0.98).add_(0.02 * bank_unclip.W0).sub_(0.5 * huge_g)
     kb5_rejected = float(torch.linalg.matrix_norm(bank_unclip.W_real, ord=2).item()) > bound_u
 
-    # KB6: Unresolved Lemma A.1 deadband margin MUST fail closed to UNRESOLVED_DORMANT
+    # KB6: Non-zero unit-sphere vector strictly inside Lemma A.1 deadband (0 < |margin| < eta) MUST fail closed
     gate = DormantTriggerGate(d_model=64, threshold_prob=0.5)
     gate.weight.fill_(1.0)
     gate.bias.fill_(0.0)
-    v_dead, _, _ = gate.evaluate_certified(torch.zeros(64))
-    kb6_rejected = v_dead == "UNRESOLVED_DORMANT"
+    u_unit = torch.zeros(64)
+    u_unit[0] = 1.0 / math.sqrt(2.0)
+    u_unit[1] = -1.0 / math.sqrt(2.0) + 1e-7  # Tiny non-zero margin strictly below eta (~4e-6)!
+    u_unit = F.normalize(u_unit, dim=0)
+    v_dead, margin_dead, eta_dead = gate.evaluate_certified(u_unit)
+    kb6_rejected = v_dead == "UNRESOLVED_DORMANT" and eta_dead > 0.0 and 0.0 < abs(margin_dead) <= eta_dead
 
     # KB7: BF16 sub-unity decay cliff (0.99609375^500 = 0.141) & Family 148 soft-gate leak MUST fail
     # Adapted from `waffuruai/batter` known_bad.rs (`kb_f32_drift_or_unsnapped`) & issue #22

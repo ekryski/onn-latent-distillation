@@ -450,7 +450,10 @@ class RealWidelyLinearStuartLandau(nn.Module):
                 adj_res, adj_iters = max(res_p, res_n), it_p + it_n
 
         phi_star = self.phi(s_flat)
-        grad_W = (-(lam_hat.T @ phi_star) / B) * self.coupling_mask
+        lam_for_W = lam_hat
+        if self.injection_mode == "input_gated":
+            lam_for_W = torch.sigmoid(self.kappa * x_flat) * lam_hat
+        grad_W = (-(lam_for_W.T @ phi_star) / B) * self.coupling_mask
 
         u, v = s_flat[:, : self.N], s_flat[:, self.N :]
         lu, lv = lam_hat[:, : self.N], lam_hat[:, self.N :]
@@ -462,18 +465,15 @@ class RealWidelyLinearStuartLandau(nn.Module):
     # --- Stability Diagnostics & RLS Homeostatic Online Update (Lean Module 6) ---
     @torch.no_grad()
     def estimate_sym_log_norm(self, n_power_iters: int = 8) -> float:
-        """Estimate lambda_max((W + W^T)/2) — certified sufficient bound for global contractivity."""
-        W = self.effective_W
-        W_sym = 0.5 * (W + W.T)
-        # Shift so largest eigenvalue is strictly positive for power iteration
-        shift = W_sym.abs().sum(dim=1).max().item() + 1.0
-        v = torch.randn(self.D, device=W.device, dtype=W.dtype)
-        v = v / (v.norm() + 1e-12)
-        for _ in range(n_power_iters):
-            v = W_sym @ v + shift * v
-            v = v / (v.norm() + 1e-12)
-        rayleigh = torch.dot(v, W_sym @ v).item()
-        return rayleigh
+        """
+        Exact lambda_max((W + W^T)/2) via float64 eigvalsh on CPU — certified sufficient
+        bound for global contractivity (replaces biased shifted power iteration).
+        """
+        W_cpu = self.effective_W.detach().cpu().to(torch.float64)
+        if float(W_cpu.norm().item()) < 1e-12:
+            return 0.0
+        W_sym = 0.5 * (W_cpu + W_cpu.T)
+        return float(torch.linalg.eigvalsh(W_sym).max().item())
 
     @staticmethod
     @torch.no_grad()
@@ -640,24 +640,24 @@ class RealWidelyLinearStuartLandau(nn.Module):
         Optionally enforces Family 325 Complete Crouzeix numerical radius w(W) <= max_crouzeix_radius.
         """
         phi_sq = self.phi(s_star.reshape(-1, self.D)).pow(2).sum(dim=-1).mean().item()
-        step = -(eta_fast / (phi_sq + rls_eps)) * grad_W
-        step_norm = self.estimate_op_norm(step, n_iters=12)
+        # Apply coupling mask BEFORE exact spectral-norm clipping so masking never increases ||step||_2!
+        step = (-(eta_fast / (phi_sq + rls_eps)) * grad_W) * self.coupling_mask
+        step_norm = float(torch.linalg.matrix_norm(step.detach().cpu().to(torch.float64), ord=2).item())
         if step_norm > delta_max:
             step = step * (delta_max / (step_norm + 1e-12))
 
         self.W_real.mul_(1.0 - decay).add_(decay * self.W0).add_(step)
         self.W_real.mul_(self.coupling_mask)
 
+        # Strictly enforce Lean Theorem 8 (sym_log_norm <= max_sym_log_norm) and Family 325 Crouzeix
+        # (w(W) <= max_crouzeix_radius) by contracting toward 0 (never toward an unconstrained W0!).
         sym_ln = self.estimate_sym_log_norm()
         if max_sym_log_norm is not None and sym_ln > max_sym_log_norm:
-            # Softly pull back toward W0 to preserve contractivity invariant
-            blend = 0.5
-            self.W_real.mul_(1.0 - blend).add_(blend * self.W0)
+            self.W_real.mul_(max_sym_log_norm / (sym_ln + 1e-12))
             sym_ln = self.estimate_sym_log_norm()
         if max_crouzeix_radius is not None:
             w_rad = self.estimate_numerical_radius(self.effective_W, n_angles=12)
             if w_rad > max_crouzeix_radius:
-                scale = max_crouzeix_radius / (w_rad + 1e-12)
-                self.W_real.mul_(scale).add_((1.0 - scale) * self.W0)
+                self.W_real.mul_(max_crouzeix_radius / (w_rad + 1e-12))
                 sym_ln = self.estimate_sym_log_norm()
         return sym_ln

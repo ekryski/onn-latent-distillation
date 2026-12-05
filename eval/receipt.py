@@ -69,7 +69,7 @@ class OnnEvalReceipt:
     axis3_functional_lm: Dict[str, Any] = field(default_factory=dict)
     axis4_causality_and_recall: Dict[str, Any] = field(default_factory=dict)
     axis5_systems_ttr: Dict[str, Any] = field(default_factory=dict)
-    known_bad_controls_rejected: str = "0/6"
+    known_bad_controls_rejected: str = "0/8"
     verdict: Verdict = "CAUTION"
     receipt_sha256: str = ""
 
@@ -88,8 +88,8 @@ class OnnEvalReceipt:
 def evaluate_pathway4_verdict(receipt: OnnEvalReceipt) -> Tuple[Verdict, List[str]]:
     """Apply explicit Go / Caution / Kill gates from pathway-4-online-coprocessor-memory.md."""
     reasons: List[str] = []
-    if receipt.known_bad_controls_rejected != "6/6":
-        reasons.append(f"known_bad_controls_rejected={receipt.known_bad_controls_rejected} != 6/6")
+    if receipt.known_bad_controls_rejected != "8/8":
+        reasons.append(f"known_bad_controls_rejected={receipt.known_bad_controls_rejected} != 8/8")
         return "KILL", reasons
 
     ax1 = receipt.axis1_dynamical_health

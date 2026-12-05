@@ -203,7 +203,7 @@ class TestCoreMathPurePython(unittest.TestCase):
             self.assertGreater(len(item["shared_suffix"].split()), 450)
 
         # 5. Receipt evaluation rejects broken known-bad count and accepts passing gates
-        r_bad = OnnEvalReceipt("pathway-4", "Qwen/Qwen3-0.6B-Base", "sl", "candidate", 0, known_bad_controls_rejected="5/6")
+        r_bad = OnnEvalReceipt("pathway-4", "Qwen/Qwen3-0.6B-Base", "sl", "candidate", 0, known_bad_controls_rejected="7/8")
         verdict, _ = evaluate_pathway4_verdict(r_bad)
         self.assertEqual(verdict, "KILL")
 
@@ -216,7 +216,7 @@ class TestCoreMathPurePython(unittest.TestCase):
             axis1_dynamical_health={"step10_dead_tensors": 0, "zero_loss_max_grad": 0.0},
             axis3_functional_lm={"s3_dormant_max_logit_diff": 0.0, "s4_post512_gap_recovery_pct": 42.0},
             axis4_causality_and_recall={"s7a_counterfactual_iia_pct": 62.5},
-            known_bad_controls_rejected="6/6",
+            known_bad_controls_rejected="8/8",
         )
         verdict_ok, _ = evaluate_pathway4_verdict(r_ok)
         self.assertEqual(verdict_ok, "PASS")

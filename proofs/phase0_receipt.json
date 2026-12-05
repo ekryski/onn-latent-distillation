@@ -22,27 +22,39 @@
     "zero_loss_max_grad": 0.0,
     "asymep_vs_ift_cos": 0.9999999999999998,
     "asymep_vs_ift_rel_l2": 6.7490832617160495e-09,
-    "asymep_vs_fd_cos": 0.9999999999867037,
-    "asymep_vs_fd_rel_l2": 5.551029963302191e-06,
-    "skew_loss_ratio": 0.005447709077355405,
-    "skew_learned_asym_norm": 1.8956596867175777,
+    "asymep_vs_fd_cos": 0.999999999997963,
+    "asymep_vs_fd_rel_l2": 2.0793409075715643e-06,
+    "all_4_injection_modes_fd_cos": {
+      "additive": 1.0,
+      "phase_rot": 0.99999994,
+      "freq_mod": 1.0,
+      "input_gated": 1.0
+    },
+    "all_4_injection_modes_fd_rel_l2": {
+      "additive": 1.6e-06,
+      "phase_rot": 4.15e-06,
+      "freq_mod": 4.21e-06,
+      "input_gated": 1.66e-05
+    },
+    "skew_loss_ratio": 0.003756832816715501,
+    "skew_learned_asym_norm": 2.185188788914544,
     "crouzeix_skew_xray": {
-      "op_norm": 0.43451,
-      "frob_norm": 0.95178,
-      "sym_log_norm": 0.03855,
-      "crouzeix_num_radius": 0.41701,
-      "crouzeix_2w_bound": 0.83401,
-      "spectral_radius": 0.41537,
-      "max_real_eig": -0.00023,
-      "max_imag_eig": 0.41532,
-      "skew_ratio": 0.99585,
-      "effective_rank": 9.966,
+      "op_norm": 0.44103,
+      "frob_norm": 1.09655,
+      "sym_log_norm": 0.04719,
+      "crouzeix_num_radius": 0.43279,
+      "crouzeix_2w_bound": 0.86558,
+      "spectral_radius": 0.432,
+      "max_real_eig": 0.00064,
+      "max_imag_eig": 0.43197,
+      "skew_ratio": 0.99639,
+      "effective_rank": 10.079,
       "top5_singular_vals": [
-        0.4345,
+        0.441,
+        0.4304,
         0.4052,
-        0.337,
-        0.2954,
-        0.2696
+        0.397,
+        0.3548
       ]
     },
     "pure_skew_sym_vs_w_vs_op": [
@@ -72,10 +84,13 @@
   },
   "G4.0_online_stability_mqar": {
     "passed": true,
-    "online_max_op_norm": 0.5713189244270325,
+    "online_max_op_norm": 0.5708208680152893,
     "lean_theoretical_bound": 0.8164218664169312,
+    "sym_log_norm_exact_err": 1.4210854715202004e-14,
+    "oversized_W0_post_guard_sym_ln": 0.85,
+    "oversized_W0_post_guard_crouzeix_w": 0.91791,
     "uncoupled_T60_retained_amp": 8.142704851479344e-31,
-    "deltanet_mqar_k16_cos": 0.9305302500724792
+    "deltanet_mqar_k16_cos": 0.9289250373840332
   },
   "known_bad_controls": {
     "passed": true,
