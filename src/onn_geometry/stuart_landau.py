@@ -273,17 +273,22 @@ class RealWidelyLinearStuartLandau(nn.Module):
         v3 = u2 * sin_w + v2 * cos_w
         return torch.cat([u3, v3], dim=-1)
 
-    def _radial_precond(self, s_ref: torch.Tensor, dt_base: float = 0.8) -> torch.Tensor:
+    def _radial_precond(
+        self, s_ref: torch.Tensor, dt_base: float = 0.8, x_ref: Optional[torch.Tensor] = None
+    ) -> torch.Tensor:
         """
         Per-oscillator strictly positive radial Newton preconditioner:
-            h_i(s) = dt_base / (1 + dt_base * (max(0, gamma_leak - mu_i + 3*beta*r_i^2) + |omega_i|))
-        Preserves fixed points F(s*) = 0 identically (h_i > 0) while eliminating cubic explicit-Euler
-        stiffness on massive-activation outliers (e.g. 50x Qwen residual channels).
+            h_i(s) = dt_base / (1 + dt_base * (max(0, gamma_leak - mu_i + 3*beta*r_i^2) + |w_eff_i|))
+        Preserves fixed points F(s*) = 0 identically (h_i > 0) while eliminating cubic and
+        frequency-modulated explicit-Euler stiffness on massive-activation outliers.
         """
         u, v = s_ref[..., : self.N], s_ref[..., self.N :]
         r2 = u * u + v * v
-        extra = self.kappa if self.injection_mode in ("phase_rot", "freq_mod") else 0.0
-        damp = (self.gamma_leak + extra - self.mu + 3.0 * self.beta_cubic * r2).clamp_min(0.0) + self.omega.abs()
+        extra = self.kappa if self.injection_mode == "phase_rot" else 0.0
+        w_eff = self.omega
+        if self.injection_mode == "freq_mod" and x_ref is not None:
+            w_eff = self.omega + self.kappa * x_ref[..., : self.N]
+        damp = (self.gamma_leak + extra - self.mu + 3.0 * self.beta_cubic * r2).clamp_min(0.0) + w_eff.abs()
         h = dt_base / (1.0 + dt_base * damp)
         return torch.cat([h, h], dim=-1)
 
@@ -384,7 +389,7 @@ class RealWidelyLinearStuartLandau(nn.Module):
             s0,
             max_iter=max_iter,
             tol=tol,
-            precond_fn=self._radial_precond,
+            precond_fn=lambda s_c: self._radial_precond(s_c, x_ref=x_flat),
         )
 
     # --- Exact Centered AsymEP & Exact IFT Adjoint Oracle (Lean Module 3) ---
@@ -407,7 +412,7 @@ class RealWidelyLinearStuartLandau(nn.Module):
         x_flat = x_drive.reshape(-1, self.D)
         g_flat = grad_L_s.reshape(-1, self.D)
         B = s_flat.shape[0]
-        h_star = self._radial_precond(s_flat)
+        h_star = self._radial_precond(s_flat, x_ref=x_flat)
 
         if mode == "exact_adjoint":
             f_adj = lambda lam: self.vjp_at(s_flat, lam, x_flat) - g_flat

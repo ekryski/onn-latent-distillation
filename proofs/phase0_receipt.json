@@ -27,13 +27,13 @@
     "all_4_injection_modes_fd_cos": {
       "additive": 1.0,
       "phase_rot": 0.99999994,
-      "freq_mod": 1.0,
+      "freq_mod": 1.00000012,
       "input_gated": 1.0
     },
     "all_4_injection_modes_fd_rel_l2": {
       "additive": 1.6e-06,
       "phase_rot": 4.15e-06,
-      "freq_mod": 4.21e-06,
+      "freq_mod": 2.3e-06,
       "input_gated": 1.66e-05
     },
     "skew_loss_ratio": 0.003756832816715501,

@@ -28,6 +28,7 @@ from .oscillator_models import (
     LeakyIntegratorBank,
     LinearDeltaNetMemory,
 )
+from .tap_replay import TapReplayEngine
 
 __all__ = [
     "RealWidelyLinearStuartLandau",
@@ -52,4 +53,5 @@ __all__ = [
     "InertialStuartLandau",
     "DelayCoupledSL",
     "LinearDeltaNetMemory",
+    "TapReplayEngine",
 ]
