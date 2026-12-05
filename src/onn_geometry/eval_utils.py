@@ -15,9 +15,15 @@ import torch
 
 
 def get_bos_id(tokenizer) -> int:
-    """Return an explicit BOS token ID even on Qwen3/Qwen3.5 where bos_token_id is None."""
+    """Return a clean document-start BOS token ID (`bos_token_id` -> `<|endoftext|>` -> `pad_token_id` -> `eos_token_id`)."""
     if getattr(tokenizer, "bos_token_id", None) is not None:
         return int(tokenizer.bos_token_id)
+    # On Qwen3/Qwen3.5, eos_token is `<|im_end|>` (chat turn end) whereas `<|endoftext|>` (pad_token) is doc boundary!
+    eot = tokenizer.convert_tokens_to_ids("<|endoftext|>")
+    if isinstance(eot, int) and eot >= 0 and eot != getattr(tokenizer, "unk_token_id", -1):
+        return int(eot)
+    if getattr(tokenizer, "pad_token_id", None) is not None:
+        return int(tokenizer.pad_token_id)
     if getattr(tokenizer, "eos_token_id", None) is not None:
         return int(tokenizer.eos_token_id)
     return 0
