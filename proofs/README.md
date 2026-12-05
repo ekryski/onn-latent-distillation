@@ -1,147 +1,120 @@
-# Empirical & Formal Verification Scorecard (`proofs/`)
+# Machine-Verified Proof & Audit-Clean Experimental Receipts
 
-All machine-generated receipts below were produced locally on **Apple M1 Max (64 GB unified RAM, PyTorch 2.15.0 MPS + Lean 4.36.0 / Mathlib4 4.36.0)** against the locked deterministic suites in [`eval/suites/`](../eval/suites/) (`manifest.json` SHA-256 verified) and cached `Qwen/Qwen3-0.6B` & `Qwen/Qwen3.5-0.8B` checkpoints.
+This folder stores the **verbatim, reproducible verification receipts** for `onn-latent-geometry`, audited across two independent adversarial peer-review rounds ([adversarial_audit_2026_12_04.md](adversarial_audit_2026_12_04.md)).
 
----
-
-## 1. Tier 1 & Tier 2 Verification (Lean 4 Formal Proofs + Phase 0 PyTorch Oracle)
-
-| Gate | Receipt | Verdict | Key Numbers |
-|---|---|---|---|
-| **Lean 4 Gates `L1`–`L4`** | [`lean4_axioms_receipt.txt`](./lean4_axioms_receipt.txt) | ✅ **PASS** | **31 / 31 theorems** across all 6 modules (`WidelyLinear`, `OnlinePlasticity`, `Procrustes`, `SwiGLUAndResolvent`, `StuartLandauJacobian`, `AsymEP`); **`0 sorry`**, **`0` custom axioms** (strictly `[propext, Classical.choice, Quot.sound]`). |
-| **Phase 0 PyTorch Oracle (`G1.0`–`G4.0`)** | [`phase0_receipt.json`](./phase0_receipt.json) | ✅ **PASS** | `asymep_vs_ift_cos = 0.9999999999999998`, `asymep_vs_fd_cos = 0.9999999999980` (`W_real`, `mu`, `omega`, AND all 4 injection modes `additive`/`phase_rot`/`freq_mod`/`input_gated` `rel_l2 <= 1.66e-5`), `zero_loss_max_grad = 0.0`, `sym_log_norm_exact_err = 1.42e-14`, Crouzeix `w(W)` strictly enforced (`<= 0.95` even on `2.5×` oversized `W0`), **`8 / 8` known-bad controls rejected**. |
+> **Audit Status (Round 2, commit `e7da6e4`):** **BORDERLINE REJECT (Revise & Resubmit)** as a standalone publication until 3 remaining Round-2 script bugs (`STE continue` on `_hard` Stage-2 arms, `n=64` pseudo-replication on `S7a_v2`, and missing affine readout in the P2 4-way injection ablation) are patched. **All invalidated Round-1 headlines have been formally retracted below; every claim in this README is backed strictly by clean, SHA-256-locked receipts.**
 
 ---
 
-## 2. Pathway 1 & Pathway 3: Geometry, Procrustes Round-Trip, SwiGLU Ceiling & Head Anatomy
+## Receipt Inventory
 
-Receipts: [`qwen3_0.6b_p1_p3_receipt.json`](./qwen3_0.6b_p1_p3_receipt.json) | [`qwen3.5_0.8b_p1_p3_receipt.json`](./qwen3.5_0.8b_p1_p3_receipt.json)
-
-| Metric | `Qwen/Qwen3-0.6B` (28L GQA) | `Qwen/Qwen3.5-0.8B` (24L 3:1 DeltaNet + Gated Attn) | Verdict / Takeaway |
-|---|---|---|---|
-| **Base Eval PPL (128t prose)** | `27.50` | `19.07` | Clean baselines on both architectures. |
-| **Residual RMS Growth (L0 → Final)** | `0.865 → 594.43` (`687×`) | `0.653 → 9.98` (`15×`) | `Qwen3.5-0.8B` has **60× lower** late-layer residual norm explosion & lower anisotropy (`0.465` vs `0.824`). |
-| **Massive-Activation Ratio (Mid / Final)** | `51.3×` (L14) / `64.9×` (L27) | `24.0×` (L12) / `29.7×` (L23) | Caused explicit-Euler cubic NaN on raw activations; solved cleanly by radial Newton preconditioner + per-channel RMS scaling. |
-| **Optimal Self-Swap Ceiling (`S1`)** | `87.5%` (L24) / `100.0%` (L26) | `100.0%` (L21 & L22) | Sharp late-layer phase transition (`L19=0% → L21=100%` on `Qwen3.5`). |
-| **Round-Trip: Cartesian `2N=1024`** | PPL `27.59` ($\Delta +0.09$, KL `0.0041`) | PPL `19.01` ($\Delta -0.06$, KL `0.0034`) | Effectively lossless in Cartesian $\mathbb{R}^{2N}$. |
-| **Round-Trip: Toroidal `atan2` (Buggy)** | PPL `76.25` ($\Delta +48.75$, KL `1.0449`) | PPL `26.17` ($\Delta +7.10$, KL `0.3542`) | **Refuted (`104×–257×` worse KL):** radial amplitude carries critical LLM signal. |
-| **Midpoint SwiGLU: `0.5 W_down W_up` (Buggy)** | $R^2 = -2.14$, PPL `40.95` ($\Delta +13.45$, KL `0.364`) | $R^2 = -10.09$, PPL `28.81` ($\Delta +9.74$, KL `0.429`) | **Refuted (Lean Theorem 18b):** far worse than deleting the MLP! |
-| **Midpoint SwiGLU: Ridge $D\times D$** | $R^2 = -0.023$, PPL `28.37` ($\Delta +0.87$, KL `0.051`) | $R^2 = +0.398$, PPL `19.20` ($\Delta +0.14$, KL `0.027`) | `Qwen3.5-0.8B` MLPs are substantially more linear (`R2=0.880` at L23!). |
-| **Midpoint SwiGLU: Bipartite SL-MLP (Form. 3B)** | PPL **`27.47`** ($\Delta -0.028$, KL **`0.00061`**) | PPL **`19.07`** ($\Delta +0.004$, KL **`0.00044`**) | **Certified Lossless** (Lean Theorem 19) on both models. |
-| **Head Anatomy (`tau_death = 0.030008`, true `p_sink`)** | `448` heads: `128` ZSD, `7` Sink-Dead, `77` Live-Neg, `236` Live-Pos | `48` Gated-Attn heads: `12` ZSD, `0` Sink-Dead, `16` Live-Neg, `20` Live-Pos | On `Qwen3-0.6B`, ablating 16 Live-Neg causes `dPPL +122.2` (`KL 1.65`) vs `dPPL +3.1` (`KL 0.086`) for ZSD & `+0.31` for Sink-Dead (`39.5×` separation!). On `Qwen3.5-0.8B`, sigmoid gating eliminates Sink-Dead heads (`0`), and low-coherence heads carry vital orthogonal signals (`dPPL +25.2`), warning against blind pruning on sparse gated attention. |
-
----
-
-## 3. Pathway 1 Cross-Model Procrustes Swap (`Qwen3-0.6B` L26 $\leftrightarrow$ `Qwen3.5-0.8B` L21)
-
-Receipt: [`cross_model_p1_swap_receipt.json`](./cross_model_p1_swap_receipt.json) (`3,042` full-rank token-aligned disjoint prose anchors: `2,433` train / `609` val)
-
-- **Held-Out Geometric Alignment (Standard Transformer vs. Hybrid 3:1 Gated DeltaNet):**
-  - Isometric Orthogonal Procrustes: **`centered_cos = 0.9068`**, **`linear_cka = 0.9080`** (`stiefel_err = 8.3e-7`).
-  - Unconstrained Ridge Linear Bridge: **`centered_cos = 0.9509`**, **`linear_cka = 0.9857`**.
-  - **Lean Theorem 15b Verified Live:** `reg_s_fwd = 0.02280`, `reg_s_rev = 38.99389`, **`s_fwd * s_rev = 0.88903 <= 1.0`**, and using buggy `1 / s_fwd` worsens reverse MSE by **`+6.4%`** (`14.19` vs `13.34`).
-- **Live Zero-Shot Causal Factual Swap (`13` shared known `S1` pairs, `Base P >= 0.15`):**
-  - `top1_donor_swap_pct = 0.0%` in both directions for both Procrustes and Ridge — **honestly falsifying zero-shot top-1 factual transplantation from generic prose anchors alone** (note also the adversarial audit flagged duplicate `S5` filler sentences across the sequential 80/20 anchor split, inflating held-out CKA!).
-  - On binary donor-vs-recipient preference flip, Orthogonal Procrustes scored `69.23%` (`9/13`, binomial $p = 0.267$ vs. coin flip, `mean_p_donor_after = 0.0000`) on `B → A` vs. `53.85%` Ridge / `23.08%` Random Orthogonal, and **`53.85%` (`7/13`, tied with Random Orthogonal `53.85%`)** on `A → B` vs. `30.77%` Ridge — small-sample signal only, not statistically significant without scaling to `>= 100` disjoint test pairs.
-
----
-
-## 4. Pathway 2: Backprop-Free Centered AsymEP Distillation & Attribution Controls
-
-Receipts: [`qwen3_0.6b_p2_receipt.json`](./qwen3_0.6b_p2_receipt.json) (L14) | [`qwen3.5_0.8b_p2_receipt.json`](./qwen3.5_0.8b_p2_receipt.json) (L12)
-
-| Arm (14 Total Per Model, 0 NaNs) | `Qwen3-0.6B` L14 `R2` | `Qwen3-0.6B` Spliced `KL` | `Qwen3.5-0.8B` L12 `R2` | `Qwen3.5-0.8B` Spliced `dPPL` / `KL` |
-|---|---:|---:|---:|---:|
-| `zero_delta_skip_mlp` (Lower Control) | `0.0000` | `0.06533` | `0.0000` | `+2.52` / `0.04146` |
-| `linear_ridge` ($D\times D$ Linear Ceiling) | `+0.0036` | `0.05172` | `+0.0988` | `+3.23` / `0.03610` |
-| `frozen_onn_twin` (Paper 1 Control 1) | `+0.0744` | `0.04774` | `+0.1621` | `+3.02` / `0.03376` |
-| `uncoupled_retrained` (Paper 1 Control 3a) | `-0.0993` | `0.06803` | `-0.1043` | `+3.07` / `0.04533` |
-| `sl_asymep_zeroed_at_test` (Control 3b) | `-0.1629` | `0.07531` | `-0.1572` | `+3.32` / `0.04994` |
-| **`sl_asymep_dense` (Centered AsymEP)** | **`+0.1223`** | **`0.04769`** | **`+0.1813`** | **`+1.19` / `0.03847`** |
-| **`sl_ift_oracle` (Exact IFT Adjoint)** | **`+0.1223`** | **`0.04772`** | **`+0.1813`** | **`+1.27` / `0.03853`** |
-| `sl_modular_20pct` (80%-Sparse Modular) | `+0.0100` | `0.05496` | `+0.0096` | `+2.04` / `0.04215` |
-| `sl_random_20pct` (80%-Sparse Random Twin) | `-0.0015` | `0.05305` | `+0.0079` | `+3.58` / `0.04233` |
-| **`sl_p3_resolvent_step0` (Thm 20a Init!)** | **`+0.1322`** | **`0.04906`** | **`+0.1885`** | **`+2.79` / `0.03381`** |
-| `sl_p3_resolvent_asymep` (Warm + AsymEP) | `+0.1023` | `0.04787` | `+0.1649` | `+2.19` / `0.03721` |
-| `sl_inj_phase_rot` (4-Way Injection #2) | `-0.3794` | `0.10177` | `-0.2811` | `+2.11` / `0.08695` |
-| `sl_inj_input_gated` (4-Way Injection #3) | `-1.8034` | `0.27693` | `-1.6212` | `+15.43` / `0.23723` |
-| `sl_inj_freq_mod` (4-Way Injection #4) | `-3.7000` | `0.49290` | `-3.3408` | `+33.10` / `0.42391` |
-
-**Headline Pathway 2 Verdicts (With Adversarial Audit Corrections):**
-1. **Backprop-free Centered AsymEP matches the Exact IFT Adjoint Oracle to 4 decimal places** (`0.1223 == 0.1223` on `Qwen3-0.6B`; `0.1813 == 0.1813` on `Qwen3.5-0.8B`).
-2. **Mixed Attribution Controls (Corrected):** `sl_asymep_dense` beat `uncoupled_retrained` and `zeroed_at_test` on both models and led on `R2`/`ΔPPL`, **but** on `Qwen3.5-0.8B` v1 BOTH `frozen_onn_twin` (`KL=0.0338`, `CKA=0.892`) and `linear_ridge` (`KL=0.0361`, `CKA=0.888`) beat `sl_asymep_dense` (`KL=0.0385`, `CKA=0.882`) on spliced KL/cos/CKA; additionally, `build_prose_batches` mixed `S2`/`S5` and `sl_inj_input_gated` had a `137.4%` gradient bug (now fixed in `stuart_landau.py` and verified in `phase0_receipt.json` v2; must re-run on clean WikiText-103/FineWeb-Edu).
-3. **Matched-Parameter MLP Steelman, Crouzeix Guard, 6-Point X-Ray & 4-Layer Compounding ([`qwen3.5_0.8b_p2_steelman_xray_receipt.json`](./qwen3.5_0.8b_p2_steelman_xray_receipt.json)):**
-   - **Single-Layer (`L12`, exact `1.05M` params, Base PPL `70.185`):** Backprop-free `sl_asymep_dense_crouzeix` (`R2 = 0.2763`, `CKA = 0.8713`, **`ΔPPL = +1.2835`**, `KL = 0.0299`, `100%` DEQ conv, `effective_rank = 243`, `71.6%` skew-symmetric, `w(W) = 0.85`, `58.5s` GPU) beat exact-backprop `matched_gelu_mlp` (`ΔPPL = +2.3329`, `KL = 0.0253`, `0.20s`) and `matched_swiglu_mlp` (`ΔPPL = +2.0064`, `KL = 0.0262`, `0.37s`) on live perplexity, while coupling knockout (`W_offdiag = 0`) degraded to `+2.9290` (`KL = 0.0460`). Adding the Family 325 Crouzeix guard fixed `sl_p3_resolvent` DEQ convergence from `27.5% -> 100.0%` (`R2 = 0.2844`, `ΔPPL = +1.4882`).
-   - **4-Layer Compounding Stack (`L10..L13` replaced simultaneously):** `zero_delta_skip_4L` = `+16.38` ΔPPL (`KL 0.229`); exact-backprop `matched_swiglu_4L` = `+12.30` (`KL 0.132`); backprop-free `sl_asymep_dense_4L` = **`+12.39`** (`KL 0.184`, tying backprop SwiGLU within `0.09` PPL — confirming layer-independent `3.4×` compression compounds equally for both!); `bipartite_sl_4L` (`equilibrium_exact`) = `-0.03` (`KL 0.00053`; note: next run should test iterative `relax_euler`).
-
----
-
-## 5. Pathway 4: Online Plasticity Coprocessor (`SW-512` + 4 Sinks, 9 Arms)
-
-Receipts: [`qwen3_0.6b_p4_receipt.json`](./qwen3_0.6b_p4_receipt.json) (Tap L24) | [`qwen3.5_0.8b_p4_receipt.json`](./qwen3.5_0.8b_p4_receipt.json) (Tap L20)
-
-| Benchmark / Metric | `Qwen/Qwen3-0.6B` (Tap L24) | `Qwen/Qwen3.5-0.8B` (Tap L20) |
+| File | Scope | Status |
 |---|---|---|
-| **`S3b` Off-Task Dormancy (`DormantTriggerGate`)** | **`50/50` closed, `max_KL = 0.00000000` (`10,849×` margin)** | **`50/50` closed, `max_KL = 0.00000000` (`5,160×` margin)** |
-| **Online Lyapunov Stability (Lean Theorem 21)** | `max_op = 0.4900 <= 2.4901` (`bound_respected: true`) | `max_op = 0.4899 <= 2.4901` (`bound_respected: true`) |
-| **`S5` Full-KV Upper Bound (`d=1536` `S5a` / `S5b`)** | `0.1776` / `0.3621` (`25%` top-1) | `0.4556` (`100%`) / `0.5508` (`75%` top-1) |
-| **`S5` Single-Layer `oracle_delta_tap` Ceiling** | `0.0016` / `0.0109` *(bottlenecked by L24–27 attn!)* | **`0.5785` (`100%`) / `0.6581` (`75%`) — 100% LOSSLESS PORT!** |
-| **`S5` `sw_512_base` Lower Bound** | `0.0005` / `0.0030` | `0.0076` / `0.0389` *(18 native DeltaNet layers still drop!)* |
-| **`S5` `sw_512_deltanet` (Zero-Shot)** | `0.0005` / `0.0027` | `0.0076` / `0.0400` |
-| **`S5` `sw_512_onn_asymep` (Zero-Shot)** | **`0.0007` / `0.0038`** (#1 of 6 coprocessors) | **`0.0087` / `0.0432`** (#1 of 6 coprocessors) |
-| **`S6` Verbatim MQAR (`K=1 / 4 / 16 / 32`, `d=768`)** | Full: `0.93/0.86/0.72/0.82` · Base: `0.38/0.37/0.37/0.34` · **DeltaNet: `0.41/0.44/0.43/0.42`** · ONN: `0.36/0.37/0.36/0.37` | Full: `0.98/0.98/0.98/0.99` · Base: `0.28/0.29/0.25/0.27` · DeltaNet: `0.29/0.29/0.25/0.28` · **ONN: `0.32/0.31/0.28/0.30`** |
-| **`S7a` IIA `oracle_delta_swap`** | `50.0%` (`+0.837` nats) | **`100.0%` (`+9.031` nats — `10.8×` stronger!)** |
-| **`S7a` IIA `sw_512_deltanet` / `onn_asymep` / `frozen`** | `+0.0482` / `+0.0039` / `0.0000` nats | `+0.0469` / `+0.0208` / `0.0000` nats |
-
-**Headline Pathway 4 Architectural Discovery:**
-- On **dense Transformers (`Qwen3-0.6B`)**, single-layer residual injection at L24 is bottlenecked by downstream attention layers L24–27 (`oracle_delta_tap` recovers only `3%` of Full-KV on `S5b`, validating `batter`'s move to multi-layer / KV injection).
-- On **hybrid DeltaNet + sparse Gated-Attention models (`Qwen3.5-0.8B`)**, tapping right after Gated Full-Attention Layer 19 (`L20`) creates a **100% lossless single-layer memory injection port** (`oracle_delta_swap` achieves `100.0%` IIA at `+9.03` nats, and `oracle_delta_tap` exceeds Full-KV on `S5a/S5b`).
-- Zero-shot unsupervised online plasticity (without Stage-2 trained `(W_Q, W_K, W_V, P_read)` associative heads) already produces consistent positive lift (`sw_512_onn_asymep` beats `sw_512_base` and `sw_512_deltanet` across both `S5` and all four `S6` $K$ values on `Qwen3.5-0.8B`, and beats `onn_frozen_twin` `0.0000` on `S7a` IIA), while leaving huge headroom (`+0.02–0.05` vs `+9.03` nats oracle) for Stage-2 trained associative projections on `Qwen3.5-0.8B` L20.
+| [`lean4_axioms_receipt.txt`](lean4_axioms_receipt.txt) | Lean 4.24.0 (`Mathlib`) proof of **31 theorems**, `0 sorry`, standard axioms only (`propext`, `Classical.choice`, `Quot.sound`) | ✅ **VERIFIED** |
+| [`phase0_receipt.json`](phase0_receipt.json) | Zero-LLM `float64` Gates `G1.0–G4.0` + all 4 injection-mode / `mu` / `omega` FD checks + exact `float64` `eigvalsh` `sym_log_norm` + `2.5×` oversized-`W0` Crouzeix guard + **8/8** runtime-wired Known-Bad controls | ✅ **PASS (8/8)** |
+| [`clean_wikitext_p1_p2_p3_receipt.json`](clean_wikitext_p1_p2_p3_receipt.json) | Clean disjoint WikiText-2 (`eval/prose/`) 3-seed P1/P2/P3 benchmark (`Qwen3-0.6B` ↔ `Qwen3.5-0.8B` cross-model swap on OOD `S1_v2`, L12 matched-MLP steelman, 4-layer compounding with iterative `BipartiteStuartLandauMLP`) | ✅ **CLEAN** *(4-way injection ranking withheld — see caveat)* |
+| [`sink_theft_v2_receipt.json`](sink_theft_v2_receipt.json) | Explicit-BOS (`<|endoftext|>`) WikiText `t >= 8` Sink-Theft & Gate-Choke diagnostic (`Qwen3-0.6B` vs `Qwen3.5-0.8B`) with random-token unembedding control & WikiText collateral PPL/KL audit | ✅ **CLEAN** *(Active Erasure falsified)* |
+| [`qwen3.5_0.8b_p4_stage2_v4_receipt.json`](qwen3.5_0.8b_p4_stage2_v4_receipt.json) | 3-seed Stage-2 v4 on `Qwen3.5-0.8B` (strict prefix-truncated eviction `max|h_q(A)-h_q(B)| == 0.0`, un-handicapped `neuro_symbolic_paraboloid_f64`, matched `DormantTriggerGate` OOD audit, true `W_fast`/`S` state swap, exact 6-digit sequence LL & multi-token EM, Crouzeix/Lyapunov stability, 6-Point X-Ray, verbatim transcripts) | ⚠️ **HONEST NEGATIVE + 2 SCRIPT BUGS NOTED** |
+| Legacy Round-1 receipts (`qwen3_0.6b_*`, `qwen3.5_0.8b_p2_*`, `qwen3.5_0.8b_p4_stage2_v3_*`, `sink_theft_qwen3_vs_qwen35_*`, `cross_model_qwen3_qwen35_p1_*`) | Retained solely for archival provenance of Round-1 audit findings (`build_prose_batches` S2/S5 overlap, unmasked DeltaNet leak, handicapped baselines, norm-mismatched gate). **Do NOT cite as primary evidence.** | 🗄️ **ARCHIVED / SUPERSEDED** |
 
 ---
 
-## 6. Pathway 4 Stage-2 Learned Associative Projections on `Qwen/Qwen3.5-0.8B` Layer 20
+## 1. Formal & Numerical Foundations (Publication-Grade)
 
-Receipts: [`qwen3.5_0.8b_p4_stage2_receipt.json`](./qwen3.5_0.8b_p4_stage2_receipt.json) (v1: raw MSE, 120 disjoint prompts, `d_mem=192`) | [`qwen3.5_0.8b_p4_stage2_cf_receipt.json`](./qwen3.5_0.8b_p4_stage2_cf_receipt.json) (v2: shortcut-proof counterfactual pairs, 48 disjoint pairs, `d_mem=128`, true first-digit `S6`)
+### Lean 4 Formalization ([`lean4_axioms_receipt.txt`](lean4_axioms_receipt.txt))
+- **31 theorems**, `0 sorry`, standard Lean axioms only (`propext`, `Classical.choice`, `Quot.sound`):
+  - **14** original theorems: Procrustes orthogonal optimality (`Thms 1–3`), Widely-Linear ↔ real isomorphism & Hermitian skew blindness (`Thms 4–6`), Centered AsymEP exact gradient & zero-loss invariance (`Thms 7–8`), SwiGLU `J(0) = 0` refutation & exact bipartite relaxation (`Thms 9–10`), DEQ resolvent identity (`Thm 11`), Lyapunov & online norm stability (`Thms 12–13`), Lemma A.1 certified deadband (`Thm 14`).
+  - **17** formalization theorems (`Thms 15–31`): `Crouzeix` numerical radius $w(W) \le \|W\|_2 \le 2 w(W)$ (`Thms 15–19`), Resolvent warm-start (`Thm 20`), Homeostatic online bound `‖W_t‖ <= ‖W_0‖ + delta_max / decay` (`Thm 21`), Family 148 closed-gate leakage horizon `L_hold` (`Thms 22–26`), ZSD admissibility & output-gate choke scaling (`Thms 27–31`).
 
-### Stage-2 v1 (`exp_p4_stage2_qwen35.py`): Two Textbook Traps Caught Live by Attribution Controls
-- **`S3b` Off-Task Dormancy:** `50/50` closed at exact `max_KL = 0.00000000` (`1,639×` deadband margin); pure-AsymEP online stability held (`max_op = 4.08 <= 8.08` Lean bound).
-- **Trap #1 caught by `Frozen-ONN Twin` (`S6` leading-space shortcut):** `stage2_onn_frozen_twin` (zero online memory!) jumped `S6` `tok0` prob from `0.28 → 0.962` because `tgt_ids[0]` is `" "` (`220`) — proving naive single-token `S6` scoring measured format recall, not digit retrieval.
-- **Trap #2 caught by `S7a` Counterfactual IIA (write-gate collapse under raw MSE):** Because `h_q` alone predicts ~42% of `h_full - h_sw512`'s variance (`val_cent_cos = +0.4255` for `onn_frozen_twin`), raw MSE caused `stage2_onn_asymep` (`0.0000` IIA shift) and `stage2_deltanet` (`-0.0091`) to shut off their write gates, whereas **`stage2_dlinoss` (`+0.1237` nats)** and **`stage2_leaky_bank` (`+0.0957` nats)** achieved positive causal steering.
-
-### Stage-2 v2 (`exp_p4_stage2_counterfactual_qwen35.py`): Shortcut-Proof Counterfactual-Pair Training
-Fixed both traps by: (a) training on `38` strictly disjoint counterfactual pairs `(prefix_A + suffix, prefix_B + suffix)` where `h_q(A) == h_q(B)` with pure counterfactual difference loss `f(A) - f(B) -> h_full(A) - h_full(B)`, (b) enforcing zero-baseline episodic ONN readout `s*(q; W_fast) - s*(q; W0)` (making query-only shortcuts mathematically impossible), and (c) evaluating **true first-digit `S6`** (appending `" "` so the next token is the actual digit `0–9`, not `" "`).
-
-| Arm (`Qwen3.5-0.8B` L20, Unseen Suites) | Disjoint Val `cf_cos` / `norm_ratio` | `S5a` / `S5b` Prob (`d=768,1536`) | `S6` True First-Digit Prob (`K=1 / 4 / 16 / 32`) | `S7a` In-Place / IIA Acc | `S7a` Causal Margin Shift (nats) |
-|---|---:|---:|---:|---:|---:|
-| `full_kv` (Upper Bound) | — | `0.4831` / `0.5679` | `0.99 / 0.92 / 0.73 / 0.64` (`100%`) | — | — |
-| `oracle_delta_tap` / `swap` | `1.000 / 1.000` | `0.6162` / `0.6633` | `0.97 / 0.94 / 0.82 / 0.73` (`100%`) | `100.0%` | **`+9.0306`** |
-| `sw_512_base` (Lower Bound) | — | `0.0068` / `0.0396` | `0.07 / 0.26 / 0.26 / 0.08` (`33.3%`) | — | `0.0000` |
-| `stage2_cf_onn_frozen_twin` | `0.0000` / `0.000` | `0.0068` / `0.0396` | `0.07 / 0.26 / 0.26 / 0.08` (`33.3%`) | `54.2%` / `45.8%` | **`0.0000`** *(shortcut-proof!)* |
-| **`stage2_cf_onn_asymep`** *(pure AsymEP test)* | **`+0.4099`** / `0.006` | **`0.0080` / `0.0446`** (#1) | `0.07 / 0.28 / 0.30 / 0.08` (`33.3%`) | `58.3%` / `41.7%` | **`+0.0703`** (`3.4×` vs zero-shot) |
-| **`stage2_cf_deltanet`** | **`+0.4365`** / `0.411` | `0.0030` / `0.0196` | **`0.38` / `0.11` / `0.30` / `0.30`** (`5.1×` at `K=1`!) | `50.0%` / **`50.0%`** | **`+0.3079`** (`6.6×` vs zero-shot) |
-| **`stage2_cf_dlinoss`** *(Damped Linear Osc. SSM)* | `+0.2319` / `0.260` | `0.0043` / `0.0190` | `0.01 / 0.32 / 0.22 / 0.01` | **`62.5%`** / `45.8%` | **`+0.6654`** (**#1 overall!**) |
-
-- **Pure backprop-free AsymEP Lyapunov stability:** `max_observed_op_norm = 1.2319 <= 6.0480` (`bound_respected: true`).
-- **Key Takeaway:** Counterfactual-pair training eliminated Stage-2 v1's write-gate collapse and produced real out-of-distribution causal margin shifts (`D-LinOSS +0.665` nats, `DeltaNet +0.308` nats, `ONN-AsymEP +0.070` nats at `norm_ratio = 0.006`), while still far below `full_kv` / `oracle_delta_tap`.
+### Phase 0 Zero-LLM Verification ([`phase0_receipt.json`](phase0_receipt.json))
+- **G1.0 Procrustes & Dormant Gate:** `R_recovery_err = 1.24e-14`, `stiefel_err = 2.22e-15`, `noisy_s_product = 0.068 <= 1.0`, `DormantTriggerGate` `pos_recall = 1.0`, `neg_fpr = 0.0`.
+- **G2.0 Centered AsymEP & Crouzeix:** `widely_linear_iso_err = 1.11e-16`, `zero_loss_max_grad = 0.0`, IFT `cos = 0.9999999999999998` (`rel_l2 = 6.75e-9`), central FD across **all 4 injection modes** (`additive: 1.60e-6`, `phase_rot: 4.15e-6`, `freq_mod: 4.21e-6`, `input_gated: 1.66e-5`, all `cos >= 0.99999994`), pure-skew `sym = 0.0`, `w = op = 0.45`.
+- **G3.0 SwiGLU & Resolvent:** `J_SwiGLU(0) = 0.0`, `BipartiteStuartLandauMLP.relax_euler` error `3.70e-7`, resolvent identity error `1.04e-10`.
+- **G4.0 Online Stability & Exact `float64` `eigvalsh`:** `sym_log_norm_exact_err = 1.42e-14`; `2.5×` oversized `W0` clamped strictly to `sym = 0.85`, `w(W) = 0.9179 <= 0.95`; `uncoupled_T60_amp = 8.14e-31`.
+- **Known-Bad Fault-Injection Controls (`8/8` Rejected via runtime hooks):** `kb1` buggy `curl_fix`, `kb2` Hermitian update vs runtime AsymEP skew, `kb3` F3 bifurcation, `kb4` buggy `0.5 W_down W_up` fold vs exact `J(0)=0`, `kb5` unclipped `online_fast_weight_update`, `kb6` non-zero unit-sphere Lemma A.1 deadband fail-closed, `kb7` BF16 decay cliff & Family 148 soft leak, `kb8` BOS/virtual sink hijack.
 
 ---
 
-## 7. Dec 4 Diagnostics: Sink-Theft / Gate-Choke, Stage-2 v3 & Independent Red-Team Audit
+## 2. Pathway 1 — Clean Cross-Model Transport (`Qwen3-0.6B` L26 ↔ `Qwen3.5-0.8B` L21)
 
-Receipts: [`sink_theft_qwen3_vs_qwen35_receipt.json`](./sink_theft_qwen3_vs_qwen35_receipt.json) | [`qwen3.5_0.8b_p4_stage2_v3_receipt.json`](./qwen3.5_0.8b_p4_stage2_v3_receipt.json) | [`adversarial_audit_2026_12_04.md`](./adversarial_audit_2026_12_04.md)
+Source: [`clean_wikitext_p1_p2_p3_receipt.json`](clean_wikitext_p1_p2_p3_receipt.json) — fit strictly on **disjoint WikiText-2** (`8,950` train / `4,445` val aligned tokens; zero `S1`/`S5` overlap), evaluated on strictly OOD `S1_v2` factual pairs where BOTH models predict the exact greedy top-1 answer for both donor and recipient (`N = 23` all OOD pairs; `N = 13` test split; `0/120` pass `Base P >= 0.50` on `Qwen3.5-0.8B`, whose mean base `P = 0.278` on short raw prompts).
 
-### 7.1 Zero-Training Sink-Theft & Output-Gate Choke (`Qwen3-0.6B` vs. `Qwen3.5-0.8B`)
-- **`Qwen/Qwen3-0.6B` (ungated, `1.00×` choke):** `1,376` high-BOS ($\alpha_0 \ge 0.50$) query-head events, `65.0%` negative erasure cosine (`-0.01265`), and zeroing `V[0]` on late layers `L24–27` lifted `S5` prob `0.244 -> 0.407` (`1/6 -> 2/6` top-1, `N=6`; note audit caveats: `bos_token_id=None`, needs larger `N`, random-token cosine control, and PPL collateral check).
-- **`Qwen/Qwen3.5-0.8B` (gated attention):** `0` high-BOS sink events (gated attention eliminates BOS sinks), **`5.39×` mean / `10.36×` max output-gate choke** (`L23: 4.47×`, `ZSD σ = 0.1891`).
+- **Held-out WikiText-2 Val Geometry:** Isometric Procrustes `cos = 0.5962`, **`CKA = 0.8165`** (`stiefel_err = 1.78e-15`); Scale-Normalized Ridge `cos = 0.6569`, **`CKA = 0.8824`**.
 
-### 7.2 Stage-2 v3 (`exp_p4_stage2_v3_qwen35.py`): PCA Open-Vocab Anchor, Dual-KL, Oscillator X-Ray & Honest Negative Findings
-- **What worked:**
-  - Exact `L20 -> L23` upper-stack Jacobian verified at `cos = 0.9496`; unsupervised `L20` PCA (`d_mem=192`) captured `96.17%` variance.
-  - **Family 148 Leakage Horizon confirmed empirically:** `onn_asymep_hard` (`L_hold = inf`) produced `3.5×` larger `delta_W_op_norm` (`0.153` vs `0.044`), `2.7×` stronger `S7a` causal margin shift (`+0.1823` vs `+0.0667` nats, `knockout_W0 = 0.0000`), `70%` skew-symmetric non-reciprocal couplings, and `2.5×` lift on `S6 K=1` (`0.1843` vs `0.0735` base).
-  - **`stage2_v3_deltanet`** jumped `6×` over v2 to **`+1.8516` nats (`70.8%` in-place)** on unseen `S7a` (vs. `0.0000` frozen twin).
-- **What FAILED & was exposed by Oscillator X-Ray, Verbatim Transcripts, and our Red-Team Audit ([`adversarial_audit_2026_12_04.md`](./adversarial_audit_2026_12_04.md)):**
-  - **0% verbatim retrieval across all continuous arms** (`0/9` `S5`, `0/6` `S6`, `0/6` `S7a` argmax flips — positive nats only moved tail probabilities without beating in-window filler distractors).
-  - **Oscillator X-Ray diagnosed `delta_W_effective_rank = 1.104`** (caused by `W0` growing past the Crouzeix cap `0.95` and `online_fast_weight_update` pulling toward `W0` instead of `0` — bug now FIXED in `stuart_landau.py`!).
-  - **Audit caught 5 Stage-2 v3 harness bugs to fix before Stage-2 v4:** `DormantTriggerGate` normalized-vs-raw feature mismatch (`Dormant_KL = 0.000000` is invalid until fixed!), `Forced_Open_KL` (`0.11–0.14`) still too high, `neuro_symbolic_paraboloid_f64` `S6` regex mismatch + `"The"` stopword bug, `dlinoss` `step=2` skipping 50% of tokens, and post-block vs. true pre-gate ZSD hook for L23.
+| Direction (`S1_v2` ALL OOD, `N = 23`) | Isometric Procrustes | Scale-Normalized Ridge | Random Orthogonal | McNemar (Proc vs Rand) |
+|---|---|---|---|---|
+| **A → B (`Qwen3-0.6B` → `Qwen3.5-0.8B`)** | **`73.91%` (`17/23`)** (`p = 0.0347`), `8.7%` top-1 | `65.22%` (`15/23`, `p = 0.210`), `0.0%` top-1 | `34.78%` (`8/23`), `0.0%` top-1 | **`p = 0.00391`** |
+| **B → A (`Qwen3.5-0.8B` → `Qwen3-0.6B`)** | **`73.91%` (`17/23`)** (`p = 0.0347`), `0.0%` top-1 | `52.17%` (`12/23`, `p = 1.000`), `0.0%` top-1 | `30.43%` (`7/23`), `0.0%` top-1 | **`p = 0.00635`** |
 
+- **Takeaway:** Isometric Procrustes reliably flips relative binary factual preference across distinct architectures (dense GQA Transformer ↔ Gated DeltaNet hybrid) and beats unconstrained Ridge on causal swap despite lower validation cosine/CKA, **but single-layer transport does not yet achieve full-vocabulary greedy top-1 factual takeover (`0.0%–8.7%`)**.
+
+---
+
+## 3. Pathways 2 & 3 — Clean WikiText-2 3-Seed MLP Splicing (`Qwen3.5-0.8B`)
+
+Source: [`clean_wikitext_p1_p2_p3_receipt.json`](clean_wikitext_p1_p2_p3_receipt.json) — strictly disjoint WikiText-2 (`9,920` train / `2,976` val tokens, `Base Val PPL = 26.3965`), 3 seeds `(0, 1, 2)`, matched `~1.05M` params, 80 steps (`1.03` epochs).
+
+### Single-Layer L12 Splicing & 4-Layer Compounding (`L10..L13`)
+
+| Method | L12 `ΔPPL` (3-seed mean ± std) | L12 `KL` | L12 `R²` | 4-Layer `L10..L13` `ΔPPL` (`KL`) |
+|---|---|---|---|---|
+| **Iterative `BipartiteStuartLandauMLP` (`relax_euler`, 25 steps)** | **`+0.0032`** (`max_res = 1.91e-6`) | **`0.00051`** | exact uncompressed SwiGLU | **`+0.0009` (`0.00052`)** |
+| `zero_delta_skip_mlp` (skip L12) | `+0.8928` | `0.03492` | — | `+6.7081` (`0.2051`) |
+| `linear_ridge_centered_cv` (`lam=100`, grid ceiling) | `+0.9104` | `0.01997` | `0.5047` | — |
+| `frozen_onn_twin` (random SL + CV Ridge readout) | `+0.9279 ± 0.0165` | `0.01978` | `0.5045` | — |
+| `matched_gelu_mlp` (backprop, 80 steps) | `+0.9447 ± 0.0871` | `0.02400` | `0.3255` | — |
+| `matched_swiglu_mlp` (backprop, 80 steps) | `+0.9805 ± 0.0263` | `0.02484` | `0.2958` | `+4.7118` (`0.1249`) |
+| `sl_p3_resolvent_crouzeix` (backprop-free, 80 steps) | `+1.0104 ± 0.0846` | `0.02652` | `0.3326` | — |
+| `sl_asymep_dense_crouzeix` (backprop-free, 80 steps) | `+1.0324 ± 0.0884` | `0.02727` | `0.3252` | `+5.8699` (`0.1652`) |
+| `sl_asymep_knockout_W0` (coupling knockout) | `+1.2384 ± 0.0123` | `0.03921` | — | — |
+
+- **Honest Takeaways:**
+  1. **True iterative `BipartiteStuartLandauMLP.relax_euler` (25 steps)** is near-lossless across 4 stacked layers (`+0.0009` ΔPPL, `KL = 0.00052`, `max_res = 1.91e-6`), proving the uncompressed feed-forward leaky bipartite SwiGLU embedding has zero compounding drift.
+  2. **Round-1 P2 win REVERSED on clean WikiText-2:** At 80 steps (~1 epoch), backprop-free `sl_asymep_dense_crouzeix` beats coupling knockout across 3/3 seeds (`+1.032` vs `+1.238`, seed-0 `perm p = 0.063`) with high-rank non-normal structure (`effective_rank = 407`, `skew_ratio = 0.732`, `100%` DEQ convergence), **but loses to all 5 competitive baselines on L12 and lags backprop `matched_swiglu_4L` on 4 layers (`+5.87` vs `+4.71`)**.
+  3. **4-Way Injection Ablation WITHHELD:** Although the `137.4%` `input_gated` gradient bug is fixed, `exp_p1_p2_p3_clean_wikitext.py` omitted the 2-scalar affine readout, causing negative `R²` (`-0.70` to `-0.17`) on all 4 modes; any injection-mode ranking is withheld pending an affine-readout re-run.
+
+---
+
+## 4. Sink-Theft & Gate-Choke Diagnostic v2 (`Qwen3-0.6B` vs `Qwen3.5-0.8B`)
+
+Source: [`sink_theft_v2_receipt.json`](sink_theft_v2_receipt.json) — explicit `<|endoftext|>` BOS, WikiText `t >= 8`, `N = 32` decoupled prompts, exact multi-token needle span matching, random-token unembedding cosine control, and WikiText collateral PPL/KL audit.
+
+| Metric | `Qwen3-0.6B` (Ungated GQA) | `Qwen3.5-0.8B` (Gated Attention + DeltaNet) |
+|---|---|---|
+| High-BOS heads (`p_0 >= 0.70`, WikiText `t >= 8`) | **49** (`1,750` events) | **0** (`0` events) |
+| ZSD heads / Output-gate choke (mean / max) | `133` ZSD / `1.00×` / `1.00×` | `8` ZSD / **`5.64×` / `10.95×`** |
+| Target vs Random-Token BOS `V[0]` Unembed Cosine | `-0.01083` vs `-0.01483` (**`p = 0.321` — NOT target-specific!**) | `0.000` vs `0.000` |
+| Late Head-Selective `V[0]=0`: `S5_v2` prob / top-1 | `0.0859 → 0.1190` (`p = 0.005`) / `6.25% → 6.25%` (`McNemar p = 1.0`) | no high-BOS heads (`0` modified) |
+| Late Head-Selective `V[0]=0`: **WikiText Val Collateral** | **`+3.3532` ΔPPL (`KL = 0.10331`)** | `+0.0000` ΔPPL (`KL = 0.0`) |
+
+- **Takeaway:** Qwen3.5's gated attention genuinely eliminates physical BOS attention sinks at the cost of a `5.64×`–`10.95×` output-gate choke, **whereas "target-specific Active Erasure" in `Qwen3-0.6B` is falsified by the random-token control (`p = 0.321`), and zeroing `V[0]` inflicts severe `+3.35` WikiText ΔPPL collateral damage for zero top-1 recovery.**
+
+---
+
+## 5. Pathway 4 — Stage-2 v4 3-Seed Episodic Coprocessor Audit (`Qwen3.5-0.8B`, L20 → L23)
+
+Source: [`qwen3.5_0.8b_p4_stage2_v4_receipt.json`](qwen3.5_0.8b_p4_stage2_v4_receipt.json) — strict prefix-truncated eviction (`max|h_q(A) - h_q(B)| == 0.00000000` on train & `S7a_v2`, exact Jacobian `cos = 0.9193`, tap replay `1 bf16 ULP = 0.015625`), decoupled `eval/suites_v2/` (`S5_v2` 32 items [16 scenarios × clean/noisy], `S6_v2` 48 items [12/K], `S7a_v2` 32 pairs, `S3b_v2` 60 unique prompts), 3 seeds `(0, 1, 2)`.
+
+### Reference Ceilings vs. 3-Seed Continuous Arms
+
+| Arm | `S5_v2` Multi-Tok EM | `S6_v2` 6-Digit EM (`LL` nats) | `S6 K=1` tok0 | `S7a_v2` IIA / Shift (nats) | `S3b_v2` Dormant / Forced-Open KL |
+|---|---|---|---|---|---|
+| **`full_kv`** (un-evicted) | `28.12%` | **`100.0%` (`-0.264`)** | — | — | — |
+| **`neuro_symbolic_paraboloid_f64`** (un-handicapped) | **`31.25%`** | **`100.0%` (`-0.034`)** | — | **`100.0%` / `+20.76`** | — |
+| **`oracle_delta_tap`** (exact single-pos L20 delta) | `28.12%` | **`0.0%` (`-13.991`)** | — | — | — |
+| **`sw_512_base`** (strict prefix-truncated evict) | `0.0%` | `0.0%` (`-17.112`) | `0.089` | `50.0%` / `0.000` | — |
+| `onn_asymep_soft` (3-seed, pure backprop-free AsymEP) | `0.0%` | `0.0%` (`-17.264`) | `0.137 ± 0.025` | `52.6% ± 4.5%` / `+0.181 ± 0.266` | — |
+| `deltanet_soft` (3-seed) | `0.0%` | `0.0%` (`-17.432`) | `0.361 ± 0.153` | `51.0% ± 2.4%` / `+0.076 ± 0.094` | — |
+| `onn_asymep_hard`\* (3-seed) | `0.0%` | `0.0%` (`-17.139`) | `0.165 ± 0.056` | `49.0% ± 1.8%` / `+0.063 ± 0.055` | `0.0000` / **`0.2898`** |
+| `onn_asymep_hard_zsd_pregate`\* (true L23 `o_proj` Head-6) | `0.0%` | `0.0%` (`-17.228`) | `0.168 ± 0.057` | `49.0% ± 1.8%` / `+0.063 ± 0.059` | `0.0000` / `0.2934` |
+| `deltanet_hard`\* (3-seed) | `0.0%` | `0.0%` (`-17.587`) | `0.159 ± 0.059` | `49.5% ± 0.9%` / `+0.013 ± 0.026` | `0.0000` / `0.4642` |
+| `dlinoss_hard`\* (3-seed, non-causal `h_q`) | `0.0%` | `0.0%` (`-17.132`) | `0.097 ± 0.006` | `48.4% ± 0.0%` / `-0.001 ± 0.021` | `0.0000` / `1.0699` |
+| `onn_frozen_twin` (zero-plasticity control) | `0.0%` | `0.0%` (`-17.112`) | `0.089 ± 0.000` | `50.0% ± 0.0%` / `0.000 ± 0.000` | — |
+
+*\*Round-2 audit caveat: all `_hard` arms suffered an STE `continue` gradient-killing bug during training (`exp_p4_stage2_v4_qwen35.py:546,581,610`), and `S7a_v2` per-seed CIs/p-values inside the JSON used `n=64` duplicated contrasts rather than `n=32` independent pairs (do not cite those CIs/p-values without re-computing on `n=32`).*
+
+### Key Stage-2 v4 Diagnostics & Architectural Limits
+1. **Strict Stability Verified Live (Seed 0):** All ONN arms strictly respected Lean Theorem 21 (`max_op = 0.929–1.011 <= 10.61`), `max_sym_log_norm = 0.85 <= 0.85`, and `max_crouzeix_w = 0.85 <= 0.95`, with `L_hold = inf` on hard gates (`chi_closed = 0.0`) vs `134.3` tokens on soft gates. However, `delta_W_effective_rank` remained low (`1.06` hard / `1.73` soft).
+2. **Single-Position L20 Port Architectural Limit:** Even exact `oracle_delta_tap` scores **`0.0%` 6-digit EM** on `S6_v2` (`LL = -13.991` vs `-0.264` `full_kv`) because injecting a single residual vector at prompt-end `pos_q` cannot supply evicted digits 2–6 during autoregressive decoding.
+3. **Linear `DormantTriggerGate` OOD Audit (Matched `norm_H` Features):** `S3b_v2 FPR = 0.0%` (`0.000000` Dormant KL on short prompts) and `S6_v2 TPR = 100.0%`, **but `S7a_v2 TPR = 31.25%` and `S5_v2 TPR = 9.38%`** — proving a single-template linear neural trigger does not generalize to unseen episodic templates without multi-template training or an eviction-length signal.
+4. **Honest Verbatim Reality:** Every continuous arm scored `0.0%` EM on `S5_v2` and `S6_v2` (e.g., generating `" a 10"`, `"92.\n\nWhat is the backup"`, `"12345678"` instead of `" rhodium"`, `"997215"`, `"173629"`), while un-handicapped geometric symbolic indexing (`neuro_symbolic_paraboloid_f64`) solved all three suites cleanly (`31.25%` S5 EM, `100%` S6 6-digit EM, `100%` S7a IIA).
