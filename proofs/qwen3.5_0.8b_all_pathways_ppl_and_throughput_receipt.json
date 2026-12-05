@@ -1,0 +1,328 @@
+{
+  "schema": "onn.all_pathways.ppl_and_throughput.v1",
+  "model_id": "Qwen/Qwen3.5-0.8B",
+  "device": "mps",
+  "dtype": "bfloat16",
+  "layer_types_L10_L13": {
+    "L10": "linear_attention",
+    "L11": "full_attention",
+    "L12": "linear_attention",
+    "L13": "linear_attention"
+  },
+  "wikitext2_val_tokens": 3072,
+  "base_wikitext2_val_ppl": 29.9261,
+  "tap_replay_engine_L20_benchmark": {
+    "T_128": {
+      "full_24layer_ms": 112.43,
+      "tap_L20_L23_replay_ms": 18.91,
+      "speedup_x": 5.94,
+      "max_abs_logit_err": 0.03125,
+      "cosine_sim": 1.0000001
+    },
+    "T_512": {
+      "full_24layer_ms": 333.79,
+      "tap_L20_L23_replay_ms": 49.67,
+      "speedup_x": 6.72,
+      "max_abs_logit_err": 0.03125,
+      "cosine_sim": 1.0000001
+    },
+    "T_768": {
+      "full_24layer_ms": 467.96,
+      "tap_L20_L23_replay_ms": 68.42,
+      "speedup_x": 6.84,
+      "max_abs_logit_err": 0.03125,
+      "cosine_sim": 1.0
+    }
+  },
+  "pathways": {
+    "base_qwen35_0.8b": {
+      "description": "Frozen stock Qwen/Qwen3.5-0.8B",
+      "wikitext2_val_ppl": 29.9261,
+      "delta_ppl_vs_base": 0.0,
+      "kl_vs_base": 0.0,
+      "throughput": {
+        "prompt_128": {
+          "prompt_tokens": 128,
+          "decode_tokens": 32,
+          "ttft_ms": 137.8,
+          "prefill_tok_per_s": 928.9,
+          "decode_ms_per_tok": 22.84,
+          "decode_tok_per_s": 43.8
+        },
+        "prompt_512": {
+          "prompt_tokens": 512,
+          "decode_tokens": 32,
+          "ttft_ms": 356.77,
+          "prefill_tok_per_s": 1435.1,
+          "decode_ms_per_tok": 23.05,
+          "decode_tok_per_s": 43.4
+        },
+        "prompt_768": {
+          "prompt_tokens": 768,
+          "decode_tokens": 32,
+          "ttft_ms": 489.72,
+          "prefill_tok_per_s": 1568.3,
+          "decode_ms_per_tok": 23.11,
+          "decode_tok_per_s": 43.3
+        }
+      }
+    },
+    "pathway1_procrustes_L21_roundtrip": {
+      "description": "Isometric Procrustes round-trip (Q @ Q^T) at L21",
+      "wikitext2_val_ppl": 29.9202,
+      "delta_ppl_vs_base": -0.0059,
+      "kl_vs_base": 0.00024,
+      "throughput": {
+        "prompt_128": {
+          "prompt_tokens": 128,
+          "decode_tokens": 32,
+          "ttft_ms": 148.02,
+          "prefill_tok_per_s": 864.8,
+          "decode_ms_per_tok": 22.91,
+          "decode_tok_per_s": 43.6
+        },
+        "prompt_512": {
+          "prompt_tokens": 512,
+          "decode_tokens": 32,
+          "ttft_ms": 354.35,
+          "prefill_tok_per_s": 1444.9,
+          "decode_ms_per_tok": 22.96,
+          "decode_tok_per_s": 43.6
+        },
+        "prompt_768": {
+          "prompt_tokens": 768,
+          "decode_tokens": 32,
+          "ttft_ms": 489.33,
+          "prefill_tok_per_s": 1569.5,
+          "decode_ms_per_tok": 23.18,
+          "decode_tok_per_s": 43.1
+        }
+      }
+    },
+    "pathway2_L12_sl_asymep_dense": {
+      "description": "Backprop-free AsymEP SL dense ONN replacing L12 MLP (200 steps)",
+      "wikitext2_val_ppl": 31.3635,
+      "delta_ppl_vs_base": 1.4374,
+      "kl_vs_base": 0.0346,
+      "throughput": {
+        "prompt_128": {
+          "prompt_tokens": 128,
+          "decode_tokens": 32,
+          "ttft_ms": 166.1,
+          "prefill_tok_per_s": 770.6,
+          "decode_ms_per_tok": 43.76,
+          "decode_tok_per_s": 22.9
+        },
+        "prompt_512": {
+          "prompt_tokens": 512,
+          "decode_tokens": 32,
+          "ttft_ms": 403.85,
+          "prefill_tok_per_s": 1267.8,
+          "decode_ms_per_tok": 45.46,
+          "decode_tok_per_s": 22.0
+        },
+        "prompt_768": {
+          "prompt_tokens": 768,
+          "decode_tokens": 32,
+          "ttft_ms": 548.27,
+          "prefill_tok_per_s": 1400.8,
+          "decode_ms_per_tok": 45.31,
+          "decode_tok_per_s": 22.1
+        }
+      }
+    },
+    "pathway2_L12_bipartite_sl_iter25": {
+      "description": "Exact iterative 25-step Bipartite SL-MLP replacing L12 MLP",
+      "wikitext2_val_ppl": 29.9166,
+      "delta_ppl_vs_base": -0.0096,
+      "kl_vs_base": 0.00055,
+      "throughput": {
+        "prompt_128": {
+          "prompt_tokens": 128,
+          "decode_tokens": 32,
+          "ttft_ms": 182.49,
+          "prefill_tok_per_s": 701.4,
+          "decode_ms_per_tok": 43.44,
+          "decode_tok_per_s": 23.0
+        },
+        "prompt_512": {
+          "prompt_tokens": 512,
+          "decode_tokens": 32,
+          "ttft_ms": 407.7,
+          "prefill_tok_per_s": 1255.8,
+          "decode_ms_per_tok": 42.82,
+          "decode_tok_per_s": 23.4
+        },
+        "prompt_768": {
+          "prompt_tokens": 768,
+          "decode_tokens": 32,
+          "ttft_ms": 550.76,
+          "prefill_tok_per_s": 1394.4,
+          "decode_ms_per_tok": 43.83,
+          "decode_tok_per_s": 22.8
+        }
+      }
+    },
+    "pathway2_4L_L10_L13_bipartite_sl_iter25": {
+      "description": "Exact iterative 25-step Bipartite SL-MLP across L10..L13 (3 GDN + 1 Full-Attn MLPs)",
+      "wikitext2_val_ppl": 29.9322,
+      "delta_ppl_vs_base": 0.006,
+      "kl_vs_base": 0.00059,
+      "throughput": {
+        "prompt_128": {
+          "prompt_tokens": 128,
+          "decode_tokens": 32,
+          "ttft_ms": 360.87,
+          "prefill_tok_per_s": 354.7,
+          "decode_ms_per_tok": 102.25,
+          "decode_tok_per_s": 9.8
+        },
+        "prompt_512": {
+          "prompt_tokens": 512,
+          "decode_tokens": 32,
+          "ttft_ms": 555.07,
+          "prefill_tok_per_s": 922.4,
+          "decode_ms_per_tok": 102.14,
+          "decode_tok_per_s": 9.8
+        },
+        "prompt_768": {
+          "prompt_tokens": 768,
+          "decode_tokens": 32,
+          "ttft_ms": 731.47,
+          "prefill_tok_per_s": 1049.9,
+          "decode_ms_per_tok": 102.02,
+          "decode_tok_per_s": 9.8
+        }
+      }
+    },
+    "pathway3_L12_resolvent_crouzeix": {
+      "description": "Thm 20a Resolvent + AsymEP Crouzeix replacing L12 MLP (200 steps)",
+      "wikitext2_val_ppl": 31.2057,
+      "delta_ppl_vs_base": 1.2796,
+      "kl_vs_base": 0.0339,
+      "throughput": {
+        "prompt_128": {
+          "prompt_tokens": 128,
+          "decode_tokens": 32,
+          "ttft_ms": 167.41,
+          "prefill_tok_per_s": 764.6,
+          "decode_ms_per_tok": 42.48,
+          "decode_tok_per_s": 23.5
+        },
+        "prompt_512": {
+          "prompt_tokens": 512,
+          "decode_tokens": 32,
+          "ttft_ms": 401.34,
+          "prefill_tok_per_s": 1275.7,
+          "decode_ms_per_tok": 44.03,
+          "decode_tok_per_s": 22.7
+        },
+        "prompt_768": {
+          "prompt_tokens": 768,
+          "decode_tokens": 32,
+          "ttft_ms": 552.21,
+          "prefill_tok_per_s": 1390.8,
+          "decode_ms_per_tok": 43.08,
+          "decode_tok_per_s": 23.2
+        }
+      }
+    },
+    "pathway3_4L_L10_L13_resolvent_crouzeix": {
+      "description": "Thm 20a Resolvent + AsymEP Crouzeix across L10..L13 (200 steps/layer)",
+      "wikitext2_val_ppl": 36.8115,
+      "delta_ppl_vs_base": 6.8854,
+      "kl_vs_base": 0.18829,
+      "throughput": {
+        "prompt_128": {
+          "prompt_tokens": 128,
+          "decode_tokens": 32,
+          "ttft_ms": 280.26,
+          "prefill_tok_per_s": 456.7,
+          "decode_ms_per_tok": 90.73,
+          "decode_tok_per_s": 11.0
+        },
+        "prompt_512": {
+          "prompt_tokens": 512,
+          "decode_tokens": 32,
+          "ttft_ms": 511.13,
+          "prefill_tok_per_s": 1001.7,
+          "decode_ms_per_tok": 97.43,
+          "decode_tok_per_s": 10.3
+        },
+        "prompt_768": {
+          "prompt_tokens": 768,
+          "decode_tokens": 32,
+          "ttft_ms": 673.33,
+          "prefill_tok_per_s": 1140.6,
+          "decode_ms_per_tok": 94.86,
+          "decode_tok_per_s": 10.5
+        }
+      }
+    },
+    "pathway4_L20_onn_dormant": {
+      "description": "Pathway 4 ONN coprocessor at L20 (Dormant gate closed: exact zero-drift bypass)",
+      "wikitext2_val_ppl": 29.9261,
+      "delta_ppl_vs_base": 0.0,
+      "kl_vs_base": 0.0,
+      "throughput": {
+        "prompt_128": {
+          "prompt_tokens": 128,
+          "decode_tokens": 32,
+          "ttft_ms": 139.12,
+          "prefill_tok_per_s": 920.1,
+          "decode_ms_per_tok": 23.01,
+          "decode_tok_per_s": 43.5
+        },
+        "prompt_512": {
+          "prompt_tokens": 512,
+          "decode_tokens": 32,
+          "ttft_ms": 357.11,
+          "prefill_tok_per_s": 1433.7,
+          "decode_ms_per_tok": 23.21,
+          "decode_tok_per_s": 43.1
+        },
+        "prompt_768": {
+          "prompt_tokens": 768,
+          "decode_tokens": 32,
+          "ttft_ms": 490.66,
+          "prefill_tok_per_s": 1565.2,
+          "decode_ms_per_tok": 23.24,
+          "decode_tok_per_s": 43.0
+        }
+      }
+    },
+    "pathway4_L20_onn_active_readout": {
+      "description": "Pathway 4 ONN coprocessor at L20 (Active SL equilibrium readout per forward step)",
+      "wikitext2_val_ppl": 29.9261,
+      "delta_ppl_vs_base": 0.0,
+      "kl_vs_base": 0.0,
+      "throughput": {
+        "prompt_128": {
+          "prompt_tokens": 128,
+          "decode_tokens": 32,
+          "ttft_ms": 184.95,
+          "prefill_tok_per_s": 692.1,
+          "decode_ms_per_tok": 38.3,
+          "decode_tok_per_s": 26.1
+        },
+        "prompt_512": {
+          "prompt_tokens": 512,
+          "decode_tokens": 32,
+          "ttft_ms": 382.08,
+          "prefill_tok_per_s": 1340.0,
+          "decode_ms_per_tok": 38.16,
+          "decode_tok_per_s": 26.2
+        },
+        "prompt_768": {
+          "prompt_tokens": 768,
+          "decode_tokens": 32,
+          "ttft_ms": 503.87,
+          "prefill_tok_per_s": 1524.2,
+          "decode_ms_per_tok": 38.89,
+          "decode_tok_per_s": 25.7
+        }
+      }
+    }
+  },
+  "elapsed_sec": 864.33
+}

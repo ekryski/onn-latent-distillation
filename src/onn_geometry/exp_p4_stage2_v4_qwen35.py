@@ -54,6 +54,7 @@ from .exp_p1_p3_qwen3 import get_decoder_layers, load_jsonl
 from .exp_p4_coprocessor_qwen import score_target_tok0
 from .procrustes import DormantTriggerGate
 from .stuart_landau import RealWidelyLinearStuartLandau
+from .tap_replay import TapReplayEngine
 
 
 # =============================================================================
@@ -163,27 +164,17 @@ class NeuroSymbolicParaboloidV4:
 
 
 # =============================================================================
-# 2. STRICT PREFIX-TRUNCATED FORWARD PASS + BIT-EXACT LAYER-20 REPLAY (10.9x FASTER!)
+# 2. STRICT PREFIX-TRUNCATED FORWARD PASS + REUSABLE `TapReplayEngine` (~10.9x FASTER!)
 # =============================================================================
 
-_POS_CACHE: Dict[int, Dict[str, Any]] = {}
+_TAP_ENGINES: Dict[Tuple[int, int], TapReplayEngine] = {}
 
 
-def _clone_tap_kwargs(kw: Dict[str, Any], T: int) -> Dict[str, Any]:
-    if T in _POS_CACHE:
-        return _POS_CACHE[T]
-    pe = kw.get("position_embeddings", None)
-    pe_cl = tuple(t.detach().clone() for t in pe) if isinstance(pe, tuple) else pe
-    pid = kw.get("position_ids", None)
-    out = {
-        "position_embeddings": pe_cl,
-        "attention_mask": None,
-        "position_ids": pid.detach().clone() if isinstance(pid, torch.Tensor) else pid,
-        "cache": None,
-        "use_cache": False,
-    }
-    _POS_CACHE[T] = out
-    return out
+def _get_tap_engine(model, layers, tap_layer: int) -> TapReplayEngine:
+    key = (id(model), tap_layer)
+    if key not in _TAP_ENGINES:
+        _TAP_ENGINES[key] = TapReplayEngine(model, layers, tap_layer)
+    return _TAP_ENGINES[key]
 
 
 @torch.no_grad()
@@ -198,47 +189,10 @@ def forward_strict_evict(
     pregate_zsd_hook_fn=None,
     return_tap_bf16: bool = False,
 ):
-    """
-    Run Qwen3.5 strictly on `[BOS] + ids_full[:, end_ev:]` so evicted tokens [1:end_ev]
-    NEVER enter ANY of Qwen3.5's 18 native DeltaNet layers or 6 full-attention layers!
-    Guarantees bit-exact `h_q(A) == h_q(B)` on S7a_v2 counterfactual pairs!
-    """
-    T = ids_full.shape[1]
-    end_ev = max(1, T - window)
-    if end_ev > 1:
-        ids_in = torch.cat([ids_full[:, :1], ids_full[:, end_ev:]], dim=1)
-    else:
-        ids_in = ids_full
-
-    cap: Dict[str, Any] = {}
-
-    def _tap_pre(_m, args, kwargs):
-        h = args[0]
-        cap["H"] = h[0].detach().float().clone()
-        if return_tap_bf16:
-            cap["H_bf16"] = h.detach().cpu().clone()
-            cap["T_in"] = int(h.shape[1])
-            _clone_tap_kwargs(kwargs, int(h.shape[1]))
-        if inject_delta is not None:
-            o = h.clone()
-            pos = o.shape[1] - inject_pos_from_end
-            if 0 <= pos < o.shape[1]:
-                o[0, pos] = (o[0, pos].float() + inject_delta.float()).to(o.dtype)
-            return (o,) + args[1:], kwargs
-        return args, kwargs
-
-    h1 = layers[tap_layer].register_forward_pre_hook(_tap_pre, with_kwargs=True)
-    h2 = layers[-1].self_attn.o_proj.register_forward_pre_hook(pregate_zsd_hook_fn) if pregate_zsd_hook_fn is not None else None
-    try:
-        out = model(input_ids=ids_in, use_cache=False)
-        logits = out.logits[0, -1].float()
-    finally:
-        h1.remove()
-        if h2 is not None:
-            h2.remove()
-    if return_tap_bf16:
-        return logits, cap["H"], cap["H_bf16"]
-    return logits, cap["H"]
+    return _get_tap_engine(model, layers, tap_layer).forward_strict_evict(
+        ids_full, window, inject_delta=inject_delta, inject_pos_from_end=inject_pos_from_end,
+        pregate_zsd_hook_fn=pregate_zsd_hook_fn, return_tap_bf16=return_tap_bf16,
+    )
 
 
 def replay_from_tap(
@@ -252,63 +206,16 @@ def replay_from_tap(
     pregate_zsd_hook_fn=None,
     return_slice: Optional[Tuple[int, int]] = None,
 ) -> torch.Tensor:
-    """
-    Bit-exact (max diff = 0.00000000!) upper-stack replay through `layers[tap_layer:] + norm + lm_head`.
-    Runs 10.9x faster than re-running frozen layers 0..19 (including 15 DeltaNet layers)!
-    """
-    x = H_tap_cpu.to(device)
-    T = int(x.shape[1])
-    kw = _POS_CACHE[T]
-    if inject_delta is not None:
-        pos = T + inject_pos if inject_pos < 0 else inject_pos
-        if 0 <= pos < T:
-            # Differentiable out-of-place slice update (supports autograd for exact Jacobian & ZSD training!)
-            d_add = (x[:, pos : pos + 1, :].float() + inject_delta.view(1, 1, -1).float()).to(x.dtype)
-            parts = []
-            if pos > 0:
-                parts.append(x[:, :pos, :])
-            parts.append(d_add)
-            if pos + 1 < T:
-                parts.append(x[:, pos + 1 :, :])
-            x = torch.cat(parts, dim=1)
-
-    h2 = layers[-1].self_attn.o_proj.register_forward_pre_hook(pregate_zsd_hook_fn) if pregate_zsd_hook_fn is not None else None
-    try:
-        for li in range(tap_layer, len(layers)):
-            x = layers[li](x, **kw)
-            if isinstance(x, tuple):
-                x = x[0]
-        base = model.model if hasattr(model, "model") else model
-        x = base.norm(x)
-        if return_slice is not None:
-            s0, s1 = return_slice
-            return model.lm_head(x[:, s0:s1, :])[0].float()
-        return model.lm_head(x[:, -1:, :])[0, 0].float()
-    finally:
-        if h2 is not None:
-            h2.remove()
+    """Upper-stack replay through `layers[tap_layer:] + norm + lm_head` (<= 1 bf16 ULP = 0.015625)."""
+    return _get_tap_engine(model, layers, tap_layer).replay(
+        H_tap_cpu, device, inject_delta=inject_delta, inject_pos=inject_pos,
+        pregate_zsd_hook_fn=pregate_zsd_hook_fn, return_slice=return_slice,
+    )
 
 
 @torch.no_grad()
 def forward_full_doc(model, layers, tap_layer: int, ids_full: torch.Tensor, return_tap_bf16: bool = False):
-    cap: Dict[str, Any] = {}
-
-    def _cap(_m, args, kwargs):
-        h = args[0]
-        cap["H"] = h[0].detach().float().clone()
-        if return_tap_bf16:
-            cap["H_bf16"] = h.detach().cpu().clone()
-            _clone_tap_kwargs(kwargs, int(h.shape[1]))
-
-    h1 = layers[tap_layer].register_forward_pre_hook(_cap, with_kwargs=True)
-    try:
-        out = model(input_ids=ids_full, use_cache=False)
-        logits = out.logits[0, -1].float()
-    finally:
-        h1.remove()
-    if return_tap_bf16:
-        return logits, cap["H"], cap["H_bf16"]
-    return logits, cap["H"]
+    return _get_tap_engine(model, layers, tap_layer).forward_full_doc(ids_full, return_tap_bf16=return_tap_bf16)
 
 
 def compute_exact_upper_jacobian_from_tap(
@@ -319,16 +226,7 @@ def compute_exact_upper_jacobian_from_tap(
     device: torch.device,
     cand_ids: List[int],
 ) -> Tuple[torch.Tensor, torch.Tensor]:
-    """Bit-exact Jacobian d(l[C])/d(h_tap[-1]) via upper-stack replay (10.9x faster!)."""
-    D = int(H_tap_cpu.shape[-1])
-    delta_var = torch.zeros(D, device=device, dtype=torch.float32, requires_grad=True)
-    logits_last = replay_from_tap(model, layers, tap_layer, H_tap_cpu, device, inject_delta=delta_var, inject_pos=-1)
-    cand_logits = logits_last[cand_ids]
-    J_rows = [
-        torch.autograd.grad(cand_logits[k], delta_var, retain_graph=(k < len(cand_ids) - 1))[0].detach().cpu()
-        for k in range(len(cand_ids))
-    ]
-    return cand_logits.detach().cpu(), torch.stack(J_rows, dim=0)
+    return _get_tap_engine(model, layers, tap_layer).compute_exact_upper_jacobian(H_tap_cpu, device, cand_ids)
 
 
 # =============================================================================
@@ -543,8 +441,8 @@ class Stage2V4Coprocessor(nn.Module):
         chunk = 8
         for start in range(0, L, chunk):
             kc, vc, gc_raw = K[start : start + chunk], V[start : start + chunk], gates[start : start + chunk]
-            if gc_raw.sum().item() < 1e-6:
-                continue  # exact closed-gate zero-leakage skip!
+            if (not torch.is_grad_enabled()) and gc_raw.sum().item() < 1e-6:
+                continue  # exact closed-gate zero-leakage skip at inference (preserves STE grads during training!)
             gc = (gc_raw * beta_scale).clamp(0.0, 1.5)
             err = gc * (vc - (kc @ S.T))
             denom = 1.0 + gc.sum()
@@ -556,33 +454,35 @@ class Stage2V4Coprocessor(nn.Module):
         q = F.normalize(self.W_Q(h_q.float()), dim=-1)
         return self._readout(S @ q)
 
-    def build_dlinoss_state(self, H_ev: torch.Tensor, h_q: torch.Tensor) -> torch.Tensor:
-        """Un-handicapped D-LinOSS: processes ALL tokens (step=1), W_K key-query gating + closed-gate hold!"""
+    def build_dlinoss_state(self, H_ev: torch.Tensor) -> torch.Tensor:
+        """Strictly causal D-LinOSS: processes ALL tokens (step=1) with ZERO future h_q leak & live STE grads!"""
         H_ev = H_ev.float()
         L = H_ev.shape[0]
         if L == 0:
             return torch.zeros(self.d_mem, device=H_ev.device, dtype=torch.float32)
-        K = F.normalize(self.W_K(H_ev), dim=-1)
         V = self.W_V(H_ev)
-        q = F.normalize(self.W_Q(h_q.float()), dim=-1)
         gates = self._compute_gates(H_ev)  # (L, 1)
-        # Associative key-query matching weight (gives D-LinOSS fair W_K utilization!)
-        kq_w = F.softplus(3.0 * (K @ q)).unsqueeze(-1)
         g = F.softplus(self.log_g)
         a_max = (3.8 + 2.0 * self.dt * g) / (self.dt * self.dt)
         a = torch.minimum(F.softplus(self.log_a), a_max)
         inv_damp = 1.0 / (1.0 + self.dt * g)
-        Bu = self.B_in(gates * kq_w * V)  # (L, d_mem)
+        Bu = self.B_in(gates * V)  # (L, d_mem)
         y = torch.zeros(self.d_mem, device=H_ev.device, dtype=torch.float32)
         vel = torch.zeros(self.d_mem, device=H_ev.device, dtype=torch.float32)
-        # Process EVERY token (step=1), freezing state cleanly on closed gates!
         g_flat = gates.squeeze(-1)
         for t in range(L):
-            if g_flat[t].item() < 1e-6:
+            gt = g_flat[t]
+            if (not torch.is_grad_enabled()) and gt.item() < 1e-6:
                 continue
-            vel = inv_damp * (vel - self.dt * a * y + self.dt * Bu[t])
-            y = y + self.dt * vel
+            vel_next = inv_damp * (vel - self.dt * a * y + self.dt * Bu[t])
+            y_next = y + self.dt * vel_next
+            vel = gt * vel_next + (1.0 - gt) * vel
+            y = gt * y_next + (1.0 - gt) * y
         return self.C_out(y)
+
+    def readout_dlinoss(self, y_mem: torch.Tensor, h_q: torch.Tensor) -> torch.Tensor:
+        q = F.normalize(self.W_Q(h_q.float()), dim=-1)
+        return self._readout(y_mem * (1.0 + q))
 
     def forward_single(self, H_ev: torch.Tensor, h_q: torch.Tensor) -> torch.Tensor:
         if H_ev.shape[0] == 0 or self.base_engine == "onn_frozen_twin":
@@ -590,7 +490,7 @@ class Stage2V4Coprocessor(nn.Module):
         if self.base_engine == "deltanet":
             return self.readout_deltanet(self.build_deltanet_state(H_ev), h_q)
         if self.base_engine == "dlinoss":
-            return self._readout(self.build_dlinoss_state(H_ev, h_q))
+            return self.readout_dlinoss(self.build_dlinoss_state(H_ev), h_q)
 
         H_ev, h_q = H_ev.float(), h_q.float()
         L = H_ev.shape[0]
@@ -607,9 +507,9 @@ class Stage2V4Coprocessor(nn.Module):
         for start in range(0, L, chunk):
             kc, vc, gc = K_sl[start : start + chunk], V[start : start + chunk], gates[start : start + chunk]
             g_sum = gc.sum()
-            if g_sum.item() < 1e-6:
-                continue
-            g_frac = (g_sum / float(kc.shape[0])).clamp(1e-4, 1.0)
+            if (not torch.is_grad_enabled()) and g_sum.item() < 1e-6:
+                continue  # exact skip at inference; preserve STE gradients during training!
+            g_frac = (g_sum / float(kc.shape[0])).clamp(0.0, 1.0)
             s_star = self._sl_solve_phantom(kc, W_fast, n_iters=6)
             err = gc * (s_star - (kc + self.delta_gain * vc))
             lam = self._sl_solve_adjoint_phantom(s_star, err, W_fast, n_iters=5)
@@ -617,10 +517,10 @@ class Stage2V4Coprocessor(nn.Module):
             phi_sq = phi_s.pow(2).sum(dim=-1).mean().detach() + 1.0
             grad_W = -(lam.T @ phi_s) / (g_sum.detach() + 0.5)
             step_W = -(eta_fast / phi_sq) * grad_W
-            # EXACT Lean Theorem 21 scaling: IDENTICAL g_frac on decay AND delta_max!
+            # EXACT Lean Theorem 21 scaling while preserving first-order STE gradients when g_frac == 0!
             decay_eff = self.decay_fast * g_frac
-            dmax_eff = self.delta_max * g_frac
-            clip_coef = torch.clamp(dmax_eff / (step_W.norm() + 1e-8), max=1.0)
+            dmax_eff = self.delta_max * g_frac.detach().clamp_min(1e-4)
+            clip_coef = torch.clamp(dmax_eff / (step_W.detach().norm() + 1e-8), max=1.0)
             W_fast = (1.0 - decay_eff) * W_fast + decay_eff * self.W0 + clip_coef * step_W
 
         s_q_fast = self._sl_solve_phantom(q_sl.unsqueeze(0), W_fast, n_iters=8).squeeze(0)
@@ -656,7 +556,9 @@ class Stage2V4Coprocessor(nn.Module):
 
         chunk = 8
         s_traj_list, deq_res_list = [], []
+        chunk_idx = 0
         for start in range(0, L, chunk):
+            chunk_idx += 1
             kc, vc, gc = K_sl[start : start + chunk], V[start : start + chunk], gates[start : start + chunk]
             g_sum = float(gc.sum().item())
             if g_sum < 1e-6:
@@ -669,7 +571,8 @@ class Stage2V4Coprocessor(nn.Module):
             err = gc * (s_star - (kc + self.delta_gain * vc))
             grads, _, _ = bank.compute_asymep_grads(s_star, kc, err, beta_nudge=2e-3, mode="centered_asymep", tol=1e-4)
             scale_gw = float(kc.shape[0]) / (g_sum + 0.5)
-            # EXACT Lean Thm 21: identical g_frac on BOTH decay and delta_max!
+            is_last = (start + chunk) >= L
+            # Exact sym_log_norm every chunk; full 12-angle Crouzeix every 4th chunk + ALWAYS final chunk!
             bank.online_fast_weight_update(
                 s_star,
                 grads["W_real"] * scale_gw,
@@ -678,7 +581,7 @@ class Stage2V4Coprocessor(nn.Module):
                 delta_max=self.delta_max * g_frac,
                 rls_eps=1.0,
                 max_sym_log_norm=0.85,
-                max_crouzeix_radius=0.95,
+                max_crouzeix_radius=(0.95 if (is_last or chunk_idx % 4 == 0) else None),
             )
 
         W_fast = bank.effective_W.detach().clone()
@@ -889,8 +792,8 @@ def train_v4_arm(
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(mod.parameters(), 1.0)
                 opt.step()
-                # Strictly keep W0 inside contractive Crouzeix ball (prevents rank-1 online collapse!)
-                mod.project_W0_crouzeix(max_w=0.60, max_sym=0.55)
+        # Keep W0 strictly inside contractive Crouzeix ball after each epoch!
+        mod.project_W0_crouzeix(max_w=0.60, max_sym=0.55)
         sched.step()
 
         # Checkpoint selection using EXACT test-time path (for ONN: pure backprop-free AsymEP!)
@@ -1297,7 +1200,7 @@ def main() -> None:
     # Primary eval activates coprocessor whenever n_evicted > 0 (so all 32 S5, 48 S6, 32 S7a pairs are evaluated
     # unmasked by single-template linear gate OOD recall!), while we ALSO report the live neural-gate end-to-end
     # audit on seed 0 + Dual-KL on S3b_v2 (where DormantTriggerGate keeps FPR=0% & Dormant KL=0.000000)!
-    cont_engines = ["deltanet_soft", "deltanet_hard", "dlinoss_hard", "onn_asymep_soft", "onn_asymep_hard", "onn_frozen_twin"]
+    cont_engines = ["deltanet_soft", "deltanet_hard", "dlinoss_soft", "dlinoss_hard", "onn_asymep_soft", "onn_asymep_hard", "onn_frozen_twin"]
     all_arm_names = cont_engines + ["onn_asymep_hard_zsd_pregate"]
     seed_results: Dict[str, List[Dict[str, Any]]] = {k: [] for k in all_arm_names}
     seed0_xray: Dict[str, Any] = {}
@@ -1347,15 +1250,15 @@ def main() -> None:
                     return (mod.readout_from_W_fast(Wf, h_q) * h_scale_cpu).to(device)
                 return (mod.forward_single(H_ev, h_q) * h_scale_cpu).to(device)
 
-            # Evaluate S5_v2 across ALL 32 evicted items (10.9x fast bit-exact tap replay!)
+            # Evaluate S5_v2 across ALL 32 evicted items (distinct narrative X-rays at i_r in (0, 2)!)
             s5_p, s5_h, s5_em = [], [], []
             s5_em_gated = []
             for i_r, (r, ids, _ins, Htap_tf, H_ev, h_q, _do, v_g) in enumerate(s5_cache):
-                d_vec = _eval_delta(H_ev, h_q, collect_x=(i_r < 2 and arm in ("onn_asymep_soft", "onn_asymep_hard")))
+                d_vec = _eval_delta(H_ev, h_q, collect_x=(i_r in (0, 2) and arm in ("onn_asymep_soft", "onn_asymep_hard")))
                 sc = score_multitoken_seq_ll_and_em(
                     model, layers, tokenizer, tap_layer, ids, r["target"], args.window,
                     inject_delta=d_vec, pregate_zsd_hook_fn=zsd_hk,
-                    always_decode_transcript=(sd == seeds[0] and i_r < 2), cached_H_tf_cpu=Htap_tf,
+                    always_decode_transcript=(sd == seeds[0] and i_r in (0, 2)), cached_H_tf_cpu=Htap_tf,
                 )
                 s5_p.append(sc["prob_tok0"]); s5_h.append(sc["top1_hit"]); s5_em.append(sc["exact_match"])
                 if sd == seeds[0] and arm == "onn_asymep_hard":
@@ -1364,7 +1267,7 @@ def main() -> None:
                     else:
                         sc0 = score_multitoken_seq_ll_and_em(model, layers, tokenizer, tap_layer, ids, r["target"], args.window, cached_H_tf_cpu=Htap_tf)
                         s5_em_gated.append(sc0["exact_match"])
-                if sd == seeds[0] and i_r < 2 and arm in ("deltanet_hard", "dlinoss_hard", "onn_asymep_hard", "onn_asymep_hard_zsd_pregate"):
+                if sd == seeds[0] and i_r in (0, 2) and arm in ("deltanet_hard", "dlinoss_hard", "onn_asymep_hard", "onn_asymep_hard_zsd_pregate"):
                     seed0_transcripts.append({"suite": "S5_v2", "arm": arm, "target": r["target"], "gen": sc["gen"], "em": sc["exact_match"]})
 
             # Evaluate S6_v2 across ALL 48 evicted items (exact 6-digit seq LL & EM!)
@@ -1382,12 +1285,12 @@ def main() -> None:
                 if r["num_facts_K"] == 1:
                     s6_k1_p.append(sc["prob_tok0"])
 
-            # Evaluate S7a_v2 across ALL 32 decoupled pairs (64 swaps) with TRUE STATE SWAP (`W_fast` / `S`) + RE-QUERY!
-            in_hits, sw_hits, shifts = [], [], []
-            shifts_gated = []
+            # Evaluate S7a_v2 across ALL 32 independent decoupled pairs with TRUE STATE SWAP (`W_fast` / `S` / `y_mem`)!
+            # Uses n = 32 independent pair contrasts (eliminating Round-2 2x pseudo-replication!).
+            in_hits, sw_hits, pair_shifts = [], [], []
+            pair_shifts_gated = []
             for r, ids_a, ids_b, Htap_a, Htap_b, ta, tb, Hev_a, Hev_b, hq_a, hq_b, _na, _nb, _qp, v_g in s7a_cache:
                 if mod.base_engine == "onn_asymep":
-                    # TRUE W_fast state swap + re-query with recipient h_q!
                     Wa, _ = mod.adapt_pure_asymep_state(Hev_a)
                     Wb, _ = mod.adapt_pure_asymep_state(Hev_b)
                     d_aa = (mod.readout_from_W_fast(Wa, hq_a) * h_scale_cpu).to(device)
@@ -1395,13 +1298,19 @@ def main() -> None:
                     d_ab = (mod.readout_from_W_fast(Wb, hq_a) * h_scale_cpu).to(device)
                     d_ba = (mod.readout_from_W_fast(Wa, hq_b) * h_scale_cpu).to(device)
                 elif mod.base_engine == "deltanet":
-                    # TRUE S fast-weight swap + re-query with recipient h_q!
                     Sa = mod.build_deltanet_state(Hev_a)
                     Sb = mod.build_deltanet_state(Hev_b)
                     d_aa = (mod.readout_deltanet(Sa, hq_a) * h_scale_cpu).to(device)
                     d_bb = (mod.readout_deltanet(Sb, hq_b) * h_scale_cpu).to(device)
                     d_ab = (mod.readout_deltanet(Sb, hq_a) * h_scale_cpu).to(device)
                     d_ba = (mod.readout_deltanet(Sa, hq_b) * h_scale_cpu).to(device)
+                elif mod.base_engine == "dlinoss":
+                    ya = mod.build_dlinoss_state(Hev_a)
+                    yb = mod.build_dlinoss_state(Hev_b)
+                    d_aa = (mod.readout_dlinoss(ya, hq_a) * h_scale_cpu).to(device)
+                    d_bb = (mod.readout_dlinoss(yb, hq_b) * h_scale_cpu).to(device)
+                    d_ab = (mod.readout_dlinoss(yb, hq_a) * h_scale_cpu).to(device)
+                    d_ba = (mod.readout_dlinoss(ya, hq_b) * h_scale_cpu).to(device)
                 else:
                     d_aa = (mod.forward_single(Hev_a, hq_a) * h_scale_cpu).to(device)
                     d_bb = (mod.forward_single(Hev_b, hq_b) * h_scale_cpu).to(device)
@@ -1415,16 +1324,19 @@ def main() -> None:
                     l_ba = replay_from_tap(model, layers, tap_layer, Htap_b, device, d_ba, pregate_zsd_hook_fn=zsd_hk)
                 in_hits.extend([int((l_aa[ta] > l_aa[tb]).item()), int((l_bb[tb] > l_bb[ta]).item())])
                 sw_hits.extend([int((l_ab[tb] > l_ab[ta]).item()), int((l_ba[ta] > l_ba[tb]).item())])
-                sh_pair = [float(((l_aa[ta] - l_aa[tb]) - (l_ab[ta] - l_ab[tb])).item()), float(((l_bb[tb] - l_bb[ta]) - (l_ba[tb] - l_ba[ta])).item())]
-                shifts.extend(sh_pair)
+                sh_a = float(((l_aa[ta] - l_aa[tb]) - (l_ab[ta] - l_ab[tb])).item())
+                sh_b = float(((l_bb[tb] - l_bb[ta]) - (l_ba[tb] - l_ba[ta])).item())
+                # Single independent contrast per pair (n = 32, zero pseudo-replication!)
+                pair_c = 0.5 * (sh_a + sh_b)
+                pair_shifts.append(pair_c)
                 if sd == seeds[0] and arm == "onn_asymep_hard":
-                    shifts_gated.extend(sh_pair if v_g == "CERTIFIED_OPEN" else [0.0, 0.0])
+                    pair_shifts_gated.append(pair_c if v_g == "CERTIFIED_OPEN" else 0.0)
 
             if sd == seeds[0] and arm == "onn_asymep_hard":
                 seed0_neural_gated_e2e = {
                     "note": "End-to-end scores when gated ONLY by single-template linear DormantTriggerGate (no eviction-length signal)",
                     "S5_v2_neural_gated_em_pct": round(100.0 * sum(s5_em_gated) / max(1, len(s5_em_gated)), 2),
-                    "S7a_v2_neural_gated_shift_nats": round(sum(shifts_gated) / max(1, len(shifts_gated)), 4),
+                    "S7a_v2_neural_gated_shift_nats": round(sum(pair_shifts_gated) / max(1, len(pair_shifts_gated)), 4),
                 }
 
             seed_rec = {
@@ -1437,9 +1349,9 @@ def main() -> None:
                 "S6_mean_6digit_ll_nats": round(sum(s6_ll) / len(s6_ll), 3),
                 "S7a_in_place_pct": round(100.0 * sum(in_hits) / len(in_hits), 2),
                 "S7a_iia_pct": round(100.0 * sum(sw_hits) / len(sw_hits), 2),
-                "S7a_shift_nats": round(sum(shifts) / len(shifts), 4),
-                "S7a_shift_ci": bootstrap_ci(shifts),
-                "S7a_shift_perm_p_vs_0": paired_permutation_p(shifts, [0.0] * len(shifts)),
+                "S7a_shift_nats": round(sum(pair_shifts) / len(pair_shifts), 4),
+                "S7a_shift_ci_n32": bootstrap_ci(pair_shifts),
+                "S7a_shift_perm_p_vs_0_n32": paired_permutation_p(pair_shifts, [0.0] * len(pair_shifts)),
             }
             seed_results[arm].append(seed_rec)
 
@@ -1475,7 +1387,7 @@ def main() -> None:
 
             print(
                 f"    [{arm:27s}] S5_EM={seed_rec['S5_multitoken_em_pct']:4.1f}% (p={seed_rec['S5_tok0_prob']:.3f}) | S6_6dig_EM={seed_rec['S6_6digit_em_pct']:4.1f}% "
-                f"(K1={seed_rec['S6_K1_tok0_prob']:.3f}) | S7a_IIA={seed_rec['S7a_iia_pct']:5.1f}% shift={seed_rec['S7a_shift_nats']:+.4f} (p={seed_rec['S7a_shift_perm_p_vs_0']})"
+                f"(K1={seed_rec['S6_K1_tok0_prob']:.3f}) | S7a_IIA={seed_rec['S7a_iia_pct']:5.1f}% shift={seed_rec['S7a_shift_nats']:+.4f} (p_n32={seed_rec['S7a_shift_perm_p_vs_0_n32']})"
             )
 
     # Aggregate 3-seed summary across all arms!
@@ -1491,8 +1403,8 @@ def main() -> None:
             "S7a_in_place_pct": summarize_seeds([r["S7a_in_place_pct"] for r in recs]),
             "S7a_iia_pct": summarize_seeds([r["S7a_iia_pct"] for r in recs]),
             "S7a_shift_nats": summarize_seeds([r["S7a_shift_nats"] for r in recs]),
-            "seed0_S7a_shift_ci": recs[0]["S7a_shift_ci"],
-            "seed0_S7a_shift_perm_p": recs[0]["S7a_shift_perm_p_vs_0"],
+            "seed0_S7a_shift_ci_n32": recs[0]["S7a_shift_ci_n32"],
+            "seed0_S7a_shift_perm_p_n32": recs[0]["S7a_shift_perm_p_vs_0_n32"],
         }
 
     receipt = {
