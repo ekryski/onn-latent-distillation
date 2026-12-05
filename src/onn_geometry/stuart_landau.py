@@ -511,7 +511,7 @@ class RealWidelyLinearStuartLandau(nn.Module):
         Evaluated in float64 on CPU via batched Hermitian eigvalsh; bounds every k-step
         non-normal matrix polynomial via ||P[M]||_2 <= 2 sup_{|z| <= w(M)} ||P(z)||_2.
         """
-        M_cpu = M.detach().to(device="cpu", dtype=torch.float64)
+        M_cpu = M.detach().cpu().to(torch.float64)
         frob = M_cpu.norm().item()
         if not math.isfinite(frob) or frob < 1e-12:
             return 0.0
@@ -532,7 +532,7 @@ class RealWidelyLinearStuartLandau(nn.Module):
             chi_closed = -E[log(1 - g_t)],   L_hold(delta) = log(1 / delta) / chi_closed.
         Returns finite L_hold for soft gates and math.inf when chi_closed == 0 (hard zero-bypass).
         """
-        g = gates.detach().to(device="cpu", dtype=torch.float64).clamp(0.0, 1.0 - 1e-12)
+        g = gates.detach().cpu().to(torch.float64).clamp(0.0, 1.0 - 1e-12)
         chi_mean = float((-torch.log1p(-g)).mean().item())
         chi_max = float((-torch.log1p(-g)).max().item())
         log_inv_d = math.log(1.0 / max(delta, 1e-15))
@@ -558,7 +558,7 @@ class RealWidelyLinearStuartLandau(nn.Module):
         Proves whether the oscillator's learned couplings W carry structured non-reciprocal dynamics
         rather than collapsing to symmetric, rank-1, or incoherent noise.
         """
-        W_cpu = W.detach().to(device="cpu", dtype=torch.float64)
+        W_cpu = W.detach().cpu().to(torch.float64)
         frob = float(W_cpu.norm().item())
         sym = 0.5 * (W_cpu + W_cpu.T)
         skew = 0.5 * (W_cpu - W_cpu.T)
@@ -592,7 +592,7 @@ class RealWidelyLinearStuartLandau(nn.Module):
         }
 
         if W0 is not None:
-            dW = W_cpu - W0.detach().to(device="cpu", dtype=torch.float64)
+            dW = W_cpu - W0.detach().cpu().to(torch.float64)
             dsvals = torch.linalg.svdvals(dW)
             dfrob = float(dW.norm().item())
             dp = (dsvals * dsvals) / (dsvals.pow(2).sum() + 1e-18)
@@ -604,7 +604,7 @@ class RealWidelyLinearStuartLandau(nn.Module):
             report["delta_W_skew_ratio"] = round(dskew_ratio, 5)
 
         if s_traj is not None and s_traj.ndim == 2 and s_traj.shape[0] >= 2:
-            S_cpu = s_traj.detach().to(device="cpu", dtype=torch.float64)
+            S_cpu = s_traj.detach().cpu().to(torch.float64)
             N_osc = S_cpu.shape[1] // 2
             u, v = S_cpu[:, :N_osc], S_cpu[:, N_osc:]
             phases = torch.atan2(v, u)  # (T, N_osc)
