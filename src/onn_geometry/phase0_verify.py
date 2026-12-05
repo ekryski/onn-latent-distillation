@@ -404,11 +404,15 @@ def run_known_bad_controls(seed: int = 0) -> Dict[str, Any]:
     s_bug, _, _ = bank.anderson_solve(lambda s: bank.vector_field(s, x) + curl_fix_r, s_star, tol=1e-10)
     kb1_rejected = (s_bug - s_star).abs().max().item() > 1e-3
 
-    # KB2: Source note's Hermitian update `pn pn^H - pf pf^H` MUST have zero anti-Hermitian part
+    # KB2: Source note's Hermitian update `pn pn^H - pf pf^H` MUST have zero anti-Hermitian part,
+    # whereas our real runtime `bank.compute_asymep_grads(..., mode="centered_asymep")` produces non-zero skew gradient!
     pn = torch.complex(torch.randn(B, N, dtype=torch.float64), torch.randn(B, N, dtype=torch.float64))
     pf = torch.complex(torch.randn(B, N, dtype=torch.float64), torch.randn(B, N, dtype=torch.float64))
     dA_bug = (pn.unsqueeze(-1) @ pn.conj().unsqueeze(-2) - pf.unsqueeze(-1) @ pf.conj().unsqueeze(-2)).mean(0)
-    kb2_rejected = (dA_bug - dA_bug.conj().T).abs().max().item() < 1e-12
+    real_grads, _, _ = bank.compute_asymep_grads(s_star, x, torch.randn_like(s_star), beta_nudge=1e-4, mode="centered_asymep", tol=1e-11)
+    gW_real = real_grads["W_real"]
+    gW_skew_norm = float((gW_real - gW_real.T).abs().max().item())
+    kb2_rejected = (dA_bug - dA_bug.conj().T).abs().max().item() < 1e-12 and gW_skew_norm > 1e-3
 
     # KB3: Source note's bifurcation setting (gamma_leak=0, mu=-0.05, W=0.70*I) MUST be unstable
     bank_f3 = RealWidelyLinearStuartLandau(N=4, gamma_leak=0.0, mu_init=-0.05, omega_scale=0.0).double()
@@ -418,19 +422,24 @@ def run_known_bad_controls(seed: int = 0) -> Dict[str, Any]:
     dz = bank_f3.vector_field(z_tiny, torch.zeros_like(z_tiny))
     kb3_rejected = (dz / z_tiny).mean().item() > 0.5  # blows up instead of decaying!
 
-    # KB4: Zero-data SwiGLU fold `0.5 * W_down @ W_up` MUST disagree with true J_SwiGLU(0) = 0
+    # KB4: Zero-data SwiGLU fold `0.5 * W_down @ W_up` MUST disagree with exact runtime `fold_swiglu_jacobian_fixed(x=0) = 0`
+    W_gate = torch.randn(24, 8, dtype=torch.float64)
     W_up = torch.randn(24, 8, dtype=torch.float64)
     W_down = torch.randn(8, 24, dtype=torch.float64)
-    kb4_rejected = fold_swiglu_orig_buggy(W_up, W_down).abs().max().item() > 0.1
+    J_zero = fold_swiglu_jacobian_fixed(W_gate, W_up, W_down, torch.zeros(1, 8, dtype=torch.float64))
+    kb4_rejected = (fold_swiglu_orig_buggy(W_up, W_down) - J_zero).abs().max().item() > 0.1 and J_zero.abs().max().item() < 1e-12
 
-    # KB5: Unclipped online fast-weight update loop MUST violate Lean Theorem 21 bound
+    # KB5: Disabling clipping & Crouzeix guard inside runtime `online_fast_weight_update` MUST violate Lean Theorem 21 bound
     bank_unclip = RealWidelyLinearStuartLandau(N=8, gamma_leak=1.0, mu_init=-0.05, init_spectral_scale=0.3).double()
     m0_u = float(torch.linalg.matrix_norm(bank_unclip.W0, ord=2).item())
     bound_u = m0_u + 0.005 / 0.02
-    with torch.no_grad():
-        for _ in range(20):
-            huge_g = torch.randn(16, 16, dtype=torch.float64) * 2.0
-            bank_unclip.W_real.mul_(0.98).add_(0.02 * bank_unclip.W0).sub_(0.5 * huge_g)
+    s_dummy = torch.zeros(4, 16, dtype=torch.float64)
+    for _ in range(20):
+        huge_g = torch.randn(16, 16, dtype=torch.float64) * 2.0
+        bank_unclip.online_fast_weight_update(
+            s_dummy, huge_g, eta_fast=0.5, decay=0.02, delta_max=1e9, rls_eps=1.0,
+            max_sym_log_norm=None, max_crouzeix_radius=None,
+        )
     kb5_rejected = float(torch.linalg.matrix_norm(bank_unclip.W_real, ord=2).item()) > bound_u
 
     # KB6: Non-zero unit-sphere vector strictly inside Lemma A.1 deadband (0 < |margin| < eta) MUST fail closed
