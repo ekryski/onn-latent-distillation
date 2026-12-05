@@ -1,0 +1,207 @@
+{
+  "schema": "onn.p2.steelman_xray.v1",
+  "model_id": "Qwen/Qwen3.5-0.8B",
+  "base_eval_ppl": 70.1851,
+  "single_layer_L12_steelman": {
+    "matched_gelu_mlp_backprop": {
+      "r2_test": 0.281,
+      "centered_cos": 0.5347,
+      "linear_cka": 0.8502,
+      "params": 1048576,
+      "train_sec": 0.2,
+      "loss_checkpoints": [
+        135.0857,
+        66.7102,
+        40.0504,
+        28.5892,
+        21.1085
+      ],
+      "spliced": {
+        "ppl": 72.518,
+        "delta_ppl": 2.3329,
+        "kl": 0.02528
+      }
+    },
+    "matched_swiglu_mlp_backprop": {
+      "r2_test": 0.23,
+      "centered_cos": 0.4821,
+      "linear_cka": 0.8124,
+      "params": 1047552,
+      "train_sec": 0.37,
+      "loss_checkpoints": [
+        131.1225,
+        70.6841,
+        44.3809,
+        34.866,
+        28.0619
+      ],
+      "spliced": {
+        "ppl": 72.1916,
+        "delta_ppl": 2.0064,
+        "kl": 0.02621
+      }
+    },
+    "sl_asymep_dense_crouzeix": {
+      "r2_test": 0.2763,
+      "centered_cos": 0.5461,
+      "linear_cka": 0.8713,
+      "params": 1049600,
+      "train_sec": 58.5,
+      "deq_converged_pct": 100.0,
+      "mean_deq_iters": 13.51,
+      "test_deq_res": 8e-06,
+      "loss_checkpoints": [
+        152.6182,
+        62.9174,
+        43.4883,
+        31.6473,
+        25.9662
+      ],
+      "deq_relaxation_trace_15steps": [
+        0.989086,
+        0.42585,
+        0.257155,
+        0.154737,
+        0.096031,
+        0.062895,
+        0.040851,
+        0.026166,
+        0.017996,
+        0.012237,
+        0.008171,
+        0.005369,
+        0.003507,
+        0.002352,
+        0.001538
+      ],
+      "oscillator_6point_xray": {
+        "op_norm": 1.18668,
+        "frob_norm": 9.06945,
+        "sym_log_norm": 0.8065,
+        "crouzeix_num_radius": 0.85,
+        "crouzeix_2w_bound": 1.7,
+        "spectral_radius": 0.6774,
+        "max_real_eig": 0.32154,
+        "max_imag_eig": 0.45236,
+        "skew_ratio": 0.71616,
+        "effective_rank": 242.994,
+        "top5_singular_vals": [
+          1.1867,
+          1.1625,
+          1.1206,
+          1.1173,
+          1.0798
+        ],
+        "delta_W_op_norm": 1.27355,
+        "delta_W_frob_norm": 14.38481,
+        "delta_W_effective_rank": 528.209,
+        "delta_W_skew_ratio": 0.70988,
+        "plv_mean": 0.11993,
+        "plv_p90": 0.21119,
+        "mean_osc_amp": 0.5814,
+        "max_osc_amp": 1.85927
+      },
+      "spliced": {
+        "ppl": 71.4686,
+        "delta_ppl": 1.2835,
+        "kl": 0.0299
+      }
+    },
+    "sl_asymep_knockout_W0": {
+      "spliced": {
+        "ppl": 73.1142,
+        "delta_ppl": 2.929,
+        "kl": 0.04603
+      }
+    },
+    "sl_p3_resolvent_crouzeix": {
+      "r2_test": 0.2844,
+      "centered_cos": 0.5492,
+      "linear_cka": 0.8681,
+      "params": 1049600,
+      "train_sec": 58.53,
+      "deq_converged_pct": 100.0,
+      "mean_deq_iters": 13.21,
+      "test_deq_res": 8e-06,
+      "loss_checkpoints": [
+        96.3751,
+        59.3497,
+        43.3183,
+        31.9055,
+        25.462
+      ],
+      "deq_relaxation_trace_15steps": [
+        0.881274,
+        0.379525,
+        0.228813,
+        0.143817,
+        0.091834,
+        0.060326,
+        0.039075,
+        0.024988,
+        0.015785,
+        0.009854,
+        0.006162,
+        0.004026,
+        0.002787,
+        0.001893,
+        0.001261
+      ],
+      "oscillator_6point_xray": {
+        "op_norm": 1.11156,
+        "frob_norm": 8.38776,
+        "sym_log_norm": 0.73012,
+        "crouzeix_num_radius": 0.8,
+        "crouzeix_2w_bound": 1.6,
+        "spectral_radius": 0.5965,
+        "max_real_eig": 0.2782,
+        "max_imag_eig": 0.41045,
+        "skew_ratio": 0.72228,
+        "effective_rank": 241.217,
+        "top5_singular_vals": [
+          1.1116,
+          1.0805,
+          1.0657,
+          1.0373,
+          1.0
+        ],
+        "delta_W_op_norm": 1.11156,
+        "delta_W_frob_norm": 8.38776,
+        "delta_W_effective_rank": 241.217,
+        "delta_W_skew_ratio": 0.72228,
+        "plv_mean": 0.11848,
+        "plv_p90": 0.20898,
+        "mean_osc_amp": 0.59049,
+        "max_osc_amp": 1.87227
+      },
+      "spliced": {
+        "ppl": 71.6733,
+        "delta_ppl": 1.4882,
+        "kl": 0.02862
+      }
+    }
+  },
+  "compounding_4layer_L10_L13": {
+    "zero_delta_skip_4L": {
+      "ppl": 86.566,
+      "delta_ppl": 16.3808,
+      "kl": 0.22873
+    },
+    "matched_swiglu_4L": {
+      "ppl": 82.4831,
+      "delta_ppl": 12.298,
+      "kl": 0.13152
+    },
+    "sl_asymep_dense_4L": {
+      "ppl": 82.5721,
+      "delta_ppl": 12.3869,
+      "kl": 0.18413
+    },
+    "bipartite_sl_4L": {
+      "ppl": 70.1514,
+      "delta_ppl": -0.0338,
+      "kl": 0.00053
+    }
+  },
+  "elapsed_sec": 336.41
+}
