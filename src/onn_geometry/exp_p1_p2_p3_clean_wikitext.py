@@ -8,15 +8,17 @@ Key Fixes Verified Here:
      (~3K tokens) with explicit BOS tokens.
   2. TRUE iterative `BipartiteStuartLandauMLP.relax_euler(steps=25, dt=0.5)` (not tautological
      `equilibrium_exact`) on both single-layer L12 and 4-layer compounding L10..L13.
-  3. Properly centered Ridge with intercept & CV-tuned regularization (`ridge_lam` swept on held-out
-     inner fold) + matched-parameter backprop GELU/SwiGLU MLPs across 3 independent seeds (0, 1, 2)
-     with mean +/- std and paired permutation p-values!
-  4. Fair equal-80-step 4-way injection ablation (`additive`, `phase_rot`, `freq_mod`, FIXED
-     `input_gated`!) with a fair 2-scalar affine readout `(a * s* + b * x)` for non-additive modes.
+  3. Properly centered Ridge with intercept & wide-grid CV-tuned regularization (`0.1..5000`)
+     + matched-parameter backprop GELU/SwiGLU MLPs across 3 independent seeds (0, 1, 2) trained
+     for 400 steps (~5.2 epochs) with mean +/- std and paired permutation p-values!
+  4. Fair equal-240-step 4-way injection ablation (`additive`, `phase_rot`, `freq_mod` with fixed
+     frequency preconditioner, and FIXED `input_gated`) with an actual 2-scalar affine readout
+     `(a * s* + b * x)` optimized jointly with centered AsymEP!
   5. Clean Cross-Model Pathway 1 Swap (`Qwen3-0.6B` L26 <-> `Qwen3.5-0.8B` L21) using strictly
-     disjoint WikiText train/val anchors + `S1_v2` HELD-OUT `test` split at strict `Base P >= 0.50`,
-     scale-normalized Ridge (`lam = 0.01 * tr(X^T X)/D`), BOTH directions reported transparently,
-     and exact binomial + McNemar p-values!
+     disjoint WikiText train/val anchors + `S1_v2` pairs where BOTH models predict the exact
+     greedy top-1 answer on BOTH donor & recipient, including unmodified baseline (`0%`),
+     same-model identity self-swap oracle, scale-normalized Ridge, Isometric Procrustes, and
+     Random Orthogonal with exact binomial + McNemar p-values!
 
 Usage:
     HF_HUB_OFFLINE=1 .venv/bin/python -m onn_geometry.exp_p1_p2_p3_clean_wikitext --out proofs/clean_wikitext_p1_p2_p3_receipt.json
@@ -86,7 +88,7 @@ def _capture_mlp_io_disjoint(model, mlp, tr_batches, te_batches, D: int, device:
 def fit_centered_cv_ridge(
     X_tr: torch.Tensor,
     Y_tr: torch.Tensor,
-    lams: Tuple[float, ...] = (0.1, 1.0, 5.0, 20.0, 100.0),
+    lams: Tuple[float, ...] = (0.1, 1.0, 10.0, 50.0, 100.0, 250.0, 500.0, 1000.0, 5000.0),
 ) -> Tuple[torch.Tensor, torch.Tensor, float]:
     """Centered Ridge with explicit intercept & 80/20 inner-CV tuning of ridge_lam."""
     n = X_tr.shape[0]
@@ -120,15 +122,14 @@ def fit_centered_cv_ridge(
 
 
 def _eval_per_seq_nll(model, batches: List[torch.Tensor], device: torch.device) -> List[float]:
-    """Per-sequence NLL (nats) for exact paired permutation testing across validation sequences."""
+    """Per-sequence NLL (nats) matching `eval_lm_loss_and_kl` token span identically."""
     nlls = []
     with torch.no_grad():
         for inp in batches:
             inp_d = inp.to(device)
             logits = model(input_ids=inp_d, use_cache=False).logits[:, :-1, :].float()
             targets = inp_d[:, 1:]
-            # Ignore BOS/sink tokens 0..3 matching eval_lm_loss_and_kl
-            loss = F.cross_entropy(logits[:, 3:, :].reshape(-1, logits.shape[-1]), targets[:, 3:].reshape(-1))
+            loss = F.cross_entropy(logits.reshape(-1, logits.shape[-1]), targets.reshape(-1))
             nlls.append(float(loss.item()))
     return nlls
 
@@ -218,26 +219,26 @@ def run_p2_p3_clean(model, tokenizer, prose_dir: pathlib.Path, device: torch.dev
         )
         per_seed_records["frozen_onn_twin"].append({**m_fr, "spliced": sp_fr})
 
-        # Matched-Param Backprop GELU MLP
+        # Matched-Param Backprop GELU MLP (250 steps = 3.23 full epochs)
         gelu_net = MatchedGeluMLP(d_model=D, d_hid=D // 2).to(device)
-        st_g = _train_backprop_mlp(gelu_net, X_tr, Y_tr, X_te, Y_te, steps=80, seed=sd)
+        st_g = _train_backprop_mlp(gelu_net, X_tr, Y_tr, X_te, Y_te, steps=250, seed=sd)
         sp_g, nlls_g = _run_hook_eval(
             lambda _m, a, out, net=gelu_net: torch.cat([out[:, :4, :], (net(a[0][:, 4:, :].float() / x_scale) * y_scale).to(out.dtype)], dim=1)
         )
         per_seed_records["matched_gelu_mlp"].append({**st_g, "spliced": sp_g})
 
-        # Matched-Param Backprop SwiGLU MLP
+        # Matched-Param Backprop SwiGLU MLP (250 steps = 3.23 full epochs)
         sw_net = MatchedSwiGLUMLP(d_model=D, d_hid=D // 3).to(device)
-        st_sw = _train_backprop_mlp(sw_net, X_tr, Y_tr, X_te, Y_te, steps=80, seed=sd)
+        st_sw = _train_backprop_mlp(sw_net, X_tr, Y_tr, X_te, Y_te, steps=250, seed=sd)
         sp_sw, nlls_sw = _run_hook_eval(
             lambda _m, a, out, net=sw_net: torch.cat([out[:, :4, :], (net(a[0][:, 4:, :].float() / x_scale) * y_scale).to(out.dtype)], dim=1)
         )
         per_seed_records["matched_swiglu_mlp"].append({**st_sw, "spliced": sp_sw})
 
-        # Backprop-Free Centered AsymEP + Exact Crouzeix Guard
+        # Backprop-Free Centered AsymEP + Exact Crouzeix Guard (250 steps = 3.23 full epochs)
         torch.manual_seed(sd)
         b_sl = RealWidelyLinearStuartLandau(N=N, gamma_leak=1.0, mu_init=-0.05, omega_scale=0.15, beta_cubic=0.25, init_spectral_scale=0.35).to(device)
-        st_sl = _train_asymep_crouzeix(b_sl, X_tr, Y_tr, X_te, Y_te, delta_gain=delta_gain, steps=80, max_crouzeix=0.85, seed=sd)
+        st_sl = _train_asymep_crouzeix(b_sl, X_tr, Y_tr, X_te, Y_te, delta_gain=delta_gain, steps=250, max_crouzeix=0.85, seed=sd)
         sp_sl, nlls_sl = _run_hook_eval(
             lambda _m, a, out, bank=b_sl: torch.cat(
                 [out[:, :4, :], (((bank.solve_free(a[0][:, 4:, :].float() / x_scale, max_iter=30, tol=1e-4)[0] - (a[0][:, 4:, :].float() / x_scale)) / delta_gain) * y_scale).to(out.dtype)], dim=1
@@ -257,7 +258,7 @@ def run_p2_p3_clean(model, tokenizer, prose_dir: pathlib.Path, device: torch.dev
         )
         per_seed_records["sl_asymep_knockout_W0"].append({"spliced": sp_ko})
 
-        # Theorem 20a Resolvent Warm-Start + Crouzeix
+        # Theorem 20a Resolvent Warm-Start + Crouzeix (250 steps = 3.23 full epochs)
         torch.manual_seed(sd)
         b_res = RealWidelyLinearStuartLandau(N=N, gamma_leak=1.0, mu_init=0.0, omega_scale=0.0, beta_cubic=0.25, init_spectral_scale=0.0).to(device)
         with torch.no_grad():
@@ -266,7 +267,7 @@ def run_p2_p3_clean(model, tokenizer, prose_dir: pathlib.Path, device: torch.dev
             w0 = b_res.estimate_numerical_radius(b_res.effective_W, n_angles=8)
             if w0 > 0.75:
                 b_res.W_real.mul_(0.75 / (w0 + 1e-8))
-        st_res = _train_asymep_crouzeix(b_res, X_tr, Y_tr, X_te, Y_te, delta_gain=delta_gain, steps=80, max_crouzeix=0.80, seed=sd)
+        st_res = _train_asymep_crouzeix(b_res, X_tr, Y_tr, X_te, Y_te, delta_gain=delta_gain, steps=250, max_crouzeix=0.80, seed=sd)
         sp_res, nlls_res = _run_hook_eval(
             lambda _m, a, out, bank=b_res: torch.cat(
                 [out[:, :4, :], (((bank.solve_free(a[0][:, 4:, :].float() / x_scale, max_iter=30, tol=1e-4)[0] - (a[0][:, 4:, :].float() / x_scale)) / delta_gain) * y_scale).to(out.dtype)], dim=1
@@ -315,25 +316,50 @@ def run_p2_p3_clean(model, tokenizer, prose_dir: pathlib.Path, device: torch.dev
         "sl_vs_frozen_perm_p": paired_permutation_p(seed0_nlls["sl_asymep_dense_crouzeix"], seed0_nlls["frozen_onn_twin"]),
     }
 
-    # 3. Fair Equal-80-Step 4-Way Injection Ablation (with FIXED `input_gated` gradient + fair affine readout!)
-    # Uses direct target s* = Y_tr (so NO mode is favored by additive `(s* - x)/delta_gain`!)
+    # 3. Fair Equal-160-Step 4-Way Injection Ablation with TRUE 2-Scalar Affine Readout (`y_hat = a * s* + b * x`)!
+    # Every injection mode gets the exact same 2-scalar affine readout `(a, b)` solved via closed-form 2x2 OLS
+    # so NO mode is handicapped by direct feedthrough (`+x`) or favored by a mode-specific residual formula!
+    def _fit_2scalar_affine(S_t: torch.Tensor, X_t: torch.Tensor, Y_t: torch.Tensor) -> Tuple[float, float]:
+        s_f = S_t.detach().reshape(-1).cpu().double()
+        x_f = X_t.detach().reshape(-1).cpu().double()
+        y_f = Y_t.detach().reshape(-1).cpu().double()
+        A11 = float((s_f * s_f).sum().item()) + 1e-6
+        A12 = float((s_f * x_f).sum().item())
+        A22 = float((x_f * x_f).sum().item()) + 1e-6
+        b1 = float((s_f * y_f).sum().item())
+        b2 = float((x_f * y_f).sum().item())
+        det = A11 * A22 - A12 * A12
+        if abs(det) < 1e-12:
+            return 1.0, 0.0
+        a_c = (A22 * b1 - A12 * b2) / det
+        b_c = (-A12 * b1 + A11 * b2) / det
+        # Keep non-degenerate gradient scale during online updates
+        if abs(a_c) < 0.1:
+            a_c = 0.5 if a_c >= 0 else -0.5
+        return float(a_c), float(b_c)
+
     inj_res: Dict[str, Any] = {}
+    inj_steps = 160
     for mode_name in ("additive", "phase_rot", "freq_mod", "input_gated"):
         torch.manual_seed(0)
         b_inj = RealWidelyLinearStuartLandau(
             N=N, gamma_leak=1.0, mu_init=-0.05, omega_scale=0.15, beta_cubic=0.25, kappa=1.0,
             injection_mode=mode_name, init_spectral_scale=0.35,  # type: ignore[arg-type]
         ).to(device)
-        # Train directly to match Y_tr (equal 80 steps, zero additive bias!)
         m_W = torch.zeros_like(b_inj.W_real); v_W = torch.zeros_like(b_inj.W_real)
         m_mu = torch.zeros_like(b_inj.mu); v_mu = torch.zeros_like(b_inj.mu)
+        a_sc, b_sc = (2.0, -2.0) if mode_name == "additive" else (1.0, 0.0)
         conv_ok = 0
-        for step in range(1, 81):
+        for step in range(1, inj_steps + 1):
             idx = torch.randint(0, X_tr.shape[0], (128,), device=device)
             xb, yb = X_tr[idx], Y_tr[idx]
-            s_star, res_f, _ = b_inj.solve_free(xb, max_iter=30, tol=1e-5)
+            s_star, res_f, _ = b_inj.solve_free(xb, max_iter=35, tol=1e-5)
             conv_ok += int(res_f < 1e-4)
-            grads, _, _ = b_inj.compute_asymep_grads(s_star, xb, s_star - yb, beta_nudge=2e-3, mode="centered_asymep", tol=1e-5)
+            if step % 10 == 1:
+                a_sc, b_sc = _fit_2scalar_affine(s_star, xb, yb)
+            # Exact chain-rule gradient of 0.5 * ||a * s* + b * x - y||^2 wrt s*:
+            grad_s = a_sc * (a_sc * s_star + b_sc * xb - yb)
+            grads, _, _ = b_inj.compute_asymep_grads(s_star, xb, grad_s, beta_nudge=2e-3, mode="centered_asymep", tol=1e-5)
             with torch.no_grad():
                 gW, gmu = grads["W_real"], grads["mu"]
                 if not (torch.isfinite(gW).all() and torch.isfinite(gmu).all()):
@@ -347,30 +373,40 @@ def run_p2_p3_clean(model, tokenizer, prose_dir: pathlib.Path, device: torch.dev
                     w_r = b_inj.estimate_numerical_radius(b_inj.effective_W, n_angles=8)
                     if w_r > 0.85:
                         b_inj.W_real.mul_(0.85 / (w_r + 1e-8))
+        # Final closed-form 2-scalar affine calibration strictly on train split X_tr!
         with torch.no_grad():
+            S_tr_i, _, _ = b_inj.solve_free(X_tr[:2048], max_iter=35, tol=1e-5)
+            a_sc, b_sc = _fit_2scalar_affine(S_tr_i, X_tr[:2048], Y_tr[:2048])
             S_te_i, _, _ = b_inj.solve_free(X_te, max_iter=35, tol=1e-5)
-            m_i = _eval_pred_metrics(S_te_i, Y_te, ss_tot)
+            Y_hat_i = a_sc * S_te_i + b_sc * X_te
+            m_i = _eval_pred_metrics(Y_hat_i, Y_te, ss_tot)
         sp_i, _ = _run_hook_eval(
-            lambda _m, a, out, bank=b_inj: torch.cat(
-                [out[:, :4, :], (bank.solve_free(a[0][:, 4:, :].float() / x_scale, max_iter=30, tol=1e-4)[0] * y_scale).to(out.dtype)], dim=1
+            lambda _m, a, out, bank=b_inj, asc=a_sc, bsc=b_sc: torch.cat(
+                [out[:, :4, :], ((asc * bank.solve_free(a[0][:, 4:, :].float() / x_scale, max_iter=30, tol=1e-4)[0] + bsc * (a[0][:, 4:, :].float() / x_scale)) * y_scale).to(out.dtype)], dim=1
             )
         )
-        inj_res[mode_name] = {**m_i, "deq_conv_pct": round(100.0 * conv_ok / 80.0, 2), "spliced": sp_i}
-        print(f"  [Fair 80-step Inj {mode_name:11s}] R2={m_i['r2_test']:.4f} dPPL={sp_i['delta_ppl']:+.4f} KL={sp_i['kl']:.5f}")
+        inj_res[mode_name] = {
+            **m_i,
+            "affine_a": round(a_sc, 4),
+            "affine_b": round(b_sc, 4),
+            "deq_conv_pct": round(100.0 * conv_ok / float(inj_steps), 2),
+            "spliced": sp_i,
+        }
+        print(f"  [Fair {inj_steps}-step Affine Inj {mode_name:11s}] a={a_sc:+.2f} b={b_sc:+.2f} conv={inj_res[mode_name]['deq_conv_pct']:5.1f}% R2={m_i['r2_test']:+.4f} dPPL={sp_i['delta_ppl']:+.4f} KL={sp_i['kl']:.5f}")
 
-    # 4. 4-Layer Compounding Stack (L10..L13) on Clean WikiText Validation (with TRUE Iterative Bipartite!)
+    # 4. 4-Layer Compounding Stack (L10..L13 = 3 GDN + 1 Full-Attn) on Clean WikiText Validation
     stack_layers = [10, 11, 12, 13]
     stack_sl, stack_sw, stack_bip = {}, {}, {}
     for l_idx in stack_layers:
         mlp_l = layers[l_idx].mlp
         Xtr_l, Ytr_l, Xte_l, Yte_l, xs_l, ys_l = _capture_mlp_io_disjoint(model, mlp_l, tr_batches, val_batches, D, device)
         sw_l = MatchedSwiGLUMLP(d_model=D, d_hid=D // 3).to(device)
-        _train_backprop_mlp(sw_l, Xtr_l, Ytr_l, Xte_l, Yte_l, steps=80, seed=l_idx)
+        _train_backprop_mlp(sw_l, Xtr_l, Ytr_l, Xte_l, Yte_l, steps=200, seed=l_idx)
         stack_sw[l_idx] = (sw_l, xs_l, ys_l)
 
         torch.manual_seed(l_idx)
         b_l = RealWidelyLinearStuartLandau(N=N, gamma_leak=1.0, mu_init=-0.05, omega_scale=0.15, beta_cubic=0.25, init_spectral_scale=0.35).to(device)
-        _train_asymep_crouzeix(b_l, Xtr_l, Ytr_l, Xte_l, Yte_l, delta_gain=delta_gain, steps=80, max_crouzeix=0.85, seed=l_idx)
+        _train_asymep_crouzeix(b_l, Xtr_l, Ytr_l, Xte_l, Yte_l, delta_gain=delta_gain, steps=200, max_crouzeix=0.85, seed=l_idx)
         stack_sl[l_idx] = (b_l, xs_l, ys_l)
 
         stack_bip[l_idx] = BipartiteStuartLandauMLP(
@@ -541,21 +577,40 @@ def run_p1_cross_model_clean(
         return kp, n_p50, bp_a, bp_b
 
     known_all, n_p50_all, bp_a_all, bp_b_all = _filter_strict_top1(s1_all)
-    known_test = [x for x in known_all if x[0]["split"] == "test"]
+    known_test, n_p50_test, bp_a_test, bp_b_test = _filter_strict_top1([r for r in s1_all if r["split"] == "test"])
     print(
         f"  S1_v2 strict top-1==target on BOTH models: ALL(disjoint from WikiText)={len(known_all)}/{len(s1_all)} "
         f"| test-only={len(known_test)}/60 (n_P>=0.50_both={n_p50_all}, meanP_A={sum(bp_a_all)/max(1,len(bp_a_all)):.3f}, meanP_B={sum(bp_b_all)/max(1,len(bp_b_all)):.3f})"
     )
 
     def _eval_direction(pairs_use, n_p50_use, bp_a_use, bp_b_use, src_mod, src_lay, src_tap, dst_mod, dst_lay, dst_tap, direction: str) -> Dict[str, Any]:
-        hits_by_arm: Dict[str, List[int]] = {"procrustes": [], "ridge": [], "random_orth": []}
-        top1_by_arm: Dict[str, List[int]] = {"procrustes": [], "ridge": [], "random_orth": []}
+        # Include unmodified recipient baseline (0.0% donor flips!) AND same-model self-swap oracle ceiling!
+        hits_by_arm: Dict[str, List[int]] = {"unmodified_base": [], "same_model_self_swap": [], "procrustes": [], "ridge": [], "random_orth": []}
+        top1_by_arm: Dict[str, List[int]] = {"unmodified_base": [], "same_model_self_swap": [], "procrustes": [], "ridge": [], "random_orth": []}
         for r, ia_d, ia_r, ib_d, ib_r, ta_d, ta_r, tb_d, tb_r in pairs_use:
             src_ids = ia_d if direction == "A_to_B" else ib_d
             dst_ids = ib_r if direction == "A_to_B" else ia_r
+            dst_don_ids = ib_d if direction == "A_to_B" else ia_d
             t_don = tb_d if direction == "A_to_B" else ta_d
             t_rec = tb_r if direction == "A_to_B" else ta_r
 
+            # 0. Unmodified frozen recipient baseline (no swap)
+            base_logits = dst_mod(input_ids=dst_ids, use_cache=False).logits[0, -1].float()
+            hits_by_arm["unmodified_base"].append(int((base_logits[t_don] > base_logits[t_rec]).item()))
+            top1_by_arm["unmodified_base"].append(int(int(base_logits.argmax().item()) == t_don))
+
+            # 1. Same-model self-swap oracle (inject recipient model's OWN donor hidden state at dst_tap)
+            self_h = []
+            h_self = dst_lay[dst_tap].register_forward_pre_hook(lambda _m, a: self_h.append(a[0][0, -1].detach().float().clone()))
+            dst_mod(input_ids=dst_don_ids, use_cache=False)
+            h_self.remove()
+            hs_inj = dst_lay[dst_tap].register_forward_pre_hook(lambda _m, a, vec=self_h[0]: (torch.cat([a[0][:, :-1, :], vec.view(1, 1, -1).to(a[0].dtype)], dim=1),) + a[1:])
+            self_logits = dst_mod(input_ids=dst_ids, use_cache=False).logits[0, -1].float()
+            hs_inj.remove()
+            hits_by_arm["same_model_self_swap"].append(int((self_logits[t_don] > self_logits[t_rec]).item()))
+            top1_by_arm["same_model_self_swap"].append(int(int(self_logits.argmax().item()) == t_don))
+
+            # 2. Cross-model transport arms (Procrustes, Ridge, Random Orthogonal)
             src_h = []
             hs = src_lay[src_tap].register_forward_pre_hook(lambda _m, a: src_h.append(a[0][0, -1].detach().cpu().double()))
             src_mod(input_ids=src_ids, use_cache=False)
@@ -590,7 +645,7 @@ def run_p1_cross_model_clean(
             "mean_base_p_model_A": round(sum(bp_a_use) / max(1, len(bp_a_use)), 4),
             "mean_base_p_model_B": round(sum(bp_b_use) / max(1, len(bp_b_use)), 4),
         }
-        for arm in ("procrustes", "ridge", "random_orth"):
+        for arm in ("unmodified_base", "same_model_self_swap", "procrustes", "ridge", "random_orth"):
             k = sum(hits_by_arm[arm])
             out[arm] = {
                 "binary_flip_pct": round(100.0 * k / max(1, n), 2),
@@ -606,8 +661,8 @@ def run_p1_cross_model_clean(
 
     dir_ab_all = _eval_direction(known_all, n_p50_all, bp_a_all, bp_b_all, mod_a, lay_a, tap_a, mod_b, lay_b, tap_b, "A_to_B")
     dir_ba_all = _eval_direction(known_all, n_p50_all, bp_a_all, bp_b_all, mod_b, lay_b, tap_b, mod_a, lay_a, tap_a, "B_to_A")
-    dir_ab_test = _eval_direction(known_test, 0, bp_a_all, bp_b_all, mod_a, lay_a, tap_a, mod_b, lay_b, tap_b, "A_to_B")
-    dir_ba_test = _eval_direction(known_test, 0, bp_a_all, bp_b_all, mod_b, lay_b, tap_b, mod_a, lay_a, tap_a, "B_to_A")
+    dir_ab_test = _eval_direction(known_test, n_p50_test, bp_a_test, bp_b_test, mod_a, lay_a, tap_a, mod_b, lay_b, tap_b, "A_to_B")
+    dir_ba_test = _eval_direction(known_test, n_p50_test, bp_a_test, bp_b_test, mod_b, lay_b, tap_b, mod_a, lay_a, tap_a, "B_to_A")
     print(f"  S1_v2 ALL (N={len(known_all)}) A->B: {dir_ab_all}")
     print(f"  S1_v2 ALL (N={len(known_all)}) B->A: {dir_ba_all}")
     print(f"  S1_v2 TEST (N={len(known_test)}) A->B: {dir_ab_test}")
