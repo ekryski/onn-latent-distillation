@@ -1,0 +1,245 @@
+{
+  "schema": "onn.phase8.s5_upgrade_and_multistep.v1",
+  "model_id": "Qwen/Qwen3.5-0.8B",
+  "tokenizer_bos_audit": {
+    "bos_token": null,
+    "bos_token_id": null,
+    "pad_token": "<|endoftext|>",
+    "pad_token_id": 248044,
+    "eos_token": "<|im_end|>",
+    "eos_token_id": 248046
+  },
+  "rgdn4d_infonce_retriever_train": {
+    "n_train_exs": 96,
+    "n_val_exs": 32,
+    "best_val_top1_acc": 1.0
+  },
+  "S5_v2_controlled_upgrade": {
+    "H0b_full_kv_with_bos_control": {
+      "overall_em_pct": 71.88,
+      "clean_em_pct": 68.75,
+      "noisy_em_pct": 75.0,
+      "retrieval_hit_pct": 100.0,
+      "mean_ll": -3.3774
+    },
+    "H0b_full_kv_native_raw": {
+      "overall_em_pct": 71.88,
+      "clean_em_pct": 81.25,
+      "noisy_em_pct": 62.5,
+      "retrieval_hit_pct": 100.0,
+      "mean_ll": -3.0726
+    },
+    "C0_prev_bos_lexical_control": {
+      "overall_em_pct": 59.38,
+      "clean_em_pct": 62.5,
+      "noisy_em_pct": 56.25,
+      "retrieval_hit_pct": 93.75,
+      "mean_ll": -3.2973
+    },
+    "A1_native_bos_lexical": {
+      "overall_em_pct": 71.88,
+      "clean_em_pct": 75.0,
+      "noisy_em_pct": 68.75,
+      "retrieval_hit_pct": 93.75,
+      "mean_ll": -3.2397
+    },
+    "A2_native_bos_L20_dense_fallback": {
+      "overall_em_pct": 71.88,
+      "clean_em_pct": 75.0,
+      "noisy_em_pct": 68.75,
+      "retrieval_hit_pct": 100.0,
+      "mean_ll": -2.8545
+    },
+    "A3_native_bos_rgdn4d_infonce_fallback": {
+      "overall_em_pct": 71.88,
+      "clean_em_pct": 75.0,
+      "noisy_em_pct": 68.75,
+      "retrieval_hit_pct": 100.0,
+      "mean_ll": -2.8545
+    },
+    "A3b_pure_rgdn4d_infonce_no_lexical": {
+      "overall_em_pct": 68.75,
+      "clean_em_pct": 68.75,
+      "noisy_em_pct": 68.75,
+      "retrieval_hit_pct": 87.5,
+      "mean_ll": -3.7119
+    }
+  },
+  "S5_v2_paraphrase_and_sample_logs": [
+    {
+      "id": "s5v2_S5a_clean_768t_000",
+      "variant": "S5a_clean",
+      "target": "rhodium",
+      "H0b_full_kv_with_bos_control": {
+        "em": true,
+        "gen": "rhodium plating for the connectors."
+      },
+      "H0b_full_kv_native_raw": {
+        "em": true,
+        "gen": "rhodium plating."
+      },
+      "C0_prev_bos_lexical_control": {
+        "em": true,
+        "gen": "rhodium plating for the connectors."
+      },
+      "A1_native_bos_lexical": {
+        "em": true,
+        "gen": "rhodium plating."
+      },
+      "A2_native_bos_L20_dense_fallback": {
+        "em": true,
+        "gen": "rhodium plating."
+      },
+      "A3_native_bos_rgdn4d_infonce_fallback": {
+        "em": true,
+        "gen": "rhodium plating."
+      },
+      "A3b_pure_rgdn4d_infonce_no_lexical": {
+        "em": true,
+        "gen": "rhodium plating."
+      }
+    },
+    {
+      "id": "s5v2_S5b_noisy_768t_001",
+      "variant": "S5b_noisy",
+      "target": "rhodium",
+      "H0b_full_kv_with_bos_control": {
+        "em": true,
+        "gen": "rhodium plating."
+      },
+      "H0b_full_kv_native_raw": {
+        "em": true,
+        "gen": "rhodium."
+      },
+      "C0_prev_bos_lexical_control": {
+        "em": true,
+        "gen": "rhodium plating."
+      },
+      "A1_native_bos_lexical": {
+        "em": true,
+        "gen": "rhodium."
+      },
+      "A2_native_bos_L20_dense_fallback": {
+        "em": true,
+        "gen": "rhodium."
+      },
+      "A3_native_bos_rgdn4d_infonce_fallback": {
+        "em": true,
+        "gen": "rhodium."
+      },
+      "A3b_pure_rgdn4d_infonce_no_lexical": {
+        "em": true,
+        "gen": "rhodium."
+      }
+    },
+    {
+      "id": "s5v2_S5b_noisy_768t_013",
+      "variant": "S5b_noisy",
+      "target": "invar",
+      "H0b_full_kv_with_bos_control": {
+        "em": false,
+        "gen": "to use a low-expansion alloy to"
+      },
+      "H0b_full_kv_native_raw": {
+        "em": false,
+        "gen": "to use a low-expansion alloy."
+      },
+      "C0_prev_bos_lexical_control": {
+        "em": false,
+        "gen": "a low-expansion alloy to keep night"
+      },
+      "A1_native_bos_lexical": {
+        "em": false,
+        "gen": "to use a low-expansion alloy to"
+      },
+      "A2_native_bos_L20_dense_fallback": {
+        "em": false,
+        "gen": "to use a low-expansion alloy instead"
+      },
+      "A3_native_bos_rgdn4d_infonce_fallback": {
+        "em": false,
+        "gen": "to use a low-expansion alloy instead"
+      },
+      "A3b_pure_rgdn4d_infonce_no_lexical": {
+        "em": false,
+        "gen": "to use a low-expansion alloy instead"
+      }
+    },
+    {
+      "id": "s5v2_S5b_noisy_768t_019",
+      "variant": "S5b_noisy",
+      "target": "bamboo",
+      "H0b_full_kv_with_bos_control": {
+        "em": true,
+        "gen": "to use woven bamboo trays rather than"
+      },
+      "H0b_full_kv_native_raw": {
+        "em": false,
+        "gen": "to use natural materials instead of tin"
+      },
+      "C0_prev_bos_lexical_control": {
+        "em": false,
+        "gen": "to use a natural basket material instead"
+      },
+      "A1_native_bos_lexical": {
+        "em": false,
+        "gen": "to use a natural basket material instead"
+      },
+      "A2_native_bos_L20_dense_fallback": {
+        "em": false,
+        "gen": "to use natural materials instead of tin"
+      },
+      "A3_native_bos_rgdn4d_infonce_fallback": {
+        "em": false,
+        "gen": "to use natural materials instead of tin"
+      },
+      "A3b_pure_rgdn4d_infonce_no_lexical": {
+        "em": false,
+        "gen": "to use natural materials instead of tin"
+      }
+    }
+  ],
+  "A4_S6_v2_multistep_decode_ablation": {
+    "n_items": 16,
+    "single_pos_L20_step0_em_pct": 0.0,
+    "multilayer_L19_L23_step0_em_pct": 0.0,
+    "multistep_decode_requery_L20_em_pct": 100.0,
+    "prefix_memory_slot_em_pct": 100.0,
+    "sample_transcripts": [
+      {
+        "id": "s6v2_k01_000",
+        "target": "997215",
+        "single_step0": "992.\n\nWhat is",
+        "multistep_requery": "997215.",
+        "multilayer_step0": "992.\n\nWhat is",
+        "prefix_mem_slots": "997215."
+      },
+      {
+        "id": "s6v2_k01_001",
+        "target": "173629",
+        "single_step0": "1234567",
+        "multistep_requery": "173629.",
+        "multilayer_step0": "1234567",
+        "prefix_mem_slots": "173629."
+      },
+      {
+        "id": "s6v2_k01_002",
+        "target": "455365",
+        "single_step0": "42.\n\nWhat is the",
+        "multistep_requery": "455365.",
+        "multilayer_step0": "42.\n\nWhat is the",
+        "prefix_mem_slots": "455365."
+      },
+      {
+        "id": "s6v2_k01_003",
+        "target": "587136",
+        "single_step0": "5000.\n\nWhat",
+        "multistep_requery": "587136.",
+        "multilayer_step0": "5000.\n\nWhat",
+        "prefix_mem_slots": "587136."
+      }
+    ]
+  },
+  "elapsed_sec": 615.22,
+  "receipt_sha256": "b6267b56f2147bf6fba4261b1bb68e252704fdc96e61692329e76e81ed50f12f"
+}
