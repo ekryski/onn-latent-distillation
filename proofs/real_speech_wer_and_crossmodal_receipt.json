@@ -1,0 +1,238 @@
+{
+  "schema": "onn.real_speech_wer_and_crossmodal.v1",
+  "device": "mps",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "Part1_librispeech_baseline_wer": {
+    "n_test_clean": 20,
+    "n_test_other": 20,
+    "stock_whisper_tiny": {
+      "test_clean_wer_pct": 6.91,
+      "test_other_wer_pct": 12.03
+    },
+    "stock_whisper_base": {
+      "test_clean_wer_pct": 4.88,
+      "test_other_wer_pct": 7.49
+    },
+    "sample_utterances": [
+      {
+        "split": "test.clean",
+        "ref": "CONCORD RETURNED TO ITS PLACE AMIDST THE TENTS",
+        "tiny": " Conquered returned to its place amidst the tents.",
+        "base": " Concorde returned to its place amidst the tents."
+      },
+      {
+        "split": "test.other",
+        "ref": "I AM FROM THE CUTTER LYING OFF THE COAST",
+        "tiny": " I'm from the cutter lying off the coast.",
+        "base": " I'm from the cutter lying off the coast."
+      }
+    ]
+  },
+  "Part2_standalone_raw_mel_audio_onn": {
+    "input_features": "raw 80-bin log-mel (T, 80), ZERO Whisper encoder",
+    "arms": {
+      "gdn": {
+        "n_params": 24372,
+        "raw_mel_12class_ood_acc_pct": {
+          "mean": 36.6667,
+          "std": 5.7735,
+          "per_seed": [
+            40.0,
+            40.0,
+            30.0
+          ]
+        },
+        "librispeech_raw_mel_next2_r2": {
+          "mean": 0.0047,
+          "std": 0.0326,
+          "per_seed": [
+            0.037,
+            0.0054,
+            -0.0282
+          ]
+        }
+      },
+      "dlinoss": {
+        "n_params": 19172,
+        "raw_mel_12class_ood_acc_pct": {
+          "mean": 72.7778,
+          "std": 7.8764,
+          "per_seed": [
+            81.6667,
+            66.6667,
+            70.0
+          ]
+        },
+        "librispeech_raw_mel_next2_r2": {
+          "mean": -0.3129,
+          "std": 0.0281,
+          "per_seed": [
+            -0.3295,
+            -0.3287,
+            -0.2805
+          ]
+        }
+      },
+      "rgdn_2d": {
+        "n_params": 26724,
+        "raw_mel_12class_ood_acc_pct": {
+          "mean": 36.1111,
+          "std": 1.9245,
+          "per_seed": [
+            38.3333,
+            35.0,
+            35.0
+          ]
+        },
+        "librispeech_raw_mel_next2_r2": {
+          "mean": -0.1424,
+          "std": 0.1047,
+          "per_seed": [
+            -0.1654,
+            -0.0281,
+            -0.2337
+          ]
+        }
+      },
+      "rgdn_3d": {
+        "n_params": 29076,
+        "raw_mel_12class_ood_acc_pct": {
+          "mean": 37.7778,
+          "std": 2.5459,
+          "per_seed": [
+            38.3333,
+            40.0,
+            35.0
+          ]
+        },
+        "librispeech_raw_mel_next2_r2": {
+          "mean": -0.0602,
+          "std": 0.0866,
+          "per_seed": [
+            -0.1514,
+            -0.05,
+            0.0209
+          ]
+        }
+      },
+      "rgdn_4d": {
+        "n_params": 29076,
+        "raw_mel_12class_ood_acc_pct": {
+          "mean": 33.3333,
+          "std": 4.4096,
+          "per_seed": [
+            28.3333,
+            35.0,
+            36.6667
+          ]
+        },
+        "librispeech_raw_mel_next2_r2": {
+          "mean": -0.084,
+          "std": 0.0313,
+          "per_seed": [
+            -0.0481,
+            -0.1056,
+            -0.0982
+          ]
+        }
+      }
+    }
+  },
+  "Part3_whisper_attn_replace_and_wav2vec2_donor": {
+    "A_whisper_tiny_L2_self_attn_replacement": {
+      "zero_skip_attn_knockout": {
+        "test_clean_wer_pct": 98.37,
+        "test_other_wer_pct": 98.93
+      },
+      "self_distilled_rgdn4d_attn": {
+        "test_clean_wer_pct": 13.41,
+        "test_other_wer_pct": 27.54
+      },
+      "whisper_base_distilled_rgdn4d_attn": {
+        "test_clean_wer_pct": 73.98,
+        "test_other_wer_pct": 92.78
+      }
+    },
+    "B_cross_family_wav2vec2_base_to_whisper_tiny": {
+      "P1_geometry": {
+        "donor": "facebook/wav2vec2-base-960h (d=768)",
+        "recipient": "openai/whisper-tiny (L2, d=384)",
+        "stiefel_lift_384_to_768_ood_cka": 0.0298,
+        "stiefel_lift_384_to_768_ood_cos": 0.2839,
+        "ridge_compress_768_to_384_ood_cos": 0.4777,
+        "ridge_compress_768_to_384_ood_cka": 0.0772
+      },
+      "P2_asymep_phase_rot_L2_mlp": {
+        "test_clean_wer_pct": 95.93,
+        "test_other_wer_pct": 106.68
+      },
+      "P3_resolvent_L2_mlp": {
+        "test_clean_wer_pct": 120.73,
+        "test_other_wer_pct": 120.59
+      },
+      "P4_standalone_rgdn4d_coprocessor": {
+        "test_clean_wer_pct": 7.72,
+        "test_other_wer_pct": 12.03
+      },
+      "P4_live_wav2vec2_donor_residual_a015": {
+        "test_clean_wer_pct": 7.32,
+        "test_other_wer_pct": 13.64
+      }
+    }
+  },
+  "Part4_whisper_qwen35_decoder_shootout": {
+    "P1_whisper_decoder_qwen35_alignment": {
+      "n_train_aligned_tokens": 455,
+      "whisper_384_to_qwen_1024_procrustes_ood_cka": 0.1862,
+      "whisper_384_to_qwen_1024_procrustes_ood_cos": 0.2242,
+      "qwen_1024_to_whisper_384_ridge_ood_cka": 0.3675,
+      "qwen_1024_to_whisper_384_ridge_ood_cos": 0.379
+    },
+    "4b_beam5_and_qwen35_nbest_rescore": {
+      "whisper_tiny_beam5_clean_wer_pct": 6.1,
+      "whisper_tiny_beam5_other_wer_pct": 9.09,
+      "qwen35_nbest_rescore_clean_wer_pct": 6.1,
+      "qwen35_nbest_rescore_other_wer_pct": 9.09
+    },
+    "4c_qwen35_donor_to_whisper_decoder": {
+      "qwen35_trained_rgdn4d_coprocessor_clean_wer_pct": 6.91,
+      "qwen35_trained_rgdn4d_coprocessor_other_wer_pct": 11.76,
+      "whisper_dec_nll_base": 3.5447,
+      "whisper_dec_nll_qwen_ridge_delta_a015": 3.6019
+    },
+    "4d_audio_llm_prefix_projector_qwen35": {
+      "qwen35_text_only_nll_clean": 5.895,
+      "qwen35_audio_prefix_nll_clean": 7.6336,
+      "audio_prefix_nll_gain_nats": -1.7386,
+      "audio_llm_rescore_clean_wer_pct": 6.1
+    }
+  },
+  "Part5_qwen35_speecht5_tts": {
+    "n_eval_utterances": 8,
+    "P1_qwen35_speecht5_alignment": {
+      "n_train_aligned_tokens": 455,
+      "tts_768_to_qwen_1024_procrustes_ood_cka": 0.3207,
+      "tts_768_to_qwen_1024_procrustes_ood_cos": 0.0904,
+      "qwen_1024_to_tts_768_ridge_ood_cka": 0.2053,
+      "qwen_1024_to_tts_768_ridge_ood_cos": 0.1465
+    },
+    "stock_speecht5_roundtrip_wer_pct": 16.67,
+    "zero_skip_L3_knockout": {
+      "roundtrip_wer_pct": 186.46,
+      "mel_l1_vs_stock": 0.5901
+    },
+    "qwen35_donor_rgdn4d_coprocessor_a010": {
+      "roundtrip_wer_pct": 13.54,
+      "mel_l1_vs_stock": 0.2958,
+      "sample_ref": "concord returned to its place amidst the tents",
+      "sample_hyp_stock": " Concorde return to its place in incidents.",
+      "sample_hyp_cop": " Concorde return to its place amidst the tents."
+    }
+  },
+  "elapsed_sec": 992.65,
+  "receipt_sha256": "5ac8efe6d93ae14ecb5cd820078fc79b9c66f76d878b242a99d7914a002ca7ae"
+}
