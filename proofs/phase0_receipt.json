@@ -1,5 +1,5 @@
 {
-  "schema": "onn.phase0.receipt.v2",
+  "schema": "onn.phase0.receipt.v3",
   "seed": 0,
   "G1.0_procrustes": {
     "passed": true,
@@ -26,13 +26,13 @@
     "asymep_vs_fd_rel_l2": 2.0793409075715643e-06,
     "all_4_injection_modes_fd_cos": {
       "additive": 1.0,
-      "phase_rot": 0.99999994,
-      "freq_mod": 1.00000012,
+      "phase_rot": 1.0,
+      "freq_mod": 1.0,
       "input_gated": 1.0
     },
     "all_4_injection_modes_fd_rel_l2": {
       "additive": 1.6e-06,
-      "phase_rot": 4.15e-06,
+      "phase_rot": 4.14e-06,
       "freq_mod": 2.3e-06,
       "input_gated": 1.66e-05
     },
@@ -92,9 +92,44 @@
     "uncoupled_T60_retained_amp": 8.142704851479344e-31,
     "deltanet_mqar_k16_cos": 0.9289250373840332
   },
+  "G5.0_non_abelian_and_statecube": {
+    "passed": true,
+    "orthogonality_max_err": {
+      "rgdn_2d": 1.2e-07,
+      "rgdn_3d": 1.2e-07,
+      "rgdn_3d_tiny": 0.0,
+      "rgdn_4d": 1.2e-07
+    },
+    "determinants": {
+      "rgdn_2d": 1.0,
+      "rgdn_3d": 1.0,
+      "rgdn_4d": 1.0
+    },
+    "commutator_fro_norm": {
+      "rgdn_2d": 0.0,
+      "rgdn_3d": 4.054383,
+      "rgdn_4d": 3.130227
+    },
+    "crouzeix_w_alpha092_rgdn4d": 0.919729,
+    "hard_ste_closed_eval_max_out": 0.0,
+    "hard_ste_closed_backward_grad_norm": 0.003662,
+    "statecube_chunk_sha256_equal": true,
+    "statecube_sha256": "2deef98d37bfb878",
+    "statecube_resolved_sample": {
+      "cache_mb::limit": "125",
+      "reactor_7::status": "nominal",
+      "temp_flag::active": null,
+      "vault_orion::code": "418902"
+    },
+    "statecube_quarantine_reasons": [
+      "CodeTrap",
+      "Hypothetical",
+      "Negation"
+    ]
+  },
   "known_bad_controls": {
     "passed": true,
-    "rejected": "8/8",
+    "rejected": "10/10",
     "details": {
       "kb1_buggy_curl_fix_rejected": true,
       "kb2_hermitian_update_rejected": true,
@@ -103,7 +138,9 @@
       "kb5_unclipped_online_rejected": true,
       "kb6_deadband_fail_closed_rejected": true,
       "kb7_bf16_decay_or_soft_leak_rejected": true,
-      "kb8_bos_sink_hijack_rejected": true
+      "kb8_bos_sink_hijack_rejected": true,
+      "kb9_f32_paraboloid_cliff_rejected": true,
+      "kb10_non_associative_revert_rejected": true
     }
   },
   "verdict": "PASS"

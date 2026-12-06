@@ -1,0 +1,284 @@
+{
+  "schema": "onn.audio_modality_universality.v1",
+  "device": "mps",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "dataset": {
+    "n_train_clips": 96,
+    "n_ood_test_clips": 60,
+    "train_f0_hz_range": [
+      130.0,
+      260.0
+    ],
+    "ood_test_f0_hz_range": [
+      280.0,
+      430.0
+    ],
+    "classes": "4 vowel formants x 3 FM chirp contours = 12 acoustic states"
+  },
+  "A_audio_pathway1_cross_model_procrustes": {
+    "source_model": "openai/whisper-tiny (L2, d=384)",
+    "target_model": "openai/whisper-base (L3, d=512)",
+    "stiefel_orth_err": 1.5543122344752192e-15,
+    "cv_ridge_lam": 10.0,
+    "native_whisper_base_probe_oracle_acc_pct": 71.67,
+    "chance_12class_acc_pct": 8.33,
+    "random_orthogonal": {
+      "ood_frame_r2": -1.0573,
+      "ood_linear_cka": 0.8432,
+      "ood_centered_cos": 0.0042,
+      "ood_knn10_overlap": 0.4936,
+      "zero_shot_12class_probe_acc_pct": 5.0
+    },
+    "isometric_procrustes": {
+      "ood_frame_r2": 0.4002,
+      "ood_linear_cka": 0.8432,
+      "ood_centered_cos": 0.6623,
+      "ood_knn10_overlap": 0.4936,
+      "zero_shot_12class_probe_acc_pct": 71.67
+    },
+    "centered_cv_ridge": {
+      "ood_frame_r2": 0.6012,
+      "ood_linear_cka": 0.9267,
+      "ood_centered_cos": 0.7541,
+      "ood_knn10_overlap": 0.5676,
+      "zero_shot_12class_probe_acc_pct": 60.0
+    }
+  },
+  "B_audio_pathway2_whisper_mlp_replacement": {
+    "model": "openai/whisper-tiny",
+    "replaced_layer": "encoder.layers[2].mlp (384 -> 1536 -> 384)",
+    "native_whisper_tiny_12class_acc_pct": 68.33,
+    "deterministic_baselines": {
+      "zero_skip_mlp": {
+        "ood_r2": -3.0264,
+        "spliced_final_cos": 0.4539,
+        "spliced_12class_acc_pct": 23.33
+      },
+      "linear_ridge_cv": {
+        "cv_lam": 50.0,
+        "ood_r2": 0.8195,
+        "spliced_final_cos": 0.98563,
+        "spliced_12class_acc_pct": 68.33
+      }
+    },
+    "three_seed_arms": {
+      "frozen_onn_twin": {
+        "ood_r2": {
+          "mean": 0.8294,
+          "std": 0.0008,
+          "per_seed": [
+            0.829,
+            0.8289,
+            0.8304
+          ]
+        },
+        "spliced_final_cos": {
+          "mean": 0.9851,
+          "std": 0.0001,
+          "per_seed": [
+            0.9851,
+            0.985,
+            0.9851
+          ]
+        },
+        "spliced_12class_acc_pct": {
+          "mean": 67.2222,
+          "std": 0.9622,
+          "per_seed": [
+            66.6667,
+            66.6667,
+            68.3333
+          ]
+        }
+      },
+      "matched_gelu_mlp": {
+        "ood_r2": {
+          "mean": 0.8271,
+          "std": 0.0046,
+          "per_seed": [
+            0.8324,
+            0.8248,
+            0.8241
+          ]
+        },
+        "spliced_final_cos": {
+          "mean": 0.9862,
+          "std": 0.0004,
+          "per_seed": [
+            0.9865,
+            0.9863,
+            0.9858
+          ]
+        },
+        "spliced_12class_acc_pct": {
+          "mean": 68.8889,
+          "std": 0.9622,
+          "per_seed": [
+            70.0,
+            68.3333,
+            68.3333
+          ]
+        }
+      },
+      "sl_asymep_dense_crouzeix": {
+        "ood_r2": {
+          "mean": 0.5368,
+          "std": 0.0397,
+          "per_seed": [
+            0.581,
+            0.5254,
+            0.5042
+          ]
+        },
+        "spliced_final_cos": {
+          "mean": 0.9657,
+          "std": 0.003,
+          "per_seed": [
+            0.9691,
+            0.9645,
+            0.9636
+          ]
+        },
+        "spliced_12class_acc_pct": {
+          "mean": 68.3333,
+          "std": 4.4096,
+          "per_seed": [
+            73.3333,
+            66.6667,
+            65.0
+          ]
+        }
+      },
+      "sl_phase_rot_affine": {
+        "ood_r2": {
+          "mean": 0.6374,
+          "std": 0.0282,
+          "per_seed": [
+            0.6594,
+            0.6057,
+            0.647
+          ]
+        },
+        "spliced_final_cos": {
+          "mean": 0.9714,
+          "std": 0.0027,
+          "per_seed": [
+            0.9736,
+            0.9683,
+            0.9722
+          ]
+        },
+        "spliced_12class_acc_pct": {
+          "mean": 70.0,
+          "std": 3.3333,
+          "per_seed": [
+            73.3333,
+            66.6667,
+            70.0
+          ]
+        }
+      },
+      "sl_p3_resolvent_crouzeix": {
+        "ood_r2": {
+          "mean": 0.4373,
+          "std": 0.0128,
+          "per_seed": [
+            0.4337,
+            0.4515,
+            0.4266
+          ]
+        },
+        "spliced_final_cos": {
+          "mean": 0.9596,
+          "std": 0.0007,
+          "per_seed": [
+            0.9595,
+            0.9604,
+            0.959
+          ]
+        },
+        "spliced_12class_acc_pct": {
+          "mean": 71.6667,
+          "std": 0.0,
+          "per_seed": [
+            71.6667,
+            71.6667,
+            71.6667
+          ]
+        }
+      }
+    }
+  },
+  "C_audio_phase5_streaming_oscillator_shootout": {
+    "seq_len_frames": 40,
+    "n_classes": 12,
+    "arms": {
+      "gdn": {
+        "n_params": 29064,
+        "ood_12class_acc_pct": {
+          "mean": 80.0,
+          "std": 4.4096,
+          "per_seed": [
+            75.0,
+            81.6667,
+            83.3333
+          ]
+        }
+      },
+      "dlinoss": {
+        "n_params": 26464,
+        "ood_12class_acc_pct": {
+          "mean": 78.8889,
+          "std": 3.4694,
+          "per_seed": [
+            80.0,
+            75.0,
+            81.6667
+          ]
+        }
+      },
+      "rgdn_2d": {
+        "n_params": 30240,
+        "ood_12class_acc_pct": {
+          "mean": 78.3333,
+          "std": 5.0,
+          "per_seed": [
+            73.3333,
+            83.3333,
+            78.3333
+          ]
+        }
+      },
+      "rgdn_3d": {
+        "n_params": 31416,
+        "ood_12class_acc_pct": {
+          "mean": 72.2222,
+          "std": 7.5154,
+          "per_seed": [
+            71.6667,
+            65.0,
+            80.0
+          ]
+        }
+      },
+      "rgdn_4d": {
+        "n_params": 31416,
+        "ood_12class_acc_pct": {
+          "mean": 83.3333,
+          "std": 6.0092,
+          "per_seed": [
+            81.6667,
+            90.0,
+            78.3333
+          ]
+        }
+      }
+    }
+  },
+  "elapsed_sec": 253.14,
+  "receipt_sha256": "56bac134ba57288d7a85fe1cd88e6a094e17fcafd57474ab8ed629621989c9bf"
+}

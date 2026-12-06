@@ -164,7 +164,7 @@ class NeuroSymbolicParaboloidV4:
 
 
 # =============================================================================
-# 2. STRICT PREFIX-TRUNCATED FORWARD PASS + REUSABLE `TapReplayEngine` (~10.9x FASTER!)
+# 2. STRICT PREFIX-TRUNCATED FORWARD PASS + REUSABLE `TapReplayEngine` (5.9x-6.8x FASTER!)
 # =============================================================================
 
 _TAP_ENGINES: Dict[Tuple[int, int], TapReplayEngine] = {}
@@ -206,7 +206,7 @@ def replay_from_tap(
     pregate_zsd_hook_fn=None,
     return_slice: Optional[Tuple[int, int]] = None,
 ) -> torch.Tensor:
-    """Upper-stack replay through `layers[tap_layer:] + norm + lm_head` (<= 1 bf16 ULP = 0.015625)."""
+    """Upper-stack replay through `layers[tap_layer:] + norm + lm_head` (<= 2 bf16 ULPs = 0.03125)."""
     return _get_tap_engine(model, layers, tap_layer).replay(
         H_tap_cpu, device, inject_delta=inject_delta, inject_pos=inject_pos,
         pregate_zsd_hook_fn=pregate_zsd_hook_fn, return_slice=return_slice,
@@ -643,7 +643,7 @@ def score_multitoken_seq_ll_and_em(
     """
     Compute:
       1. Exact first-token prob & top-1 hit,
-      2. Exact FULL multi-token sequence log-likelihood in a SINGLE upper-stack replay (10.9x faster when cached!),
+      2. Exact FULL multi-token sequence log-likelihood in a SINGLE upper-stack replay (5.9x-6.8x faster when cached!),
       3. Multi-token greedy generation & Exact Match (EM) against `target_str.strip()`.
     """
     tgt_ids = tokenizer.encode(target_str, add_special_tokens=False)
@@ -1058,7 +1058,7 @@ def main() -> None:
     gate_fit = dormant_gate.fit_f64(torch.stack(u_pos_tr), torch.stack(u_neg_tr))
     print(f"Fitted DormantTriggerGate (matched norm_H features!): {gate_fit}")
 
-    # 4. Pre-cache locked evaluation suites with bit-exact tap states (10.9x faster multi-seed eval!):
+    # 4. Pre-cache locked evaluation suites with bit-exact tap states (5.9x-6.8x faster multi-seed eval!):
     #    S5_v2 (32), S6_v2 (12/K = 48), S7a_v2 (ALL 32 decoupled pairs = 64 swaps), S3b_v2 (ALL 60 unique eval prompts!)
     s5_rows = [r for r in load_jsonl(suites_v2_dir / "s5_v2_semantic_episodic.jsonl") if r["approx_distance_tokens"] == 768][:32]
     s6_all = load_jsonl(suites_v2_dir / "s6_v2_verbatim_needle.jsonl")
@@ -1366,7 +1366,7 @@ def main() -> None:
                     "crouzeix_le_095": max(w_rads) <= 0.95 + 1e-3,
                 }
 
-            # Dual-KL audit on S3b_v2 (seed 0, 10.9x fast bit-exact tap replay!)
+            # Dual-KL audit on S3b_v2 (seed 0, 5.9x-6.8x fast bit-exact tap replay!)
             if sd == seeds[0] and arm in ("deltanet_hard", "dlinoss_hard", "onn_asymep_hard", "onn_asymep_hard_zsd_pregate"):
                 d_kls, f_kls, d_diffs = [], [], []
                 for _ids, l_b, Htap_b, H_n, v_g in s3b_cache:

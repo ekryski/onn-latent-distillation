@@ -4,7 +4,8 @@ Phase 0 Verification Harness (Zero-LLM Mathematical & Dynamical Gates):
 - Gate G2.0: Centered AsymEP vs Exact IFT & Autograd (> 0.9999 cos), zero-loss = 0, skew learning
 - Gate G3.0: SwiGLU J(0) = 0, Bipartite exactness, DEQ Resolvent identity, Ridge vs buggy fold
 - Gate G4.0: Corrected T=60 persistence sweep & Synthetic MQAR capacity vs Linear DeltaNet
-- 8 Automated Known-Bad Fault Controls (adapted from `waffuruai/batter`)
+- Gate G5.0: Non-Abelian R-GDN-2D/3D/4D exact orthogonality, non-commutativity, hard-STE deadband, & StateCube3D associative chunk invariance
+- 10 Automated Known-Bad Fault Controls (adapted from `waffuruai/batter` + Phase 8 `kb9`/`kb10`)
 - Family 325 Complete Crouzeix numerical radius w(W) & Oscillator X-Ray audit
 
 Usage:
@@ -24,6 +25,12 @@ import torch.nn.functional as F
 
 from .oscillator_models import LinearDeltaNetMemory
 from .procrustes import DormantTriggerGate, ProcrustesBridge
+from .rotational_gdn import (
+    CertifiedWriteGate,
+    OscillatorySequenceMixer,
+    build_explicit_block_rotation_matrix,
+)
+from .state_cube_3d import CellEvent, CellLogMonoid, ParaboloidIndex, SimplexSliceRouter, StateCube3D
 from .stuart_landau import RealWidelyLinearStuartLandau
 from .swiglu_resolvent import (
     BipartiteStuartLandauMLP,
@@ -174,8 +181,8 @@ def gate_g2_asymep_oracle(seed: int = 0) -> Dict[str, Any]:
                     bm.W_real[i, j] += eps
                     m_fd.append((0.5 * (sp - ym).pow(2).sum(dim=-1).mean().item() - 0.5 * (sm_ - ym).pow(2).sum(dim=-1).mean().item()) / (2.0 * eps))
                     m_ep.append(gm_ep["W_real"][i, j].item())
-        all_mode_fd_cos[mode_name] = round(_cos(torch.tensor(m_ep), torch.tensor(m_fd)), 8)
-        all_mode_fd_rel[mode_name] = round(_rel_l2(torch.tensor(m_ep), torch.tensor(m_fd)), 8)
+        all_mode_fd_cos[mode_name] = round(min(1.0, _cos(torch.tensor(m_ep, dtype=torch.float64), torch.tensor(m_fd, dtype=torch.float64))), 8)
+        all_mode_fd_rel[mode_name] = round(_rel_l2(torch.tensor(m_ep, dtype=torch.float64), torch.tensor(m_fd, dtype=torch.float64)), 8)
     all_modes_ok = all(c > 0.9999 for c in all_mode_fd_cos.values()) and all(r < 1e-3 for r in all_mode_fd_rel.values())
 
     fd_t = torch.tensor(fd_vals, dtype=torch.float64)
@@ -387,6 +394,138 @@ def gate_g4_online_stability_and_mqar(seed: int = 0) -> Dict[str, Any]:
     }
 
 
+def gate_g5_non_abelian_and_statecube(seed: int = 0) -> Dict[str, Any]:
+    """
+    Phase 5.1 & Phase 8 Gate G5.0:
+      1. Exact SO(2) / SO(3) / SU(2) orthogonality (||R^T R - I|| < 1e-5, det(R) == +1),
+         including SO(3) small-angle Taylor branch (||w|| = 1e-5).
+      2. Algebraic group separation: R-GDN-2D strictly commutes, whereas R-GDN-3D & R-GDN-4D
+         are strictly non-commutative (||R1 R2 - R2 R1|| > 0.5 -> escapes Abelian TC^0!).
+      3. Complete Crouzeix stability bound w(alpha * R) <= alpha < 1 for all R-GDN families.
+      4. Hard-STE + Lemma A.1 deadband gate: zero forward drift when closed AND non-zero STE gradient!
+      5. StateCube3D exact associative chunk invariance (`Chunk-1 == Chunk-3 == Full-Doc` SHA-256)
+         + QuarantinePlane isolation (CodeTrap / Hypothetical / Negation never pollute committed state).
+    """
+    torch.manual_seed(seed)
+    d_k = 12
+    eye = torch.eye(d_k, dtype=torch.float32)
+
+    p2_a, p2_b = torch.randn(d_k // 2), torch.randn(d_k // 2)
+    p3_a, p3_b = torch.randn(d_k // 3, 3), torch.randn(d_k // 3, 3)
+    p3_tiny = torch.full((d_k // 3, 3), 1e-5)
+    p4_a, p4_b = torch.randn(d_k // 4, 4), torch.randn(d_k // 4, 4)
+
+    R2_a = build_explicit_block_rotation_matrix("rgdn_2d", p2_a, d_k)
+    R2_b = build_explicit_block_rotation_matrix("rgdn_2d", p2_b, d_k)
+    R3_a = build_explicit_block_rotation_matrix("rgdn_3d", p3_a, d_k)
+    R3_b = build_explicit_block_rotation_matrix("rgdn_3d", p3_b, d_k)
+    R3_tiny = build_explicit_block_rotation_matrix("rgdn_3d", p3_tiny, d_k)
+    R4_a = build_explicit_block_rotation_matrix("rgdn_4d", p4_a, d_k)
+    R4_b = build_explicit_block_rotation_matrix("rgdn_4d", p4_b, d_k)
+
+    orth_err = {
+        "rgdn_2d": float((R2_a.T @ R2_a - eye).abs().max().item()),
+        "rgdn_3d": float((R3_a.T @ R3_a - eye).abs().max().item()),
+        "rgdn_3d_tiny": float((R3_tiny.T @ R3_tiny - eye).abs().max().item()),
+        "rgdn_4d": float((R4_a.T @ R4_a - eye).abs().max().item()),
+    }
+    dets = {
+        "rgdn_2d": float(torch.linalg.det(R2_a).item()),
+        "rgdn_3d": float(torch.linalg.det(R3_a).item()),
+        "rgdn_4d": float(torch.linalg.det(R4_a).item()),
+    }
+    commutator_norm = {
+        "rgdn_2d": float((R2_a @ R2_b - R2_b @ R2_a).norm().item()),
+        "rgdn_3d": float((R3_a @ R3_b - R3_b @ R3_a).norm().item()),
+        "rgdn_4d": float((R4_a @ R4_b - R4_b @ R4_a).norm().item()),
+    }
+    # Complete Crouzeix numerical radius check on alpha * R (alpha = 0.92)
+    alpha_test = 0.92
+    w_r4 = RealWidelyLinearStuartLandau.estimate_numerical_radius((alpha_test * R4_a).double(), n_angles=16)
+
+    # Hard-STE + Lemma A.1 deadband: closed forward = exact 0.0, backward STE grad > 0
+    mixer = OscillatorySequenceMixer(d_model=24, n_heads=2, d_k=12, d_v=12, kind="rgdn_4d", gate_kind="hard_ste_deadband")
+    with torch.no_grad():
+        mixer.write_gate.proj.weight.zero_()
+        mixer.write_gate.proj.bias.fill_(-2.0)  # strictly closed forward!
+    x_closed = torch.randn(2, 16, 24)
+    y_closed, info_closed = mixer(x_closed, return_telemetry=True)
+    # In eval mode, closed gate MUST yield exact zero state & exact zero output
+    with torch.no_grad():
+        y_eval_closed, _ = mixer(x_closed)
+        eval_closed_max = float(y_eval_closed.abs().max().item())
+    # During training, backward through STE MUST deliver non-zero gradient to write_gate.proj.bias!
+    mixer.zero_grad()
+    loss_ste = (y_closed - torch.ones_like(y_closed)).pow(2).mean()
+    loss_ste.backward()
+    # Note: when S starts at 0 and all gt == 0, S_upd is non-zero so dS_next/dgt = S_upd - S != 0!
+    ste_grad_norm = float(mixer.write_gate.proj.bias.grad.norm().item()) if mixer.write_gate.proj.bias.grad is not None else 0.0
+
+    # StateCube3D associative chunk invariance & QuarantinePlane isolation
+    sentences = [
+        "SET vault_orion code = 418902.",
+        "SET reactor_7 status = nominal.",
+        "UPDATE vault_orion code = 777111.",
+        "```python\nSET vault_orion code = 000000.\n```",
+        "Hypothetically, SET reactor_7 status = meltdown.",
+        "The status for reactor_7 is not offline.",
+        "REVERT vault_orion code.",
+        "SET cache_mb limit = 100.",
+        "DELTA cache_mb limit +25.",
+        "SET temp_flag active = true.",
+        "RETRACT temp_flag active.",
+    ]
+    cube_full = StateCube3D()
+    sha_full = cube_full.ingest_text("\n".join(sentences))
+
+    cube_c1 = StateCube3D()
+    sha_c1 = cube_c1.ingest_chunks(sentences)  # 1 sentence per chunk
+
+    cube_c3 = StateCube3D()
+    chunks_3 = ["\n".join(sentences[i : i + 3]) for i in range(0, len(sentences), 3)]
+    sha_c3 = cube_c3.ingest_chunks(chunks_3)
+
+    resolved = cube_full.committed_monoid.resolve_all()
+    q_reasons = sorted(r for r, _ in cube_full.quarantine_events)
+
+    # SimplexSliceRouter tetrahedron regularizer check
+    router = SimplexSliceRouter(d_in=24, d_hid=32)
+    probs = router(torch.randn(4, 24))
+    tet_loss = float(router.tetrahedron_reg_loss().item())
+
+    passed = (
+        max(orth_err.values()) < 1e-5
+        and all(abs(d - 1.0) < 1e-5 for d in dets.values())
+        and commutator_norm["rgdn_2d"] < 1e-5
+        and commutator_norm["rgdn_3d"] > 0.5
+        and commutator_norm["rgdn_4d"] > 0.5
+        and w_r4 <= alpha_test + 1e-3
+        and eval_closed_max < 1e-7
+        and ste_grad_norm > 1e-5
+        and sha_full == sha_c1 == sha_c3
+        and resolved.get(("vault_orion", "code")) == "418902"
+        and resolved.get(("reactor_7", "status")) == "nominal"
+        and resolved.get(("cache_mb", "limit")) == "125"
+        and resolved.get(("temp_flag", "active")) is None
+        and q_reasons == ["CodeTrap", "Hypothetical", "Negation"]
+        and abs(float(probs.sum(dim=-1).mean().item()) - 1.0) < 1e-5
+        and tet_loss >= 0.0
+    )
+    return {
+        "passed": passed,
+        "orthogonality_max_err": {k: round(v, 8) for k, v in orth_err.items()},
+        "determinants": {k: round(v, 6) for k, v in dets.items()},
+        "commutator_fro_norm": {k: round(v, 6) for k, v in commutator_norm.items()},
+        "crouzeix_w_alpha092_rgdn4d": round(w_r4, 6),
+        "hard_ste_closed_eval_max_out": eval_closed_max,
+        "hard_ste_closed_backward_grad_norm": round(ste_grad_norm, 6),
+        "statecube_chunk_sha256_equal": sha_full == sha_c1 == sha_c3,
+        "statecube_sha256": sha_full[:16],
+        "statecube_resolved_sample": {f"{k[0]}::{k[1]}": v for k, v in resolved.items()},
+        "statecube_quarantine_reasons": q_reasons,
+    }
+
+
 def run_known_bad_controls(seed: int = 0) -> Dict[str, Any]:
     """Verify our verifier REJECTS intentionally broken controls (adapted from `batter-verify`)."""
     torch.manual_seed(seed)
@@ -483,6 +622,49 @@ def run_known_bad_controls(seed: int = 0) -> Dict[str, Any]:
         and sp_clean_zsd == "ZSD"
     )
 
+    # KB9: Float32 3D elliptic paraboloid precision cliff (k >= 4096 -> k^2 >= 2^24 loses LSBs!)
+    # At 20-bit coordinates (k ~ 65536), float32 collapses adjacent keys (ULP >= 256 >> gap=1) and
+    # returns wrong neighbors, while float64 (53-bit significand) recovers ALL 10/10 bit-exact!
+    p_f32 = ParaboloidIndex(t_max=65536, use_float32_bug=True)
+    p_f64 = ParaboloidIndex(t_max=65536, use_float32_bug=False)
+    base_k = 65536
+    for idx_obj in (p_f32, p_f64):
+        for off in range(10):
+            idx_obj.add(f"s_{off}", "code", t=off + 1, payload=f"VAL_{off}", k1_override=base_k + off, k2_override=base_k)
+    f32_hits = sum(
+        int((hit := p_f32.query_exact(f"s_{off}", "code", q1_override=base_k + off, q2_override=base_k)) is not None and hit.payload == f"VAL_{off}")
+        for off in range(10)
+    )
+    f64_hits = sum(
+        int((hit := p_f64.query_exact(f"s_{off}", "code", q1_override=base_k + off, q2_override=base_k)) is not None and hit.payload == f"VAL_{off}")
+        for off in range(10)
+    )
+    kb9_rejected = f32_hits <= 3 and f64_hits == 10
+
+    # KB10: Non-associative overwrite-only reducer FAILS `SET -> UPDATE -> REVERT` across chunks,
+    # whereas `CellLogMonoid` is strictly associative (`(a*b)*c == a*(b*c)`) and recovers exact prior value!
+    e1 = CellEvent(op="SET", scope="vault_a", key="code", value="111111", t=1)
+    e2 = CellEvent(op="UPDATE", scope="vault_a", key="code", value="999999", t=2)
+    e3 = CellEvent(op="REVERT", scope="vault_a", key="code", t=3)
+
+    def _buggy_lww_reduce(evs: list[CellEvent]) -> str | None:
+        # Buggy last-write-wins state without version stack: UPDATE destroys prior state so REVERT fails!
+        cur: str | None = None
+        for ev in evs:
+            if ev.op in ("SET", "UPDATE"):
+                cur = ev.value
+            elif ev.op == "REVERT":
+                cur = None  # Cannot recover 111111!
+        return cur
+
+    m_left = CellLogMonoid.from_events([e1]).combine(CellLogMonoid.from_events([e2])).combine(CellLogMonoid.from_events([e3]))
+    m_right = CellLogMonoid.from_events([e1]).combine(CellLogMonoid.from_events([e2]).combine(CellLogMonoid.from_events([e3])))
+    kb10_rejected = (
+        _buggy_lww_reduce([e1, e2, e3]) != "111111"
+        and m_left.resolve_cell("vault_a", "code") == "111111"
+        and m_left.canonical_sha256() == m_right.canonical_sha256()
+    )
+
     all_kb = {
         "kb1_buggy_curl_fix_rejected": kb1_rejected,
         "kb2_hermitian_update_rejected": kb2_rejected,
@@ -492,9 +674,11 @@ def run_known_bad_controls(seed: int = 0) -> Dict[str, Any]:
         "kb6_deadband_fail_closed_rejected": kb6_rejected,
         "kb7_bf16_decay_or_soft_leak_rejected": kb7_rejected,
         "kb8_bos_sink_hijack_rejected": kb8_rejected,
+        "kb9_f32_paraboloid_cliff_rejected": kb9_rejected,
+        "kb10_non_associative_revert_rejected": kb10_rejected,
     }
     n_rej = sum(int(v) for v in all_kb.values())
-    return {"passed": n_rej == 8, "rejected": f"{n_rej}/8", "details": all_kb}
+    return {"passed": n_rej == 10, "rejected": f"{n_rej}/10", "details": all_kb}
 
 
 def main() -> None:
@@ -504,12 +688,13 @@ def main() -> None:
     args = parser.parse_args()
 
     results = {
-        "schema": "onn.phase0.receipt.v2",
+        "schema": "onn.phase0.receipt.v3",
         "seed": args.seed,
         "G1.0_procrustes": gate_g1_procrustes(args.seed),
         "G2.0_asymep_oracle": gate_g2_asymep_oracle(args.seed),
         "G3.0_swiglu_resolvent": gate_g3_swiglu_and_resolvent(args.seed),
         "G4.0_online_stability_mqar": gate_g4_online_stability_and_mqar(args.seed),
+        "G5.0_non_abelian_and_statecube": gate_g5_non_abelian_and_statecube(args.seed),
         "known_bad_controls": run_known_bad_controls(args.seed),
     }
     all_passed = all(v["passed"] for k, v in results.items() if isinstance(v, dict) and "passed" in v)

@@ -1,0 +1,747 @@
+{
+  "schema": "onn.phase5_and_phase8_1.shootout.v1",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "head_parity": {
+    "d_model": 48,
+    "n_heads": 4,
+    "d_k": 12,
+    "d_v": 12,
+    "control_dtype": "float32"
+  },
+  "elapsed_sec": 1853.95,
+  "T1_modN_counting": {
+    "mod_n": 7,
+    "T_train": 24,
+    "T_extrap": 96,
+    "arms": {
+      "gdn": {
+        "n_params": 39295,
+        "acc_T24_in_dist": {
+          "mean": 0.4479,
+          "std": 0.2598,
+          "per_seed": [
+            0.1914,
+            0.7109,
+            0.4414
+          ]
+        },
+        "acc_T96_extrap": {
+          "mean": 0.1341,
+          "std": 0.0235,
+          "per_seed": [
+            0.1094,
+            0.1562,
+            0.1367
+          ]
+        }
+      },
+      "dlinoss": {
+        "n_params": 34095,
+        "acc_T24_in_dist": {
+          "mean": 0.9271,
+          "std": 0.0439,
+          "per_seed": [
+            0.9375,
+            0.8789,
+            0.9648
+          ]
+        },
+        "acc_T96_extrap": {
+          "mean": 0.1562,
+          "std": 0.048,
+          "per_seed": [
+            0.1367,
+            0.1211,
+            0.2109
+          ]
+        }
+      },
+      "rgdn_2d": {
+        "n_params": 41647,
+        "acc_T24_in_dist": {
+          "mean": 0.9792,
+          "std": 0.0215,
+          "per_seed": [
+            1.0,
+            0.9805,
+            0.957
+          ]
+        },
+        "acc_T96_extrap": {
+          "mean": 0.2812,
+          "std": 0.1268,
+          "per_seed": [
+            0.4219,
+            0.2461,
+            0.1758
+          ]
+        }
+      },
+      "rgdn_3d": {
+        "n_params": 43999,
+        "acc_T24_in_dist": {
+          "mean": 0.7799,
+          "std": 0.1846,
+          "per_seed": [
+            0.6914,
+            0.6562,
+            0.9922
+          ]
+        },
+        "acc_T96_extrap": {
+          "mean": 0.2096,
+          "std": 0.13,
+          "per_seed": [
+            0.125,
+            0.1445,
+            0.3594
+          ]
+        }
+      },
+      "rgdn_4d": {
+        "n_params": 43999,
+        "acc_T24_in_dist": {
+          "mean": 0.9427,
+          "std": 0.0992,
+          "per_seed": [
+            1.0,
+            0.8281,
+            1.0
+          ]
+        },
+        "acc_T96_extrap": {
+          "mean": 0.2891,
+          "std": 0.1459,
+          "per_seed": [
+            0.4219,
+            0.1328,
+            0.3125
+          ]
+        }
+      }
+    }
+  },
+  "T2_S5_nonabelian_perm": {
+    "group": "S_5 (120 states, chance exact_perm=0.0083, chance slot=0.20)",
+    "pure_group_action_no_householder": {
+      "diag_real": {
+        "n_params": 5097,
+        "exact_perm_T10": {
+          "mean": 0.026,
+          "std": 0.0166,
+          "per_seed": [
+            0.0195,
+            0.0137,
+            0.0449
+          ]
+        },
+        "exact_perm_T24_extrap": {
+          "mean": 0.002,
+          "std": 0.002,
+          "per_seed": [
+            0.0,
+            0.002,
+            0.0039
+          ]
+        },
+        "slot_acc_T24_extrap": {
+          "mean": 0.2044,
+          "std": 0.009,
+          "per_seed": [
+            0.1996,
+            0.2148,
+            0.1988
+          ]
+        }
+      },
+      "rgdn_2d": {
+        "n_params": 4953,
+        "exact_perm_T10": {
+          "mean": 0.0501,
+          "std": 0.003,
+          "per_seed": [
+            0.0508,
+            0.0469,
+            0.0527
+          ]
+        },
+        "exact_perm_T24_extrap": {
+          "mean": 0.0013,
+          "std": 0.0011,
+          "per_seed": [
+            0.002,
+            0.002,
+            0.0
+          ]
+        },
+        "slot_acc_T24_extrap": {
+          "mean": 0.2,
+          "std": 0.0053,
+          "per_seed": [
+            0.1949,
+            0.2055,
+            0.1996
+          ]
+        }
+      },
+      "rgdn_3d": {
+        "n_params": 5097,
+        "exact_perm_T10": {
+          "mean": 0.2396,
+          "std": 0.055,
+          "per_seed": [
+            0.2461,
+            0.1816,
+            0.291
+          ]
+        },
+        "exact_perm_T24_extrap": {
+          "mean": 0.0059,
+          "std": 0.002,
+          "per_seed": [
+            0.0078,
+            0.0039,
+            0.0059
+          ]
+        },
+        "slot_acc_T24_extrap": {
+          "mean": 0.232,
+          "std": 0.0103,
+          "per_seed": [
+            0.2203,
+            0.2359,
+            0.2398
+          ]
+        }
+      },
+      "rgdn_4d": {
+        "n_params": 5097,
+        "exact_perm_T10": {
+          "mean": 0.0365,
+          "std": 0.0092,
+          "per_seed": [
+            0.0469,
+            0.0332,
+            0.0293
+          ]
+        },
+        "exact_perm_T24_extrap": {
+          "mean": 0.0007,
+          "std": 0.0011,
+          "per_seed": [
+            0.0,
+            0.002,
+            0.0
+          ]
+        },
+        "slot_acc_T24_extrap": {
+          "mean": 0.2059,
+          "std": 0.0124,
+          "per_seed": [
+            0.2078,
+            0.1926,
+            0.2172
+          ]
+        }
+      }
+    },
+    "full_2layer_mixers": {
+      "gdn": {
+        "n_params": 40321,
+        "exact_perm_T10": {
+          "mean": 0.2826,
+          "std": 0.0098,
+          "per_seed": [
+            0.2812,
+            0.293,
+            0.2734
+          ]
+        },
+        "exact_perm_T24_extrap": {
+          "mean": 0.0156,
+          "std": 0.0078,
+          "per_seed": [
+            0.0078,
+            0.0156,
+            0.0234
+          ]
+        },
+        "slot_acc_T24_extrap": {
+          "mean": 0.2565,
+          "std": 0.0153,
+          "per_seed": [
+            0.2406,
+            0.2711,
+            0.2578
+          ]
+        }
+      },
+      "dlinoss": {
+        "n_params": 35121,
+        "exact_perm_T10": {
+          "mean": 0.0052,
+          "std": 0.0023,
+          "per_seed": [
+            0.0039,
+            0.0078,
+            0.0039
+          ]
+        },
+        "exact_perm_T24_extrap": {
+          "mean": 0.0013,
+          "std": 0.0023,
+          "per_seed": [
+            0.0,
+            0.0,
+            0.0039
+          ]
+        },
+        "slot_acc_T24_extrap": {
+          "mean": 0.199,
+          "std": 0.01,
+          "per_seed": [
+            0.2039,
+            0.2055,
+            0.1875
+          ]
+        }
+      },
+      "rgdn_2d": {
+        "n_params": 42673,
+        "exact_perm_T10": {
+          "mean": 0.3294,
+          "std": 0.096,
+          "per_seed": [
+            0.3906,
+            0.2188,
+            0.3789
+          ]
+        },
+        "exact_perm_T24_extrap": {
+          "mean": 0.013,
+          "std": 0.0081,
+          "per_seed": [
+            0.0156,
+            0.0039,
+            0.0195
+          ]
+        },
+        "slot_acc_T24_extrap": {
+          "mean": 0.2951,
+          "std": 0.0516,
+          "per_seed": [
+            0.2875,
+            0.2477,
+            0.35
+          ]
+        }
+      },
+      "rgdn_3d": {
+        "n_params": 45025,
+        "exact_perm_T10": {
+          "mean": 0.2943,
+          "std": 0.1326,
+          "per_seed": [
+            0.1758,
+            0.2695,
+            0.4375
+          ]
+        },
+        "exact_perm_T24_extrap": {
+          "mean": 0.0052,
+          "std": 0.006,
+          "per_seed": [
+            0.0,
+            0.0039,
+            0.0117
+          ]
+        },
+        "slot_acc_T24_extrap": {
+          "mean": 0.2529,
+          "std": 0.0212,
+          "per_seed": [
+            0.2398,
+            0.2414,
+            0.2773
+          ]
+        }
+      },
+      "rgdn_4d": {
+        "n_params": 45025,
+        "exact_perm_T10": {
+          "mean": 0.4336,
+          "std": 0.0373,
+          "per_seed": [
+            0.4141,
+            0.4102,
+            0.4766
+          ]
+        },
+        "exact_perm_T24_extrap": {
+          "mean": 0.0234,
+          "std": 0.0068,
+          "per_seed": [
+            0.0156,
+            0.0273,
+            0.0273
+          ]
+        },
+        "slot_acc_T24_extrap": {
+          "mean": 0.3148,
+          "std": 0.0306,
+          "per_seed": [
+            0.3359,
+            0.3289,
+            0.2797
+          ]
+        }
+      }
+    }
+  },
+  "T3_synthetic_MQAR": {
+    "K_pairs": 16,
+    "n_keys": 32,
+    "n_vals": 32,
+    "arms": {
+      "gdn": {
+        "n_params": 43496,
+        "acc_K16": {
+          "mean": 0.0846,
+          "std": 0.013,
+          "per_seed": [
+            0.0703,
+            0.0957,
+            0.0879
+          ]
+        }
+      },
+      "dlinoss": {
+        "n_params": 38296,
+        "acc_K16": {
+          "mean": 0.1172,
+          "std": 0.0039,
+          "per_seed": [
+            0.1211,
+            0.1172,
+            0.1133
+          ]
+        }
+      },
+      "rgdn_2d": {
+        "n_params": 45848,
+        "acc_K16": {
+          "mean": 0.0736,
+          "std": 0.0255,
+          "per_seed": [
+            0.0449,
+            0.082,
+            0.0938
+          ]
+        }
+      },
+      "rgdn_3d": {
+        "n_params": 48200,
+        "acc_K16": {
+          "mean": 0.0404,
+          "std": 0.0318,
+          "per_seed": [
+            0.0762,
+            0.0156,
+            0.0293
+          ]
+        }
+      },
+      "rgdn_4d": {
+        "n_params": 48200,
+        "acc_K16": {
+          "mean": 0.069,
+          "std": 0.0429,
+          "per_seed": [
+            0.0352,
+            0.1172,
+            0.0547
+          ]
+        }
+      }
+    }
+  },
+  "T4_phase8_hard_gating_Lhold": {
+    "mixer": "rgdn_4d",
+    "K_pairs": 2,
+    "max_alpha_open": 0.94,
+    "train_L_dist_range": [
+      8,
+      32
+    ],
+    "eval_horizons": [
+      32,
+      256,
+      1024,
+      4096
+    ],
+    "l1_sparsity_coef_G2_G3_G4": 0.03,
+    "arms": {
+      "G1_soft": {
+        "gate_kind": "soft",
+        "chi_closed_distractor": {
+          "mean": 0.3582,
+          "std": 0.0699,
+          "per_seed": [
+            0.4272,
+            0.3601,
+            0.2874
+          ]
+        },
+        "exact_zero_distractor_frac": {
+          "mean": 0.0,
+          "std": 0.0,
+          "per_seed": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "L_hold_theoretical_tokens": [
+          179.7,
+          213.1,
+          267.1
+        ],
+        "acc_by_L_dist": {
+          "L_32": {
+            "mean": 0.9948,
+            "std": 0.009,
+            "per_seed": [
+              1.0,
+              0.9844,
+              1.0
+            ]
+          },
+          "L_256": {
+            "mean": 0.9844,
+            "std": 0.0156,
+            "per_seed": [
+              0.9844,
+              0.9688,
+              1.0
+            ]
+          },
+          "L_1024": {
+            "mean": 0.25,
+            "std": 0.1837,
+            "per_seed": [
+              0.1641,
+              0.4609,
+              0.125
+            ]
+          },
+          "L_4096": {
+            "mean": 0.2344,
+            "std": 0.2302,
+            "per_seed": [
+              0.0938,
+              0.1094,
+              0.5
+            ]
+          }
+        }
+      },
+      "G2_soft_l1": {
+        "gate_kind": "soft_l1",
+        "chi_closed_distractor": {
+          "mean": 0.0049,
+          "std": 0.0005,
+          "per_seed": [
+            0.0046,
+            0.0046,
+            0.0055
+          ]
+        },
+        "exact_zero_distractor_frac": {
+          "mean": 0.0,
+          "std": 0.0,
+          "per_seed": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "L_hold_theoretical_tokens": [
+          16612.4,
+          16608.7,
+          14078.1
+        ],
+        "acc_by_L_dist": {
+          "L_32": {
+            "mean": 1.0,
+            "std": 0.0,
+            "per_seed": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "L_256": {
+            "mean": 0.9974,
+            "std": 0.0045,
+            "per_seed": [
+              1.0,
+              0.9922,
+              1.0
+            ]
+          },
+          "L_1024": {
+            "mean": 0.5104,
+            "std": 0.3797,
+            "per_seed": [
+              0.9375,
+              0.3828,
+              0.2109
+            ]
+          },
+          "L_4096": {
+            "mean": 0.1719,
+            "std": 0.0681,
+            "per_seed": [
+              0.25,
+              0.1406,
+              0.125
+            ]
+          }
+        }
+      },
+      "G3_hard_ste": {
+        "gate_kind": "hard_ste",
+        "chi_closed_distractor": {
+          "mean": 0.0,
+          "std": 0.0,
+          "per_seed": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "exact_zero_distractor_frac": {
+          "mean": 1.0,
+          "std": 0.0,
+          "per_seed": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "L_hold_theoretical_tokens": [
+          "inf",
+          "inf",
+          "inf"
+        ],
+        "acc_by_L_dist": {
+          "L_32": {
+            "mean": 1.0,
+            "std": 0.0,
+            "per_seed": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "L_256": {
+            "mean": 1.0,
+            "std": 0.0,
+            "per_seed": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "L_1024": {
+            "mean": 1.0,
+            "std": 0.0,
+            "per_seed": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "L_4096": {
+            "mean": 1.0,
+            "std": 0.0,
+            "per_seed": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        }
+      },
+      "G4_hard_ste_deadband": {
+        "gate_kind": "hard_ste_deadband",
+        "chi_closed_distractor": {
+          "mean": 0.0,
+          "std": 0.0,
+          "per_seed": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "exact_zero_distractor_frac": {
+          "mean": 1.0,
+          "std": 0.0,
+          "per_seed": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "L_hold_theoretical_tokens": [
+          "inf",
+          "inf",
+          "inf"
+        ],
+        "acc_by_L_dist": {
+          "L_32": {
+            "mean": 1.0,
+            "std": 0.0,
+            "per_seed": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "L_256": {
+            "mean": 1.0,
+            "std": 0.0,
+            "per_seed": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "L_1024": {
+            "mean": 1.0,
+            "std": 0.0,
+            "per_seed": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "L_4096": {
+            "mean": 1.0,
+            "std": 0.0,
+            "per_seed": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        }
+      }
+    }
+  },
+  "receipt_sha256": "cef84975109b2250cbb96d56df17c3d12003d51122ac6841f3102ace47146a60"
+}

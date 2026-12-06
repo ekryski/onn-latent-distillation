@@ -10,8 +10,8 @@ Key Fixes Verified Here:
      `equilibrium_exact`) on both single-layer L12 and 4-layer compounding L10..L13.
   3. Properly centered Ridge with intercept & wide-grid CV-tuned regularization (`0.1..5000`)
      + matched-parameter backprop GELU/SwiGLU MLPs across 3 independent seeds (0, 1, 2) trained
-     for 400 steps (~5.2 epochs) with mean +/- std and paired permutation p-values!
-  4. Fair equal-240-step 4-way injection ablation (`additive`, `phase_rot`, `freq_mod` with fixed
+     for 250 steps (~3.23 epochs) with mean +/- std and paired permutation p-values!
+  4. Fair equal-160-step 4-way injection ablation (`additive`, `phase_rot`, `freq_mod` with fixed
      frequency preconditioner, and FIXED `input_gated`) with an actual 2-scalar affine readout
      `(a * s* + b * x)` optimized jointly with centered AsymEP!
   5. Clean Cross-Model Pathway 1 Swap (`Qwen3-0.6B` L26 <-> `Qwen3.5-0.8B` L21) using strictly
@@ -197,7 +197,7 @@ def run_p2_p3_clean(model, tokenizer, prose_dir: pathlib.Path, device: torch.dev
     det_res["bipartite_sl_iterative_25steps"] = {"max_relax_residual": round(bip_max_res[0], 8), "spliced": sp_bip}
     print(f"  [bipartite_sl_iter25] max_res={bip_max_res[0]:.2e} dPPL={sp_bip['delta_ppl']:+.4f} KL={sp_bip['kl']:.6f}")
 
-    # 2. Multi-Seed Steelman Comparison (`seeds = [0, 1, 2]`, matched ~1.05M params, identical 80 steps!)
+    # 2. Multi-Seed Steelman Comparison (`seeds = [0, 1, 2]`, matched ~1.05M params, identical `steps`!)
     seed_arms = ["frozen_onn_twin", "matched_gelu_mlp", "matched_swiglu_mlp", "sl_asymep_dense_crouzeix", "sl_p3_resolvent_crouzeix", "sl_asymep_knockout_W0"]
     per_seed_records: Dict[str, List[Dict[str, Any]]] = {k: [] for k in seed_arms}
     seed0_nlls: Dict[str, List[float]] = {}

@@ -29,6 +29,22 @@ from .oscillator_models import (
     LinearDeltaNetMemory,
 )
 from .tap_replay import TapReplayEngine
+from .rotational_gdn import (
+    CertifiedWriteGate,
+    OscillatorySequenceMixer,
+    apply_rot_2d_rows,
+    apply_rot_3d_rows,
+    apply_rot_4d_rows,
+    build_explicit_block_rotation_matrix,
+)
+from .state_cube_3d import (
+    CellEvent,
+    CellLogMonoid,
+    ParaboloidIndex,
+    SimplexSliceRouter,
+    StateCube3D,
+    fnv1a_20bit,
+)
 
 __all__ = [
     "RealWidelyLinearStuartLandau",
@@ -54,4 +70,16 @@ __all__ = [
     "DelayCoupledSL",
     "LinearDeltaNetMemory",
     "TapReplayEngine",
+    "CertifiedWriteGate",
+    "OscillatorySequenceMixer",
+    "apply_rot_2d_rows",
+    "apply_rot_3d_rows",
+    "apply_rot_4d_rows",
+    "build_explicit_block_rotation_matrix",
+    "CellEvent",
+    "CellLogMonoid",
+    "ParaboloidIndex",
+    "SimplexSliceRouter",
+    "StateCube3D",
+    "fnv1a_20bit",
 ]

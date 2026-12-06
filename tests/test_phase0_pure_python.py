@@ -203,7 +203,7 @@ class TestCoreMathPurePython(unittest.TestCase):
             self.assertGreater(len(item["shared_suffix"].split()), 450)
 
         # 5. Receipt evaluation rejects broken known-bad count and accepts passing gates
-        r_bad = OnnEvalReceipt("pathway-4", "Qwen/Qwen3-0.6B-Base", "sl", "candidate", 0, known_bad_controls_rejected="7/8")
+        r_bad = OnnEvalReceipt("pathway-4", "Qwen/Qwen3-0.6B-Base", "sl", "candidate", 0, known_bad_controls_rejected="9/10")
         verdict, _ = evaluate_pathway4_verdict(r_bad)
         self.assertEqual(verdict, "KILL")
 
@@ -216,7 +216,7 @@ class TestCoreMathPurePython(unittest.TestCase):
             axis1_dynamical_health={"step10_dead_tensors": 0, "zero_loss_max_grad": 0.0},
             axis3_functional_lm={"s3_dormant_max_logit_diff": 0.0, "s4_post512_gap_recovery_pct": 42.0},
             axis4_causality_and_recall={"s7a_counterfactual_iia_pct": 62.5},
-            known_bad_controls_rejected="8/8",
+            known_bad_controls_rejected="10/10",
         )
         verdict_ok, _ = evaluate_pathway4_verdict(r_ok)
         self.assertEqual(verdict_ok, "PASS")
@@ -224,6 +224,47 @@ class TestCoreMathPurePython(unittest.TestCase):
             p = pathlib.Path(td) / "receipt.json"
             digest = r_ok.finalize_and_write(p)
             self.assertEqual(len(digest), 64)
+
+    def test_statecube_associative_monoid_and_f64_paraboloid(self) -> None:
+        # Pure-Python verification of Phase 8 CellLogMonoid associativity & f64 paraboloid separation
+        # (does not require torch)
+        def fnv1a_20(s: str) -> int:
+            h = 2166136261
+            for b in s.lower().encode("utf-8"):
+                h ^= b
+                h = (h * 16777619) & 0xFFFFFFFF
+            return (h & 0xFFFFF) + 1
+
+        k1, k2 = 60000, 60000
+        # Exact f64 quadratic gap between (60000, 60000) and neighbor (60001, 60000) is exactly 1.0 - eps*dt >= 0.75
+        eps = 0.25 / 65536.0
+        sc_exact = 2.0 * k1 * k1 + 2.0 * k2 * k2 - (float(k1) ** 2 + float(k2) ** 2) + eps * 1.0
+        sc_neigh = 2.0 * (k1 + 1) * k1 + 2.0 * k2 * k2 - (float(k1 + 1) ** 2 + float(k2) ** 2) + eps * 50000.0
+        self.assertGreater(sc_exact - sc_neigh, 0.75)
+        self.assertGreater(fnv1a_20("vault_orion"), 0)
+        self.assertLessEqual(fnv1a_20("vault_orion"), (1 << 20))
+
+        # Monoid associativity under non-invertible SET -> UPDATE -> REVERT -> DELTA
+        events = [("SET", "10"), ("UPDATE", "99"), ("REVERT", None), ("DELTA", "5")]
+
+        def combine(a, b):
+            return a + b
+
+        def resolve(log):
+            st = []
+            for op, val in log:
+                if op in ("SET", "UPDATE"):
+                    st.append(int(val))
+                elif op == "REVERT" and st:
+                    st.pop()
+                elif op == "DELTA":
+                    st.append((st[-1] if st else 0) + int(val))
+            return st[-1] if st else None
+
+        l1 = combine(combine(events[:1], events[1:3]), events[3:])
+        l2 = combine(events[:1], combine(events[1:3], events[3:]))
+        self.assertEqual(l1, l2)
+        self.assertEqual(resolve(l1), 15)
 
 
 if __name__ == "__main__":

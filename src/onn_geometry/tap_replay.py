@@ -7,10 +7,10 @@ interventions, multi-arm evaluations, upper-layer exact Jacobians, and ZSD head 
 training replay ONLY `layers[tap_layer:] + norm + lm_head` instead of re-running frozen
 early layers (15 of Qwen3.5's 18 Gated DeltaNet layers).
 
-Empirically verified on Qwen/Qwen3.5-0.8B (MPS bfloat16, T=512):
-  - Speedup: ~10.9x faster than full 24-layer forward pass
-  - Numerical fidelity: exact (0.00000000 max diff for full lm_head; <= 1 bf16 ULP = 0.015625
-    when slicing the single target token before lm_head, cos > 0.999999)
+Empirically verified on Qwen/Qwen3.5-0.8B (MPS bfloat16, MPS-synchronized, L20..L23 vs full 24L):
+  - Speedup: 5.94x (T=128), 6.72x (T=512), 6.84x (T=768) faster than full 24-layer forward pass
+  - Numerical fidelity: exact (0.00000000 max diff for full lm_head; <= 2 bf16 ULPs = 0.03125
+    when slicing the single target token before lm_head, cos = 1.000000)
 """
 
 from __future__ import annotations

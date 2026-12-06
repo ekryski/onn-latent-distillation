@@ -430,7 +430,7 @@ class RealWidelyLinearStuartLandau(nn.Module):
                 corr = self.vjp_at(s_flat, delta, x_flat) - self.jvp_at(s_flat, delta, x_flat)
                 return self.vector_field(s, x_flat) + corr - (sign * beta_nudge) * g_flat
 
-            precond_nudge = lambda s: torch.minimum(self._radial_precond(s), h_star)
+            precond_nudge = lambda s: torch.minimum(self._radial_precond(s, x_ref=x_flat), h_star)
             s_pos, res_p, it_p = self.anderson_solve(
                 lambda s: f_nudged(s, +1.0),
                 s_flat,

@@ -36,6 +36,10 @@
     "stage2_v2_val_cf.jsonl": {
       "n_items": 16,
       "sha256": "1ef064f49aa869b7cbc0a6f02d72b5b4a53e0a9a84e40d8163287413f528adf8"
+    },
+    "s7b_v2_revert_and_traps.jsonl": {
+      "n_items": 40,
+      "sha256": "3718bf19195d9b21273fb5aff974b439ca5ec6236c04e2ebc64f2cd377f19a92"
     }
   }
 }
