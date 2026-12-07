@@ -1,0 +1,374 @@
+{
+  "schema": "onn.dinov3_finegrained_and_dense.v1",
+  "device": "mps",
+  "models": {
+    "dinov3_vit_small": "hf-hub:timm/vit_small_patch16_dinov3.lvd1689m (d=384)",
+    "dinov3_vit_large": "hf-hub:timm/vit_large_patch16_dinov3.lvd1689m (d=1024)",
+    "dinov3_convnext_base": "hf-hub:timm/convnext_base.dinov3_lvd1689m (d=1024, pure CNN)",
+    "siglip2_base": "google/siglip2-base-patch16-224 (d=768, VLM ViT)"
+  },
+  "Part2A_global_finegrained_P1": {
+    "flowers102": {
+      "n_classes": 102,
+      "n_train": 816,
+      "n_test": 408,
+      "native_probes": {
+        "dinov3_vit_small": {
+          "dim": 384,
+          "test_acc_pct": 100.0
+        },
+        "dinov3_vit_large": {
+          "dim": 1024,
+          "test_acc_pct": 100.0
+        },
+        "dinov3_convnext_base": {
+          "dim": 1024,
+          "test_acc_pct": 100.0
+        },
+        "siglip2_base": {
+          "dim": 768,
+          "test_acc_pct": 99.75
+        }
+      },
+      "P1_pairs": {
+        "dinov3_vit_large_to_dinov3_vit_small": {
+          "small_to_donor_procrustes_ood_cos": 0.6883,
+          "small_to_donor_procrustes_ood_cka": 0.7318,
+          "small_to_donor_procrustes_probe_acc_pct": 100.0,
+          "small_to_donor_ridge_probe_acc_pct": 99.75,
+          "donor_to_small_procrustes_ood_cos": 0.7158,
+          "donor_to_small_procrustes_probe_acc_pct": 100.0,
+          "donor_to_small_ridge_ood_cos": 0.8448,
+          "donor_to_small_ridge_ood_cka": 0.9074,
+          "donor_to_small_ridge_probe_acc_pct": 100.0,
+          "rand_orth_control_probe_acc_pct": 0.74
+        },
+        "dinov3_convnext_base_to_dinov3_vit_small": {
+          "small_to_donor_procrustes_ood_cos": 0.597,
+          "small_to_donor_procrustes_ood_cka": 0.5461,
+          "small_to_donor_procrustes_probe_acc_pct": 99.51,
+          "small_to_donor_ridge_probe_acc_pct": 99.51,
+          "donor_to_small_procrustes_ood_cos": 0.601,
+          "donor_to_small_procrustes_probe_acc_pct": 99.75,
+          "donor_to_small_ridge_ood_cos": 0.8018,
+          "donor_to_small_ridge_ood_cka": 0.8708,
+          "donor_to_small_ridge_probe_acc_pct": 100.0,
+          "rand_orth_control_probe_acc_pct": 1.23
+        },
+        "siglip2_base_to_dinov3_vit_small": {
+          "small_to_donor_procrustes_ood_cos": 0.6577,
+          "small_to_donor_procrustes_ood_cka": 0.7137,
+          "small_to_donor_procrustes_probe_acc_pct": 98.53,
+          "small_to_donor_ridge_probe_acc_pct": 98.53,
+          "donor_to_small_procrustes_ood_cos": 0.6662,
+          "donor_to_small_procrustes_probe_acc_pct": 99.26,
+          "donor_to_small_ridge_ood_cos": 0.7868,
+          "donor_to_small_ridge_ood_cka": 0.8677,
+          "donor_to_small_ridge_probe_acc_pct": 100.0,
+          "rand_orth_control_probe_acc_pct": 1.23
+        }
+      }
+    },
+    "food101_20cls": {
+      "n_classes": 20,
+      "n_train": 320,
+      "n_test": 160,
+      "native_probes": {
+        "dinov3_vit_small": {
+          "dim": 384,
+          "test_acc_pct": 91.87
+        },
+        "dinov3_vit_large": {
+          "dim": 1024,
+          "test_acc_pct": 97.5
+        },
+        "dinov3_convnext_base": {
+          "dim": 1024,
+          "test_acc_pct": 95.63
+        },
+        "siglip2_base": {
+          "dim": 768,
+          "test_acc_pct": 97.5
+        }
+      },
+      "P1_pairs": {
+        "dinov3_vit_large_to_dinov3_vit_small": {
+          "small_to_donor_procrustes_ood_cos": 0.5783,
+          "small_to_donor_procrustes_ood_cka": 0.7992,
+          "small_to_donor_procrustes_probe_acc_pct": 93.12,
+          "small_to_donor_ridge_probe_acc_pct": 92.5,
+          "donor_to_small_procrustes_ood_cos": 0.6166,
+          "donor_to_small_procrustes_probe_acc_pct": 96.25,
+          "donor_to_small_ridge_ood_cos": 0.704,
+          "donor_to_small_ridge_ood_cka": 0.8452,
+          "donor_to_small_ridge_probe_acc_pct": 95.63,
+          "rand_orth_control_probe_acc_pct": 3.12
+        },
+        "dinov3_convnext_base_to_dinov3_vit_small": {
+          "small_to_donor_procrustes_ood_cos": 0.5577,
+          "small_to_donor_procrustes_ood_cka": 0.7454,
+          "small_to_donor_procrustes_probe_acc_pct": 91.87,
+          "small_to_donor_ridge_probe_acc_pct": 93.12,
+          "donor_to_small_procrustes_ood_cos": 0.5799,
+          "donor_to_small_procrustes_probe_acc_pct": 95.0,
+          "donor_to_small_ridge_ood_cos": 0.6676,
+          "donor_to_small_ridge_ood_cka": 0.8288,
+          "donor_to_small_ridge_probe_acc_pct": 95.63,
+          "rand_orth_control_probe_acc_pct": 3.12
+        },
+        "siglip2_base_to_dinov3_vit_small": {
+          "small_to_donor_procrustes_ood_cos": 0.5591,
+          "small_to_donor_procrustes_ood_cka": 0.7784,
+          "small_to_donor_procrustes_probe_acc_pct": 93.12,
+          "small_to_donor_ridge_probe_acc_pct": 93.12,
+          "donor_to_small_procrustes_ood_cos": 0.5783,
+          "donor_to_small_procrustes_probe_acc_pct": 97.5,
+          "donor_to_small_ridge_ood_cos": 0.6871,
+          "donor_to_small_ridge_ood_cka": 0.8414,
+          "donor_to_small_ridge_probe_acc_pct": 97.5,
+          "rand_orth_control_probe_acc_pct": 3.12
+        }
+      }
+    }
+  },
+  "Part2B_dense_patch_14x14_geometry_flowers102": {
+    "dinov3_vit_large_to_dinov3_vit_small": {
+      "patch_ood_cos": 0.7118,
+      "patch_ood_cka": 0.8891,
+      "rand_orth_patch_ood_cos": 0.0001,
+      "spatial_14x14_retrieval_ridge": {
+        "top1_exact_pct": 55.85,
+        "top5_pct": 89.27,
+        "radius1_3x3_pct": 83.08
+      },
+      "spatial_14x14_retrieval_rand_control": {
+        "top1_exact_pct": 0.56,
+        "top5_pct": 2.69,
+        "radius1_3x3_pct": 4.12
+      },
+      "fg_patch_1nn_recip_native_pct": 78.68,
+      "fg_patch_1nn_donor_native_pct": 100.0,
+      "fg_patch_1nn_projected_donor_in_recip_space_pct": 62.75,
+      "fg_patch_1nn_projected_donor_self_pct": 89.71
+    },
+    "dinov3_convnext_base_to_dinov3_vit_small": {
+      "patch_ood_cos": 0.5323,
+      "patch_ood_cka": 0.6563,
+      "rand_orth_patch_ood_cos": 0.0043,
+      "spatial_14x14_retrieval_ridge": {
+        "top1_exact_pct": 9.85,
+        "top5_pct": 32.91,
+        "radius1_3x3_pct": 44.77
+      },
+      "spatial_14x14_retrieval_rand_control": {
+        "top1_exact_pct": 0.48,
+        "top5_pct": 2.58,
+        "radius1_3x3_pct": 4.03
+      },
+      "fg_patch_1nn_recip_native_pct": 78.68,
+      "fg_patch_1nn_donor_native_pct": 99.51,
+      "fg_patch_1nn_projected_donor_in_recip_space_pct": 49.51,
+      "fg_patch_1nn_projected_donor_self_pct": 99.51
+    },
+    "siglip2_base_to_dinov3_vit_small": {
+      "patch_ood_cos": 0.526,
+      "patch_ood_cka": 0.6279,
+      "rand_orth_patch_ood_cos": 0.006,
+      "spatial_14x14_retrieval_ridge": {
+        "top1_exact_pct": 9.41,
+        "top5_pct": 30.71,
+        "radius1_3x3_pct": 39.54
+      },
+      "spatial_14x14_retrieval_rand_control": {
+        "top1_exact_pct": 0.67,
+        "top5_pct": 3.3,
+        "radius1_3x3_pct": 4.43
+      },
+      "fg_patch_1nn_recip_native_pct": 78.68,
+      "fg_patch_1nn_donor_native_pct": 70.34,
+      "fg_patch_1nn_projected_donor_in_recip_space_pct": 48.77,
+      "fg_patch_1nn_projected_donor_self_pct": 81.62
+    }
+  },
+  "Part2C_P2_P3_live_dinov3_small_blk9_mlp_flowers102": {
+    "stock_dinov3_small_flowers102_acc_pct": 100.0,
+    "zero_skip_mlp_knockout": {
+      "flowers102_acc_pct": 96.81,
+      "spliced_cls_cos": 0.8497,
+      "spliced_patch_cos": 0.8647
+    },
+    "linear_ridge_cv": {
+      "ood_r2": 0.4901,
+      "flowers102_acc_pct": 99.75,
+      "spliced_cls_cos": 0.9561,
+      "spliced_patch_cos": 0.9547
+    },
+    "matched_backprop_mlp": {
+      "ood_r2": {
+        "mean": 0.4933,
+        "std": 0.0028,
+        "per_seed": [
+          0.4927,
+          0.4909,
+          0.4964
+        ]
+      },
+      "flowers102_acc_pct": {
+        "mean": 99.9167,
+        "std": 0.1443,
+        "per_seed": [
+          100.0,
+          100.0,
+          99.75
+        ]
+      },
+      "spliced_cls_cos": {
+        "mean": 0.965,
+        "std": 0.0006,
+        "per_seed": [
+          0.9648,
+          0.9656,
+          0.9645
+        ]
+      }
+    },
+    "P2_asymep_phase_rot_ridge_skip": {
+      "ood_r2": {
+        "mean": 0.4901,
+        "std": 0.0,
+        "per_seed": [
+          0.4901,
+          0.4901,
+          0.4901
+        ]
+      },
+      "flowers102_acc_pct": {
+        "mean": 99.75,
+        "std": 0.0,
+        "per_seed": [
+          99.75,
+          99.75,
+          99.75
+        ]
+      },
+      "spliced_cls_cos": {
+        "mean": 0.9561,
+        "std": 0.0,
+        "per_seed": [
+          0.9561,
+          0.9561,
+          0.9561
+        ]
+      }
+    },
+    "P3_resolvent_crouzeix_ridge_skip": {
+      "ood_r2": {
+        "mean": 0.4901,
+        "std": 0.0001,
+        "per_seed": [
+          0.4902,
+          0.4902,
+          0.49
+        ]
+      },
+      "flowers102_acc_pct": {
+        "mean": 99.75,
+        "std": 0.0,
+        "per_seed": [
+          99.75,
+          99.75,
+          99.75
+        ]
+      },
+      "spliced_cls_cos": {
+        "mean": 0.9561,
+        "std": 0.0,
+        "per_seed": [
+          0.9561,
+          0.9561,
+          0.9561
+        ]
+      }
+    }
+  },
+  "Part2D_P4_donor_distilled_rgdn4d_coprocessor": {
+    "flowers102": {
+      "stock_dinov3_small_acc_pct": 100.0,
+      "donors": {
+        "dinov3_vit_large": {
+          "cop_n_params": 107116,
+          "standalone_cop_zero_retrain_acc_pct": 100.0,
+          "standalone_cop_zero_retrain_alpha": 0.0,
+          "standalone_cop_refit_probe_acc_pct": 100.0,
+          "standalone_cop_delta_pp": 0.0,
+          "standalone_cop_mcnemar_p": 1.0,
+          "live_donor_fusion_refit_probe_acc_pct": 100.0,
+          "live_donor_fusion_delta_pp": 0.0,
+          "live_donor_fusion_mcnemar_p": 1.0
+        },
+        "dinov3_convnext_base": {
+          "cop_n_params": 107116,
+          "standalone_cop_zero_retrain_acc_pct": 100.0,
+          "standalone_cop_zero_retrain_alpha": 0.0,
+          "standalone_cop_refit_probe_acc_pct": 100.0,
+          "standalone_cop_delta_pp": 0.0,
+          "standalone_cop_mcnemar_p": 1.0,
+          "live_donor_fusion_refit_probe_acc_pct": 100.0,
+          "live_donor_fusion_delta_pp": 0.0,
+          "live_donor_fusion_mcnemar_p": 1.0
+        },
+        "siglip2_base": {
+          "cop_n_params": 107116,
+          "standalone_cop_zero_retrain_acc_pct": 100.0,
+          "standalone_cop_zero_retrain_alpha": 0.0,
+          "standalone_cop_refit_probe_acc_pct": 100.0,
+          "standalone_cop_delta_pp": 0.0,
+          "standalone_cop_mcnemar_p": 1.0,
+          "live_donor_fusion_refit_probe_acc_pct": 100.0,
+          "live_donor_fusion_delta_pp": 0.0,
+          "live_donor_fusion_mcnemar_p": 1.0
+        }
+      }
+    },
+    "food101_20cls": {
+      "stock_dinov3_small_acc_pct": 91.87,
+      "donors": {
+        "dinov3_vit_large": {
+          "cop_n_params": 107116,
+          "standalone_cop_zero_retrain_acc_pct": 91.87,
+          "standalone_cop_zero_retrain_alpha": 0.0,
+          "standalone_cop_refit_probe_acc_pct": 91.87,
+          "standalone_cop_delta_pp": 0.0,
+          "standalone_cop_mcnemar_p": 1.0,
+          "live_donor_fusion_refit_probe_acc_pct": 93.12,
+          "live_donor_fusion_delta_pp": 1.25,
+          "live_donor_fusion_mcnemar_p": 0.625
+        },
+        "dinov3_convnext_base": {
+          "cop_n_params": 107116,
+          "standalone_cop_zero_retrain_acc_pct": 91.87,
+          "standalone_cop_zero_retrain_alpha": 0.0,
+          "standalone_cop_refit_probe_acc_pct": 90.0,
+          "standalone_cop_delta_pp": -1.87,
+          "standalone_cop_mcnemar_p": 0.25,
+          "live_donor_fusion_refit_probe_acc_pct": 94.38,
+          "live_donor_fusion_delta_pp": 2.51,
+          "live_donor_fusion_mcnemar_p": 0.2188
+        },
+        "siglip2_base": {
+          "cop_n_params": 107116,
+          "standalone_cop_zero_retrain_acc_pct": 91.87,
+          "standalone_cop_zero_retrain_alpha": 0.0,
+          "standalone_cop_refit_probe_acc_pct": 91.87,
+          "standalone_cop_delta_pp": 0.0,
+          "standalone_cop_mcnemar_p": 1.0,
+          "live_donor_fusion_refit_probe_acc_pct": 95.0,
+          "live_donor_fusion_delta_pp": 3.13,
+          "live_donor_fusion_mcnemar_p": 0.0625
+        }
+      }
+    }
+  },
+  "elapsed_sec": 542.69,
+  "receipt_sha256": "831c4fa0f47819ed2d82de5feb64f5e9280354f4441f56f8e06f22eaa5c4050c"
+}

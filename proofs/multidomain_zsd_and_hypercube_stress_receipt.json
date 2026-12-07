@@ -1,0 +1,2335 @@
+{
+  "schema": "onn.multidomain_zsd_and_hypercube_stress.v1",
+  "device": "mps",
+  "Part1_8domain_zsd_calibration": {
+    "Qwen3.5-0.8B": {
+      "model_id": "Qwen/Qwen3.5-0.8B",
+      "d_model": 1024,
+      "tau_death": 0.030008,
+      "scanned_layers": [
+        3,
+        7,
+        11,
+        15,
+        19,
+        23
+      ],
+      "domains": [
+        "prose_wikitext2",
+        "code_python_rust",
+        "math_reasoning",
+        "multilingual",
+        "chat_json_format",
+        "science_stem",
+        "tool_calling",
+        "long_context_1k"
+      ],
+      "base_domain_ppl": {
+        "prose_wikitext2": 21.9824,
+        "code_python_rust": 3.7267,
+        "math_reasoning": 7.3106,
+        "multilingual": 99.9515,
+        "chat_json_format": 11.981,
+        "science_stem": 32.7838,
+        "tool_calling": 17.9818,
+        "long_context_1k": 3.4456
+      },
+      "wikitext_only_zsd_heads": [
+        "L03.H04",
+        "L07.H04",
+        "L07.H05",
+        "L15.H00",
+        "L15.H05",
+        "L15.H07",
+        "L19.H05",
+        "L23.H05",
+        "L23.H06"
+      ],
+      "all_8domain_coh_intersection_zsd_heads": [
+        "L15.H05"
+      ],
+      "per_head_8domain_ablation": {
+        "L03.H04": {
+          "layer": 3,
+          "head": 4,
+          "in_8domain_coh_intersection": false,
+          "wikitext_delta_ppl": 53.3496,
+          "wikitext_kl": 1.04012,
+          "worst_domain_delta_ppl": 216.3798,
+          "worst_domain_for_ppl": "multilingual",
+          "worst_domain_kl": 1.04012,
+          "worst_domain_for_kl": "prose_wikitext2",
+          "science_delta_ppl": 66.7327,
+          "tool_calling_delta_ppl": 7.2151,
+          "per_domain": {
+            "prose_wikitext2": {
+              "species": "ZSD",
+              "coh": 0.0148,
+              "p_bos": 0.0012,
+              "delta_ppl": 53.3496,
+              "kl": 1.04012
+            },
+            "code_python_rust": {
+              "species": "Live-Negative",
+              "coh": -0.06551,
+              "p_bos": 0.00077,
+              "delta_ppl": 1.8474,
+              "kl": 0.3024
+            },
+            "math_reasoning": {
+              "species": "ZSD",
+              "coh": -0.02084,
+              "p_bos": 0.0007,
+              "delta_ppl": 4.4657,
+              "kl": 0.3117
+            },
+            "multilingual": {
+              "species": "Live-Negative",
+              "coh": -0.06122,
+              "p_bos": 0.0007,
+              "delta_ppl": 216.3798,
+              "kl": 0.91076
+            },
+            "chat_json_format": {
+              "species": "ZSD",
+              "coh": -0.02921,
+              "p_bos": 0.00043,
+              "delta_ppl": 7.3666,
+              "kl": 0.33543
+            },
+            "science_stem": {
+              "species": "Live-Negative",
+              "coh": -0.06539,
+              "p_bos": 0.00119,
+              "delta_ppl": 66.7327,
+              "kl": 0.71456
+            },
+            "tool_calling": {
+              "species": "Live-Negative",
+              "coh": -0.04178,
+              "p_bos": 0.00022,
+              "delta_ppl": 7.2151,
+              "kl": 0.34548
+            },
+            "long_context_1k": {
+              "species": "ZSD",
+              "coh": 0.02834,
+              "p_bos": 0.00027,
+              "delta_ppl": 0.9529,
+              "kl": 0.20467
+            }
+          }
+        },
+        "L07.H04": {
+          "layer": 7,
+          "head": 4,
+          "in_8domain_coh_intersection": false,
+          "wikitext_delta_ppl": 1.6645,
+          "wikitext_kl": 0.12394,
+          "worst_domain_delta_ppl": 23.2585,
+          "worst_domain_for_ppl": "multilingual",
+          "worst_domain_kl": 0.24486,
+          "worst_domain_for_kl": "chat_json_format",
+          "science_delta_ppl": 11.4228,
+          "tool_calling_delta_ppl": 0.4007,
+          "per_domain": {
+            "prose_wikitext2": {
+              "species": "ZSD",
+              "coh": -0.02748,
+              "p_bos": 0.0,
+              "delta_ppl": 1.6645,
+              "kl": 0.12394
+            },
+            "code_python_rust": {
+              "species": "ZSD",
+              "coh": -0.01711,
+              "p_bos": 0.0,
+              "delta_ppl": 0.4906,
+              "kl": 0.11439
+            },
+            "math_reasoning": {
+              "species": "ZSD",
+              "coh": -0.0241,
+              "p_bos": 0.0,
+              "delta_ppl": 1.5051,
+              "kl": 0.13696
+            },
+            "multilingual": {
+              "species": "ZSD",
+              "coh": -0.02882,
+              "p_bos": 0.0,
+              "delta_ppl": 23.2585,
+              "kl": 0.20691
+            },
+            "chat_json_format": {
+              "species": "ZSD",
+              "coh": 0.00119,
+              "p_bos": 0.0,
+              "delta_ppl": 2.4489,
+              "kl": 0.24486
+            },
+            "science_stem": {
+              "species": "Live-Negative",
+              "coh": -0.03189,
+              "p_bos": 0.0,
+              "delta_ppl": 11.4228,
+              "kl": 0.22478
+            },
+            "tool_calling": {
+              "species": "ZSD",
+              "coh": 0.0101,
+              "p_bos": 0.0,
+              "delta_ppl": 0.4007,
+              "kl": 0.23565
+            },
+            "long_context_1k": {
+              "species": "ZSD",
+              "coh": -0.00152,
+              "p_bos": 0.0,
+              "delta_ppl": 0.0341,
+              "kl": 0.04603
+            }
+          }
+        },
+        "L07.H05": {
+          "layer": 7,
+          "head": 5,
+          "in_8domain_coh_intersection": false,
+          "wikitext_delta_ppl": 2.3311,
+          "wikitext_kl": 0.05743,
+          "worst_domain_delta_ppl": 6.835,
+          "worst_domain_for_ppl": "multilingual",
+          "worst_domain_kl": 0.11373,
+          "worst_domain_for_kl": "chat_json_format",
+          "science_delta_ppl": 6.4988,
+          "tool_calling_delta_ppl": 0.18,
+          "per_domain": {
+            "prose_wikitext2": {
+              "species": "ZSD",
+              "coh": -0.01438,
+              "p_bos": 0.0,
+              "delta_ppl": 2.3311,
+              "kl": 0.05743
+            },
+            "code_python_rust": {
+              "species": "Live-Negative",
+              "coh": -0.03957,
+              "p_bos": 0.0,
+              "delta_ppl": 0.2845,
+              "kl": 0.04671
+            },
+            "math_reasoning": {
+              "species": "Live-Negative",
+              "coh": -0.03135,
+              "p_bos": 0.0,
+              "delta_ppl": 0.7666,
+              "kl": 0.05287
+            },
+            "multilingual": {
+              "species": "ZSD",
+              "coh": -0.00416,
+              "p_bos": 0.0,
+              "delta_ppl": 6.835,
+              "kl": 0.06719
+            },
+            "chat_json_format": {
+              "species": "Live-Negative",
+              "coh": -0.05675,
+              "p_bos": 0.0,
+              "delta_ppl": 0.9404,
+              "kl": 0.11373
+            },
+            "science_stem": {
+              "species": "ZSD",
+              "coh": -0.01506,
+              "p_bos": 0.0,
+              "delta_ppl": 6.4988,
+              "kl": 0.10835
+            },
+            "tool_calling": {
+              "species": "Live-Negative",
+              "coh": -0.04961,
+              "p_bos": 0.0,
+              "delta_ppl": 0.18,
+              "kl": 0.11033
+            },
+            "long_context_1k": {
+              "species": "Live-Negative",
+              "coh": -0.05015,
+              "p_bos": 0.0,
+              "delta_ppl": 0.098,
+              "kl": 0.02832
+            }
+          }
+        },
+        "L15.H00": {
+          "layer": 15,
+          "head": 0,
+          "in_8domain_coh_intersection": false,
+          "wikitext_delta_ppl": 0.0036,
+          "wikitext_kl": 0.01938,
+          "worst_domain_delta_ppl": 0.2496,
+          "worst_domain_for_ppl": "math_reasoning",
+          "worst_domain_kl": 0.05452,
+          "worst_domain_for_kl": "math_reasoning",
+          "science_delta_ppl": -0.6106,
+          "tool_calling_delta_ppl": -0.2251,
+          "per_domain": {
+            "prose_wikitext2": {
+              "species": "ZSD",
+              "coh": -0.02065,
+              "p_bos": 0.0,
+              "delta_ppl": 0.0036,
+              "kl": 0.01938
+            },
+            "code_python_rust": {
+              "species": "ZSD",
+              "coh": -0.0074,
+              "p_bos": 0.0,
+              "delta_ppl": 0.1912,
+              "kl": 0.04215
+            },
+            "math_reasoning": {
+              "species": "ZSD",
+              "coh": -0.00927,
+              "p_bos": 0.0,
+              "delta_ppl": 0.2496,
+              "kl": 0.05452
+            },
+            "multilingual": {
+              "species": "ZSD",
+              "coh": -0.02737,
+              "p_bos": 0.0,
+              "delta_ppl": -7.0142,
+              "kl": 0.0283
+            },
+            "chat_json_format": {
+              "species": "Live-Negative",
+              "coh": -0.03547,
+              "p_bos": 0.0,
+              "delta_ppl": -0.3271,
+              "kl": 0.02064
+            },
+            "science_stem": {
+              "species": "Live-Negative",
+              "coh": -0.04082,
+              "p_bos": 0.0,
+              "delta_ppl": -0.6106,
+              "kl": 0.0356
+            },
+            "tool_calling": {
+              "species": "ZSD",
+              "coh": -0.01899,
+              "p_bos": 0.0,
+              "delta_ppl": -0.2251,
+              "kl": 0.03231
+            },
+            "long_context_1k": {
+              "species": "ZSD",
+              "coh": -0.01364,
+              "p_bos": 0.0,
+              "delta_ppl": 0.0069,
+              "kl": 0.00642
+            }
+          }
+        },
+        "L15.H05": {
+          "layer": 15,
+          "head": 5,
+          "in_8domain_coh_intersection": true,
+          "wikitext_delta_ppl": -0.4163,
+          "wikitext_kl": 0.02172,
+          "worst_domain_delta_ppl": 0.1281,
+          "worst_domain_for_ppl": "tool_calling",
+          "worst_domain_kl": 0.0589,
+          "worst_domain_for_kl": "science_stem",
+          "science_delta_ppl": -1.3784,
+          "tool_calling_delta_ppl": 0.1281,
+          "per_domain": {
+            "prose_wikitext2": {
+              "species": "ZSD",
+              "coh": 0.02401,
+              "p_bos": 0.0,
+              "delta_ppl": -0.4163,
+              "kl": 0.02172
+            },
+            "code_python_rust": {
+              "species": "ZSD",
+              "coh": 0.01806,
+              "p_bos": 0.0,
+              "delta_ppl": -0.1162,
+              "kl": 0.02289
+            },
+            "math_reasoning": {
+              "species": "ZSD",
+              "coh": 0.01287,
+              "p_bos": 0.0,
+              "delta_ppl": -0.1514,
+              "kl": 0.03345
+            },
+            "multilingual": {
+              "species": "ZSD",
+              "coh": 0.00128,
+              "p_bos": 0.0,
+              "delta_ppl": -5.1595,
+              "kl": 0.05242
+            },
+            "chat_json_format": {
+              "species": "ZSD",
+              "coh": -0.00697,
+              "p_bos": 0.0,
+              "delta_ppl": -0.5531,
+              "kl": 0.04743
+            },
+            "science_stem": {
+              "species": "ZSD",
+              "coh": -0.00074,
+              "p_bos": 0.0,
+              "delta_ppl": -1.3784,
+              "kl": 0.0589
+            },
+            "tool_calling": {
+              "species": "ZSD",
+              "coh": -0.00416,
+              "p_bos": 0.0,
+              "delta_ppl": 0.1281,
+              "kl": 0.04421
+            },
+            "long_context_1k": {
+              "species": "ZSD",
+              "coh": 0.00514,
+              "p_bos": 0.0,
+              "delta_ppl": -0.0092,
+              "kl": 0.01453
+            }
+          }
+        },
+        "L15.H07": {
+          "layer": 15,
+          "head": 7,
+          "in_8domain_coh_intersection": false,
+          "wikitext_delta_ppl": -0.5157,
+          "wikitext_kl": 0.03964,
+          "worst_domain_delta_ppl": 0.1808,
+          "worst_domain_for_ppl": "long_context_1k",
+          "worst_domain_kl": 0.10207,
+          "worst_domain_for_kl": "tool_calling",
+          "science_delta_ppl": -0.6749,
+          "tool_calling_delta_ppl": -0.0966,
+          "per_domain": {
+            "prose_wikitext2": {
+              "species": "ZSD",
+              "coh": 0.02216,
+              "p_bos": 0.0,
+              "delta_ppl": -0.5157,
+              "kl": 0.03964
+            },
+            "code_python_rust": {
+              "species": "Live-Positive",
+              "coh": 0.07288,
+              "p_bos": 0.0,
+              "delta_ppl": -0.02,
+              "kl": 0.04507
+            },
+            "math_reasoning": {
+              "species": "Live-Positive",
+              "coh": 0.05398,
+              "p_bos": 0.0,
+              "delta_ppl": -0.325,
+              "kl": 0.03794
+            },
+            "multilingual": {
+              "species": "ZSD",
+              "coh": 0.00921,
+              "p_bos": 0.0,
+              "delta_ppl": -7.4258,
+              "kl": 0.05784
+            },
+            "chat_json_format": {
+              "species": "Live-Positive",
+              "coh": 0.05388,
+              "p_bos": 0.0,
+              "delta_ppl": -0.1099,
+              "kl": 0.08385
+            },
+            "science_stem": {
+              "species": "ZSD",
+              "coh": 0.01708,
+              "p_bos": 0.0,
+              "delta_ppl": -0.6749,
+              "kl": 0.06784
+            },
+            "tool_calling": {
+              "species": "Live-Positive",
+              "coh": 0.04308,
+              "p_bos": 0.0,
+              "delta_ppl": -0.0966,
+              "kl": 0.10207
+            },
+            "long_context_1k": {
+              "species": "Live-Positive",
+              "coh": 0.06428,
+              "p_bos": 0.0,
+              "delta_ppl": 0.1808,
+              "kl": 0.04436
+            }
+          }
+        },
+        "L19.H05": {
+          "layer": 19,
+          "head": 5,
+          "in_8domain_coh_intersection": false,
+          "wikitext_delta_ppl": 0.2797,
+          "wikitext_kl": 0.03211,
+          "worst_domain_delta_ppl": 0.2797,
+          "worst_domain_for_ppl": "prose_wikitext2",
+          "worst_domain_kl": 0.07372,
+          "worst_domain_for_kl": "chat_json_format",
+          "science_delta_ppl": -2.4015,
+          "tool_calling_delta_ppl": -0.1491,
+          "per_domain": {
+            "prose_wikitext2": {
+              "species": "ZSD",
+              "coh": -0.01878,
+              "p_bos": 0.0,
+              "delta_ppl": 0.2797,
+              "kl": 0.03211
+            },
+            "code_python_rust": {
+              "species": "Live-Positive",
+              "coh": 0.0396,
+              "p_bos": 0.0,
+              "delta_ppl": -0.0844,
+              "kl": 0.05589
+            },
+            "math_reasoning": {
+              "species": "ZSD",
+              "coh": 0.00309,
+              "p_bos": 0.0,
+              "delta_ppl": -0.201,
+              "kl": 0.05054
+            },
+            "multilingual": {
+              "species": "Live-Negative",
+              "coh": -0.04266,
+              "p_bos": 0.0,
+              "delta_ppl": -5.7525,
+              "kl": 0.05968
+            },
+            "chat_json_format": {
+              "species": "ZSD",
+              "coh": -0.02465,
+              "p_bos": 0.0,
+              "delta_ppl": -0.8484,
+              "kl": 0.07372
+            },
+            "science_stem": {
+              "species": "ZSD",
+              "coh": -0.0233,
+              "p_bos": 0.0,
+              "delta_ppl": -2.4015,
+              "kl": 0.0714
+            },
+            "tool_calling": {
+              "species": "ZSD",
+              "coh": -0.02995,
+              "p_bos": 0.0,
+              "delta_ppl": -0.1491,
+              "kl": 0.0436
+            },
+            "long_context_1k": {
+              "species": "Live-Positive",
+              "coh": 0.03551,
+              "p_bos": 0.0,
+              "delta_ppl": -0.0592,
+              "kl": 0.02639
+            }
+          }
+        },
+        "L23.H05": {
+          "layer": 23,
+          "head": 5,
+          "in_8domain_coh_intersection": false,
+          "wikitext_delta_ppl": 0.2813,
+          "wikitext_kl": 0.02861,
+          "worst_domain_delta_ppl": 4.5211,
+          "worst_domain_for_ppl": "multilingual",
+          "worst_domain_kl": 0.04868,
+          "worst_domain_for_kl": "science_stem",
+          "science_delta_ppl": 0.2025,
+          "tool_calling_delta_ppl": -0.1538,
+          "per_domain": {
+            "prose_wikitext2": {
+              "species": "ZSD",
+              "coh": -0.01988,
+              "p_bos": 0.0,
+              "delta_ppl": 0.2813,
+              "kl": 0.02861
+            },
+            "code_python_rust": {
+              "species": "Live-Positive",
+              "coh": 0.0316,
+              "p_bos": 0.0,
+              "delta_ppl": 0.0492,
+              "kl": 0.02141
+            },
+            "math_reasoning": {
+              "species": "ZSD",
+              "coh": 0.02136,
+              "p_bos": 0.0,
+              "delta_ppl": -0.0167,
+              "kl": 0.03687
+            },
+            "multilingual": {
+              "species": "Live-Negative",
+              "coh": -0.0334,
+              "p_bos": 0.0,
+              "delta_ppl": 4.5211,
+              "kl": 0.03901
+            },
+            "chat_json_format": {
+              "species": "ZSD",
+              "coh": 0.02498,
+              "p_bos": 0.0,
+              "delta_ppl": -0.0678,
+              "kl": 0.03619
+            },
+            "science_stem": {
+              "species": "ZSD",
+              "coh": -0.02106,
+              "p_bos": 0.0,
+              "delta_ppl": 0.2025,
+              "kl": 0.04868
+            },
+            "tool_calling": {
+              "species": "ZSD",
+              "coh": 0.02707,
+              "p_bos": 0.0,
+              "delta_ppl": -0.1538,
+              "kl": 0.04206
+            },
+            "long_context_1k": {
+              "species": "Live-Positive",
+              "coh": 0.03463,
+              "p_bos": 0.0,
+              "delta_ppl": 0.0898,
+              "kl": 0.01545
+            }
+          }
+        },
+        "L23.H06": {
+          "layer": 23,
+          "head": 6,
+          "in_8domain_coh_intersection": false,
+          "wikitext_delta_ppl": -0.1887,
+          "wikitext_kl": 0.05835,
+          "worst_domain_delta_ppl": 0.7423,
+          "worst_domain_for_ppl": "tool_calling",
+          "worst_domain_kl": 0.09783,
+          "worst_domain_for_kl": "tool_calling",
+          "science_delta_ppl": 0.2153,
+          "tool_calling_delta_ppl": 0.7423,
+          "per_domain": {
+            "prose_wikitext2": {
+              "species": "ZSD",
+              "coh": -0.01677,
+              "p_bos": 0.0,
+              "delta_ppl": -0.1887,
+              "kl": 0.05835
+            },
+            "code_python_rust": {
+              "species": "ZSD",
+              "coh": 0.00109,
+              "p_bos": 0.0,
+              "delta_ppl": 0.1451,
+              "kl": 0.04765
+            },
+            "math_reasoning": {
+              "species": "ZSD",
+              "coh": 0.00112,
+              "p_bos": 0.0,
+              "delta_ppl": 0.222,
+              "kl": 0.05058
+            },
+            "multilingual": {
+              "species": "Live-Negative",
+              "coh": -0.10891,
+              "p_bos": 0.0,
+              "delta_ppl": -1.4109,
+              "kl": 0.07844
+            },
+            "chat_json_format": {
+              "species": "Live-Negative",
+              "coh": -0.03033,
+              "p_bos": 0.0,
+              "delta_ppl": 0.0023,
+              "kl": 0.08023
+            },
+            "science_stem": {
+              "species": "Live-Negative",
+              "coh": -0.05644,
+              "p_bos": 0.0,
+              "delta_ppl": 0.2153,
+              "kl": 0.07512
+            },
+            "tool_calling": {
+              "species": "ZSD",
+              "coh": -0.0273,
+              "p_bos": 0.0,
+              "delta_ppl": 0.7423,
+              "kl": 0.09783
+            },
+            "long_context_1k": {
+              "species": "ZSD",
+              "coh": 0.02539,
+              "p_bos": 0.0,
+              "delta_ppl": 0.0882,
+              "kl": 0.0225
+            }
+          }
+        }
+      }
+    },
+    "Llama-3.2-1B": {
+      "model_id": "unsloth/Llama-3.2-1B",
+      "d_model": 2048,
+      "tau_death": 0.021219,
+      "scanned_layers": [
+        11,
+        15
+      ],
+      "domains": [
+        "prose_wikitext2",
+        "code_python_rust",
+        "math_reasoning",
+        "multilingual",
+        "chat_json_format",
+        "science_stem",
+        "tool_calling",
+        "long_context_1k"
+      ],
+      "base_domain_ppl": {
+        "prose_wikitext2": 14.6484,
+        "code_python_rust": 2.6971,
+        "math_reasoning": 7.8061,
+        "multilingual": 22.6465,
+        "chat_json_format": 11.3637,
+        "science_stem": 14.5083,
+        "tool_calling": 10.9998,
+        "long_context_1k": 3.3738
+      },
+      "wikitext_only_zsd_heads": [
+        "L11.H08",
+        "L11.H12",
+        "L11.H13",
+        "L11.H14",
+        "L11.H16",
+        "L11.H17",
+        "L11.H19",
+        "L11.H20",
+        "L15.H03",
+        "L15.H07",
+        "L15.H11",
+        "L15.H12",
+        "L15.H16",
+        "L15.H18",
+        "L15.H20",
+        "L15.H21",
+        "L15.H22",
+        "L15.H28",
+        "L15.H29",
+        "L15.H30",
+        "L15.H31"
+      ],
+      "all_8domain_coh_intersection_zsd_heads": [
+        "L11.H16",
+        "L11.H17",
+        "L15.H18"
+      ],
+      "per_head_8domain_ablation": {
+        "L15.H31": {
+          "layer": 15,
+          "head": 31,
+          "in_8domain_coh_intersection": false,
+          "wikitext_delta_ppl": 0.0173,
+          "wikitext_kl": 0.00113,
+          "worst_domain_delta_ppl": 0.0493,
+          "worst_domain_for_ppl": "science_stem",
+          "worst_domain_kl": 0.00348,
+          "worst_domain_for_kl": "long_context_1k",
+          "science_delta_ppl": 0.0493,
+          "tool_calling_delta_ppl": -0.0141,
+          "per_domain": {
+            "prose_wikitext2": {
+              "species": "ZSD",
+              "coh": 0.0036,
+              "p_bos": 0.63873,
+              "delta_ppl": 0.0173,
+              "kl": 0.00113
+            },
+            "code_python_rust": {
+              "species": "ZSD",
+              "coh": 0.00334,
+              "p_bos": 0.83277,
+              "delta_ppl": 0.0018,
+              "kl": 0.0026
+            },
+            "math_reasoning": {
+              "species": "ZSD",
+              "coh": 0.00821,
+              "p_bos": 0.7847,
+              "delta_ppl": -0.0214,
+              "kl": 0.00171
+            },
+            "multilingual": {
+              "species": "Sink-Dead",
+              "coh": 0.00166,
+              "p_bos": 0.90071,
+              "delta_ppl": -0.0009,
+              "kl": 0.00164
+            },
+            "chat_json_format": {
+              "species": "ZSD",
+              "coh": 0.00498,
+              "p_bos": 0.8257,
+              "delta_ppl": 0.0231,
+              "kl": 0.002
+            },
+            "science_stem": {
+              "species": "Sink-Dead",
+              "coh": 0.00982,
+              "p_bos": 0.89385,
+              "delta_ppl": 0.0493,
+              "kl": 0.00171
+            },
+            "tool_calling": {
+              "species": "ZSD",
+              "coh": 0.00332,
+              "p_bos": 0.7665,
+              "delta_ppl": -0.0141,
+              "kl": 0.00186
+            },
+            "long_context_1k": {
+              "species": "ZSD",
+              "coh": 0.00035,
+              "p_bos": 0.7985,
+              "delta_ppl": 0.0139,
+              "kl": 0.00348
+            }
+          }
+        },
+        "L15.H30": {
+          "layer": 15,
+          "head": 30,
+          "in_8domain_coh_intersection": false,
+          "wikitext_delta_ppl": 0.0083,
+          "wikitext_kl": 0.00101,
+          "worst_domain_delta_ppl": 0.0555,
+          "worst_domain_for_ppl": "chat_json_format",
+          "worst_domain_kl": 0.00504,
+          "worst_domain_for_kl": "tool_calling",
+          "science_delta_ppl": 0.05,
+          "tool_calling_delta_ppl": 0.034,
+          "per_domain": {
+            "prose_wikitext2": {
+              "species": "ZSD",
+              "coh": -0.00223,
+              "p_bos": 0.64083,
+              "delta_ppl": 0.0083,
+              "kl": 0.00101
+            },
+            "code_python_rust": {
+              "species": "ZSD",
+              "coh": -0.01169,
+              "p_bos": 0.8303,
+              "delta_ppl": -0.001,
+              "kl": 0.00155
+            },
+            "math_reasoning": {
+              "species": "ZSD",
+              "coh": 0.00871,
+              "p_bos": 0.75016,
+              "delta_ppl": -0.0416,
+              "kl": 0.00181
+            },
+            "multilingual": {
+              "species": "Sink-Dead",
+              "coh": -0.00431,
+              "p_bos": 0.89878,
+              "delta_ppl": -0.0115,
+              "kl": 0.00138
+            },
+            "chat_json_format": {
+              "species": "ZSD",
+              "coh": 0.00041,
+              "p_bos": 0.83125,
+              "delta_ppl": 0.0555,
+              "kl": 0.00245
+            },
+            "science_stem": {
+              "species": "Sink-Dead",
+              "coh": -0.00262,
+              "p_bos": 0.89696,
+              "delta_ppl": 0.05,
+              "kl": 0.00109
+            },
+            "tool_calling": {
+              "species": "ZSD",
+              "coh": 0.00325,
+              "p_bos": 0.75589,
+              "delta_ppl": 0.034,
+              "kl": 0.00504
+            },
+            "long_context_1k": {
+              "species": "ZSD",
+              "coh": -0.00036,
+              "p_bos": 0.72428,
+              "delta_ppl": 0.0047,
+              "kl": 0.0021
+            }
+          }
+        },
+        "L15.H29": {
+          "layer": 15,
+          "head": 29,
+          "in_8domain_coh_intersection": false,
+          "wikitext_delta_ppl": 0.0405,
+          "wikitext_kl": 0.00126,
+          "worst_domain_delta_ppl": 0.0753,
+          "worst_domain_for_ppl": "chat_json_format",
+          "worst_domain_kl": 0.00582,
+          "worst_domain_for_kl": "tool_calling",
+          "science_delta_ppl": -0.0021,
+          "tool_calling_delta_ppl": 0.0624,
+          "per_domain": {
+            "prose_wikitext2": {
+              "species": "ZSD",
+              "coh": 0.00622,
+              "p_bos": 0.64785,
+              "delta_ppl": 0.0405,
+              "kl": 0.00126
+            },
+            "code_python_rust": {
+              "species": "ZSD",
+              "coh": 0.00057,
+              "p_bos": 0.82767,
+              "delta_ppl": -0.0024,
+              "kl": 0.00132
+            },
+            "math_reasoning": {
+              "species": "ZSD",
+              "coh": 0.00935,
+              "p_bos": 0.77403,
+              "delta_ppl": -0.0329,
+              "kl": 0.00193
+            },
+            "multilingual": {
+              "species": "Sink-Dead",
+              "coh": 0.00365,
+              "p_bos": 0.8986,
+              "delta_ppl": 0.0591,
+              "kl": 0.00171
+            },
+            "chat_json_format": {
+              "species": "ZSD",
+              "coh": 0.01702,
+              "p_bos": 0.83569,
+              "delta_ppl": 0.0753,
+              "kl": 0.00161
+            },
+            "science_stem": {
+              "species": "Sink-Dead",
+              "coh": 0.00783,
+              "p_bos": 0.89856,
+              "delta_ppl": -0.0021,
+              "kl": 0.00124
+            },
+            "tool_calling": {
+              "species": "Live-Positive",
+              "coh": 0.02716,
+              "p_bos": 0.75301,
+              "delta_ppl": 0.0624,
+              "kl": 0.00582
+            },
+            "long_context_1k": {
+              "species": "ZSD",
+              "coh": 0.01305,
+              "p_bos": 0.79101,
+              "delta_ppl": 0.0081,
+              "kl": 0.0029
+            }
+          }
+        },
+        "L15.H28": {
+          "layer": 15,
+          "head": 28,
+          "in_8domain_coh_intersection": false,
+          "wikitext_delta_ppl": 0.0896,
+          "wikitext_kl": 0.00161,
+          "worst_domain_delta_ppl": 0.0896,
+          "worst_domain_for_ppl": "prose_wikitext2",
+          "worst_domain_kl": 0.002,
+          "worst_domain_for_kl": "chat_json_format",
+          "science_delta_ppl": -0.0024,
+          "tool_calling_delta_ppl": 0.0122,
+          "per_domain": {
+            "prose_wikitext2": {
+              "species": "ZSD",
+              "coh": 0.00368,
+              "p_bos": 0.5391,
+              "delta_ppl": 0.0896,
+              "kl": 0.00161
+            },
+            "code_python_rust": {
+              "species": "ZSD",
+              "coh": -0.00248,
+              "p_bos": 0.80129,
+              "delta_ppl": 0.0053,
+              "kl": 0.00103
+            },
+            "math_reasoning": {
+              "species": "ZSD",
+              "coh": 0.00341,
+              "p_bos": 0.78738,
+              "delta_ppl": -0.0008,
+              "kl": 0.00124
+            },
+            "multilingual": {
+              "species": "Sink-Dead",
+              "coh": 0.01511,
+              "p_bos": 0.87489,
+              "delta_ppl": -0.0117,
+              "kl": 0.00166
+            },
+            "chat_json_format": {
+              "species": "ZSD",
+              "coh": -0.00758,
+              "p_bos": 0.80423,
+              "delta_ppl": 0.0473,
+              "kl": 0.002
+            },
+            "science_stem": {
+              "species": "ZSD",
+              "coh": 0.00463,
+              "p_bos": 0.77902,
+              "delta_ppl": -0.0024,
+              "kl": 0.00184
+            },
+            "tool_calling": {
+              "species": "ZSD",
+              "coh": -0.00277,
+              "p_bos": 0.80103,
+              "delta_ppl": 0.0122,
+              "kl": 0.00146
+            },
+            "long_context_1k": {
+              "species": "ZSD",
+              "coh": -0.00489,
+              "p_bos": 0.78132,
+              "delta_ppl": 0.0022,
+              "kl": 0.00044
+            }
+          }
+        },
+        "L15.H22": {
+          "layer": 15,
+          "head": 22,
+          "in_8domain_coh_intersection": false,
+          "wikitext_delta_ppl": 0.0567,
+          "wikitext_kl": 0.00109,
+          "worst_domain_delta_ppl": 0.0567,
+          "worst_domain_for_ppl": "prose_wikitext2",
+          "worst_domain_kl": 0.00349,
+          "worst_domain_for_kl": "long_context_1k",
+          "science_delta_ppl": 0.0313,
+          "tool_calling_delta_ppl": 0.0032,
+          "per_domain": {
+            "prose_wikitext2": {
+              "species": "ZSD",
+              "coh": -0.00281,
+              "p_bos": 0.60647,
+              "delta_ppl": 0.0567,
+              "kl": 0.00109
+            },
+            "code_python_rust": {
+              "species": "ZSD",
+              "coh": -8e-05,
+              "p_bos": 0.82545,
+              "delta_ppl": 0.0103,
+              "kl": 0.00236
+            },
+            "math_reasoning": {
+              "species": "ZSD",
+              "coh": -0.00097,
+              "p_bos": 0.75283,
+              "delta_ppl": -0.0153,
+              "kl": 0.0019
+            },
+            "multilingual": {
+              "species": "Sink-Dead",
+              "coh": 0.00501,
+              "p_bos": 0.88657,
+              "delta_ppl": 0.0193,
+              "kl": 0.00139
+            },
+            "chat_json_format": {
+              "species": "ZSD",
+              "coh": -0.00096,
+              "p_bos": 0.78575,
+              "delta_ppl": 0.0481,
+              "kl": 0.00248
+            },
+            "science_stem": {
+              "species": "ZSD",
+              "coh": 0.00029,
+              "p_bos": 0.84977,
+              "delta_ppl": 0.0313,
+              "kl": 0.00144
+            },
+            "tool_calling": {
+              "species": "ZSD",
+              "coh": 0.00779,
+              "p_bos": 0.75808,
+              "delta_ppl": 0.0032,
+              "kl": 0.00285
+            },
+            "long_context_1k": {
+              "species": "ZSD",
+              "coh": 0.00092,
+              "p_bos": 0.69432,
+              "delta_ppl": 0.0091,
+              "kl": 0.00349
+            }
+          }
+        },
+        "L15.H21": {
+          "layer": 15,
+          "head": 21,
+          "in_8domain_coh_intersection": false,
+          "wikitext_delta_ppl": 0.0034,
+          "wikitext_kl": 0.00122,
+          "worst_domain_delta_ppl": 0.1155,
+          "worst_domain_for_ppl": "tool_calling",
+          "worst_domain_kl": 0.01278,
+          "worst_domain_for_kl": "tool_calling",
+          "science_delta_ppl": 0.0457,
+          "tool_calling_delta_ppl": 0.1155,
+          "per_domain": {
+            "prose_wikitext2": {
+              "species": "ZSD",
+              "coh": -0.00453,
+              "p_bos": 0.62195,
+              "delta_ppl": 0.0034,
+              "kl": 0.00122
+            },
+            "code_python_rust": {
+              "species": "ZSD",
+              "coh": 0.00486,
+              "p_bos": 0.82191,
+              "delta_ppl": 0.0185,
+              "kl": 0.00725
+            },
+            "math_reasoning": {
+              "species": "ZSD",
+              "coh": 0.00266,
+              "p_bos": 0.7751,
+              "delta_ppl": -0.0287,
+              "kl": 0.0013
+            },
+            "multilingual": {
+              "species": "Sink-Dead",
+              "coh": 0.00136,
+              "p_bos": 0.90394,
+              "delta_ppl": -0.0866,
+              "kl": 0.00356
+            },
+            "chat_json_format": {
+              "species": "ZSD",
+              "coh": 0.01332,
+              "p_bos": 0.81625,
+              "delta_ppl": 0.0183,
+              "kl": 0.00235
+            },
+            "science_stem": {
+              "species": "Sink-Dead",
+              "coh": 0.00693,
+              "p_bos": 0.88754,
+              "delta_ppl": 0.0457,
+              "kl": 0.00128
+            },
+            "tool_calling": {
+              "species": "ZSD",
+              "coh": 0.0077,
+              "p_bos": 0.70561,
+              "delta_ppl": 0.1155,
+              "kl": 0.01278
+            },
+            "long_context_1k": {
+              "species": "ZSD",
+              "coh": 0.00541,
+              "p_bos": 0.77976,
+              "delta_ppl": 0.026,
+              "kl": 0.00753
+            }
+          }
+        },
+        "L15.H20": {
+          "layer": 15,
+          "head": 20,
+          "in_8domain_coh_intersection": false,
+          "wikitext_delta_ppl": 0.0309,
+          "wikitext_kl": 0.00534,
+          "worst_domain_delta_ppl": 0.1909,
+          "worst_domain_for_ppl": "tool_calling",
+          "worst_domain_kl": 0.01013,
+          "worst_domain_for_kl": "tool_calling",
+          "science_delta_ppl": 0.0307,
+          "tool_calling_delta_ppl": 0.1909,
+          "per_domain": {
+            "prose_wikitext2": {
+              "species": "ZSD",
+              "coh": -0.00753,
+              "p_bos": 0.60282,
+              "delta_ppl": 0.0309,
+              "kl": 0.00534
+            },
+            "code_python_rust": {
+              "species": "Sink-Dead",
+              "coh": -0.00327,
+              "p_bos": 0.86563,
+              "delta_ppl": -0.0069,
+              "kl": 0.00183
+            },
+            "math_reasoning": {
+              "species": "ZSD",
+              "coh": 0.01,
+              "p_bos": 0.77142,
+              "delta_ppl": 0.009,
+              "kl": 0.00268
+            },
+            "multilingual": {
+              "species": "Sink-Dead",
+              "coh": -0.01298,
+              "p_bos": 0.90317,
+              "delta_ppl": 0.0517,
+              "kl": 0.00163
+            },
+            "chat_json_format": {
+              "species": "ZSD",
+              "coh": 0.00224,
+              "p_bos": 0.81404,
+              "delta_ppl": 0.0382,
+              "kl": 0.00456
+            },
+            "science_stem": {
+              "species": "Sink-Dead",
+              "coh": 0.0011,
+              "p_bos": 0.87976,
+              "delta_ppl": 0.0307,
+              "kl": 0.00148
+            },
+            "tool_calling": {
+              "species": "ZSD",
+              "coh": -0.00048,
+              "p_bos": 0.74234,
+              "delta_ppl": 0.1909,
+              "kl": 0.01013
+            },
+            "long_context_1k": {
+              "species": "ZSD",
+              "coh": -0.00902,
+              "p_bos": 0.67641,
+              "delta_ppl": 0.0376,
+              "kl": 0.00744
+            }
+          }
+        },
+        "L15.H18": {
+          "layer": 15,
+          "head": 18,
+          "in_8domain_coh_intersection": true,
+          "wikitext_delta_ppl": 0.0515,
+          "wikitext_kl": 0.00137,
+          "worst_domain_delta_ppl": 0.0515,
+          "worst_domain_for_ppl": "prose_wikitext2",
+          "worst_domain_kl": 0.00171,
+          "worst_domain_for_kl": "science_stem",
+          "science_delta_ppl": 0.0399,
+          "tool_calling_delta_ppl": -0.0045,
+          "per_domain": {
+            "prose_wikitext2": {
+              "species": "ZSD",
+              "coh": 0.00445,
+              "p_bos": 0.54105,
+              "delta_ppl": 0.0515,
+              "kl": 0.00137
+            },
+            "code_python_rust": {
+              "species": "ZSD",
+              "coh": 0.00537,
+              "p_bos": 0.81196,
+              "delta_ppl": 0.0076,
+              "kl": 0.00122
+            },
+            "math_reasoning": {
+              "species": "ZSD",
+              "coh": 0.01064,
+              "p_bos": 0.80736,
+              "delta_ppl": -0.0106,
+              "kl": 0.00123
+            },
+            "multilingual": {
+              "species": "ZSD",
+              "coh": -0.0006,
+              "p_bos": 0.80465,
+              "delta_ppl": 0.0075,
+              "kl": 0.00158
+            },
+            "chat_json_format": {
+              "species": "ZSD",
+              "coh": 0.01104,
+              "p_bos": 0.84892,
+              "delta_ppl": 0.0048,
+              "kl": 0.00095
+            },
+            "science_stem": {
+              "species": "ZSD",
+              "coh": 0.00217,
+              "p_bos": 0.75175,
+              "delta_ppl": 0.0399,
+              "kl": 0.00171
+            },
+            "tool_calling": {
+              "species": "ZSD",
+              "coh": 0.00462,
+              "p_bos": 0.82705,
+              "delta_ppl": -0.0045,
+              "kl": 0.00114
+            },
+            "long_context_1k": {
+              "species": "ZSD",
+              "coh": 0.01571,
+              "p_bos": 0.79469,
+              "delta_ppl": -0.0034,
+              "kl": 0.00047
+            }
+          }
+        },
+        "L15.H16": {
+          "layer": 15,
+          "head": 16,
+          "in_8domain_coh_intersection": false,
+          "wikitext_delta_ppl": 0.0187,
+          "wikitext_kl": 0.00184,
+          "worst_domain_delta_ppl": 0.111,
+          "worst_domain_for_ppl": "science_stem",
+          "worst_domain_kl": 0.00348,
+          "worst_domain_for_kl": "tool_calling",
+          "science_delta_ppl": 0.111,
+          "tool_calling_delta_ppl": -0.0395,
+          "per_domain": {
+            "prose_wikitext2": {
+              "species": "ZSD",
+              "coh": 0.00327,
+              "p_bos": 0.63503,
+              "delta_ppl": 0.0187,
+              "kl": 0.00184
+            },
+            "code_python_rust": {
+              "species": "ZSD",
+              "coh": 0.00936,
+              "p_bos": 0.84748,
+              "delta_ppl": -0.0007,
+              "kl": 0.00159
+            },
+            "math_reasoning": {
+              "species": "ZSD",
+              "coh": 0.01819,
+              "p_bos": 0.77703,
+              "delta_ppl": -0.0159,
+              "kl": 0.00198
+            },
+            "multilingual": {
+              "species": "Sink-Dead",
+              "coh": 0.00146,
+              "p_bos": 0.91546,
+              "delta_ppl": 0.0156,
+              "kl": 0.00129
+            },
+            "chat_json_format": {
+              "species": "Sink-Dead",
+              "coh": 0.0007,
+              "p_bos": 0.86731,
+              "delta_ppl": 0.028,
+              "kl": 0.0011
+            },
+            "science_stem": {
+              "species": "Sink-Dead",
+              "coh": -0.00012,
+              "p_bos": 0.91316,
+              "delta_ppl": 0.111,
+              "kl": 0.00112
+            },
+            "tool_calling": {
+              "species": "ZSD",
+              "coh": 0.01162,
+              "p_bos": 0.77231,
+              "delta_ppl": -0.0395,
+              "kl": 0.00348
+            },
+            "long_context_1k": {
+              "species": "ZSD",
+              "coh": 0.00408,
+              "p_bos": 0.81982,
+              "delta_ppl": 0.0003,
+              "kl": 0.0007
+            }
+          }
+        },
+        "L15.H12": {
+          "layer": 15,
+          "head": 12,
+          "in_8domain_coh_intersection": false,
+          "wikitext_delta_ppl": 0.1324,
+          "wikitext_kl": 0.00376,
+          "worst_domain_delta_ppl": 0.1324,
+          "worst_domain_for_ppl": "prose_wikitext2",
+          "worst_domain_kl": 0.00376,
+          "worst_domain_for_kl": "prose_wikitext2",
+          "science_delta_ppl": 0.0369,
+          "tool_calling_delta_ppl": -0.0237,
+          "per_domain": {
+            "prose_wikitext2": {
+              "species": "ZSD",
+              "coh": 0.00628,
+              "p_bos": 0.49686,
+              "delta_ppl": 0.1324,
+              "kl": 0.00376
+            },
+            "code_python_rust": {
+              "species": "ZSD",
+              "coh": 0.00136,
+              "p_bos": 0.60999,
+              "delta_ppl": 0.0158,
+              "kl": 0.00231
+            },
+            "math_reasoning": {
+              "species": "Live-Positive",
+              "coh": 0.02364,
+              "p_bos": 0.51747,
+              "delta_ppl": -0.0018,
+              "kl": 0.002
+            },
+            "multilingual": {
+              "species": "ZSD",
+              "coh": 0.00057,
+              "p_bos": 0.80541,
+              "delta_ppl": -0.0377,
+              "kl": 0.00139
+            },
+            "chat_json_format": {
+              "species": "ZSD",
+              "coh": 0.00949,
+              "p_bos": 0.66642,
+              "delta_ppl": 0.0507,
+              "kl": 0.00214
+            },
+            "science_stem": {
+              "species": "ZSD",
+              "coh": 0.01581,
+              "p_bos": 0.63725,
+              "delta_ppl": 0.0369,
+              "kl": 0.00325
+            },
+            "tool_calling": {
+              "species": "Live-Positive",
+              "coh": 0.02696,
+              "p_bos": 0.61961,
+              "delta_ppl": -0.0237,
+              "kl": 0.002
+            },
+            "long_context_1k": {
+              "species": "Live-Positive",
+              "coh": 0.02946,
+              "p_bos": 0.53934,
+              "delta_ppl": -0.0071,
+              "kl": 0.00209
+            }
+          }
+        }
+      }
+    }
+  },
+  "Part2A_qwen35_16k_adversarial_stress": {
+    "model": "Qwen/Qwen3.5-0.8B",
+    "heads": [
+      5,
+      6
+    ],
+    "d_model": 1024,
+    "d_head": 256,
+    "subspace_rank": 512,
+    "recon_cos": 0.7577,
+    "calibrated_gain": 48.0,
+    "runs": {
+      "Nbg32_adv1bit20_bf16": {
+        "total_kv_slots": 807,
+        "real_slots": 775,
+        "bg_slots": 32,
+        "strict_exact_match_pct": 66.67,
+        "decoy_hit_pct": 0.0,
+        "mean_attn_peak": 0.9998,
+        "mean_lookup_us": 877.9,
+        "by_category_exact_pct": {
+          "long_alnum_secret": 50.0,
+          "tool_json_payload": 50.0,
+          "science_formula": 83.3,
+          "revert_and_traps": 83.3
+        },
+        "verbatim_samples": [
+          {
+            "id": "api_01",
+            "cat": "long_alnum_secret",
+            "target": "sk-orion-9482-xf71",
+            "gen": "sk-orion-9482-xf71",
+            "strict_exact": true
+          },
+          {
+            "id": "tool_01",
+            "cat": "tool_json_payload",
+            "target": "{\"op\":\"drain\",\"ttl\":45}",
+            "gen": "{\"op\":\"drain\",\"ttl\":45}",
+            "strict_exact": true
+          },
+          {
+            "id": "sci_01",
+            "cat": "science_formula",
+            "target": "6.62607015e-34 J*s",
+            "gen": "6.62607015e-34 J*s",
+            "strict_exact": true
+          },
+          {
+            "id": "adv_01",
+            "cat": "revert_and_traps",
+            "target": "alpha-7741-zeta",
+            "gen": "alpha-7741-zeta",
+            "strict_exact": true
+          },
+          {
+            "id": "adv_04",
+            "cat": "revert_and_traps",
+            "target": "745",
+            "gen": "745",
+            "strict_exact": true
+          }
+        ]
+      },
+      "Nbg1024_adv1bit20_int4": {
+        "total_kv_slots": 1799,
+        "real_slots": 775,
+        "bg_slots": 1024,
+        "strict_exact_match_pct": 75.0,
+        "decoy_hit_pct": 0.0,
+        "mean_attn_peak": 0.9998,
+        "mean_lookup_us": 913.2,
+        "by_category_exact_pct": {
+          "long_alnum_secret": 50.0,
+          "tool_json_payload": 66.7,
+          "science_formula": 100.0,
+          "revert_and_traps": 83.3
+        },
+        "verbatim_samples": [
+          {
+            "id": "api_01",
+            "cat": "long_alnum_secret",
+            "target": "sk-orion-9482-xf71",
+            "gen": "sk-orion-9482-xf71",
+            "strict_exact": true
+          },
+          {
+            "id": "tool_01",
+            "cat": "tool_json_payload",
+            "target": "{\"op\":\"drain\",\"ttl\":45}",
+            "gen": "{\"op\":\"drain\",\"ttl\":45}",
+            "strict_exact": true
+          },
+          {
+            "id": "sci_01",
+            "cat": "science_formula",
+            "target": "6.62607015e-34 J*s",
+            "gen": "6.62607015e-34 J*s",
+            "strict_exact": true
+          },
+          {
+            "id": "adv_01",
+            "cat": "revert_and_traps",
+            "target": "alpha-7741-zeta",
+            "gen": "alpha-7741-zeta",
+            "strict_exact": true
+          },
+          {
+            "id": "adv_04",
+            "cat": "revert_and_traps",
+            "target": "745",
+            "gen": "745",
+            "strict_exact": true
+          }
+        ]
+      },
+      "Nbg16384_adv1bit20_bf16": {
+        "total_kv_slots": 17159,
+        "real_slots": 775,
+        "bg_slots": 16384,
+        "strict_exact_match_pct": 66.67,
+        "decoy_hit_pct": 0.0,
+        "mean_attn_peak": 0.9998,
+        "mean_lookup_us": 1059.1,
+        "by_category_exact_pct": {
+          "long_alnum_secret": 50.0,
+          "tool_json_payload": 50.0,
+          "science_formula": 83.3,
+          "revert_and_traps": 83.3
+        },
+        "verbatim_samples": [
+          {
+            "id": "api_01",
+            "cat": "long_alnum_secret",
+            "target": "sk-orion-9482-xf71",
+            "gen": "sk-orion-9482-xf71",
+            "strict_exact": true
+          },
+          {
+            "id": "tool_01",
+            "cat": "tool_json_payload",
+            "target": "{\"op\":\"drain\",\"ttl\":45}",
+            "gen": "{\"op\":\"drain\",\"ttl\":45}",
+            "strict_exact": true
+          },
+          {
+            "id": "sci_01",
+            "cat": "science_formula",
+            "target": "6.62607015e-34 J*s",
+            "gen": "6.62607015e-34 J*s",
+            "strict_exact": true
+          },
+          {
+            "id": "adv_01",
+            "cat": "revert_and_traps",
+            "target": "alpha-7741-zeta",
+            "gen": "alpha-7741-zeta",
+            "strict_exact": true
+          },
+          {
+            "id": "adv_04",
+            "cat": "revert_and_traps",
+            "target": "745",
+            "gen": "745",
+            "strict_exact": true
+          }
+        ]
+      },
+      "Nbg16384_adv1bit20_fp8_e4m3fn": {
+        "total_kv_slots": 17159,
+        "real_slots": 775,
+        "bg_slots": 16384,
+        "strict_exact_match_pct": 66.67,
+        "decoy_hit_pct": 0.0,
+        "mean_attn_peak": 0.9998,
+        "mean_lookup_us": 1031.5,
+        "by_category_exact_pct": {
+          "long_alnum_secret": 50.0,
+          "tool_json_payload": 50.0,
+          "science_formula": 83.3,
+          "revert_and_traps": 83.3
+        },
+        "verbatim_samples": [
+          {
+            "id": "api_01",
+            "cat": "long_alnum_secret",
+            "target": "sk-orion-9482-xf71",
+            "gen": "sk-orion-9482-xf71",
+            "strict_exact": true
+          },
+          {
+            "id": "tool_01",
+            "cat": "tool_json_payload",
+            "target": "{\"op\":\"drain\",\"ttl\":45}",
+            "gen": "{\"op\":\"drain\",\"ttl\":45}",
+            "strict_exact": true
+          },
+          {
+            "id": "sci_01",
+            "cat": "science_formula",
+            "target": "6.62607015e-34 J*s",
+            "gen": "6.62607015e-34 J*s",
+            "strict_exact": true
+          },
+          {
+            "id": "adv_01",
+            "cat": "revert_and_traps",
+            "target": "alpha-7741-zeta",
+            "gen": "alpha-7741-zeta",
+            "strict_exact": true
+          },
+          {
+            "id": "adv_04",
+            "cat": "revert_and_traps",
+            "target": "745",
+            "gen": "745",
+            "strict_exact": true
+          }
+        ]
+      },
+      "Nbg16384_adv1bit20_int8": {
+        "total_kv_slots": 17159,
+        "real_slots": 775,
+        "bg_slots": 16384,
+        "strict_exact_match_pct": 66.67,
+        "decoy_hit_pct": 0.0,
+        "mean_attn_peak": 0.9998,
+        "mean_lookup_us": 1025.3,
+        "by_category_exact_pct": {
+          "long_alnum_secret": 50.0,
+          "tool_json_payload": 50.0,
+          "science_formula": 83.3,
+          "revert_and_traps": 83.3
+        },
+        "verbatim_samples": [
+          {
+            "id": "api_01",
+            "cat": "long_alnum_secret",
+            "target": "sk-orion-9482-xf71",
+            "gen": "sk-orion-9482-xf71",
+            "strict_exact": true
+          },
+          {
+            "id": "tool_01",
+            "cat": "tool_json_payload",
+            "target": "{\"op\":\"drain\",\"ttl\":45}",
+            "gen": "{\"op\":\"drain\",\"ttl\":45}",
+            "strict_exact": true
+          },
+          {
+            "id": "sci_01",
+            "cat": "science_formula",
+            "target": "6.62607015e-34 J*s",
+            "gen": "6.62607015e-34 J*s",
+            "strict_exact": true
+          },
+          {
+            "id": "adv_01",
+            "cat": "revert_and_traps",
+            "target": "alpha-7741-zeta",
+            "gen": "alpha-7741-zeta",
+            "strict_exact": true
+          },
+          {
+            "id": "adv_04",
+            "cat": "revert_and_traps",
+            "target": "745",
+            "gen": "745",
+            "strict_exact": true
+          }
+        ]
+      },
+      "Nbg16384_adv1bit20_int4": {
+        "total_kv_slots": 17159,
+        "real_slots": 775,
+        "bg_slots": 16384,
+        "strict_exact_match_pct": 75.0,
+        "decoy_hit_pct": 0.0,
+        "mean_attn_peak": 0.9998,
+        "mean_lookup_us": 1051.2,
+        "by_category_exact_pct": {
+          "long_alnum_secret": 50.0,
+          "tool_json_payload": 66.7,
+          "science_formula": 100.0,
+          "revert_and_traps": 83.3
+        },
+        "verbatim_samples": [
+          {
+            "id": "api_01",
+            "cat": "long_alnum_secret",
+            "target": "sk-orion-9482-xf71",
+            "gen": "sk-orion-9482-xf71",
+            "strict_exact": true
+          },
+          {
+            "id": "tool_01",
+            "cat": "tool_json_payload",
+            "target": "{\"op\":\"drain\",\"ttl\":45}",
+            "gen": "{\"op\":\"drain\",\"ttl\":45}",
+            "strict_exact": true
+          },
+          {
+            "id": "sci_01",
+            "cat": "science_formula",
+            "target": "6.62607015e-34 J*s",
+            "gen": "6.62607015e-34 J*s",
+            "strict_exact": true
+          },
+          {
+            "id": "adv_01",
+            "cat": "revert_and_traps",
+            "target": "alpha-7741-zeta",
+            "gen": "alpha-7741-zeta",
+            "strict_exact": true
+          },
+          {
+            "id": "adv_04",
+            "cat": "revert_and_traps",
+            "target": "745",
+            "gen": "745",
+            "strict_exact": true
+          }
+        ]
+      },
+      "Nbg16384_adv1bit20_int2": {
+        "total_kv_slots": 17159,
+        "real_slots": 775,
+        "bg_slots": 16384,
+        "strict_exact_match_pct": 45.83,
+        "decoy_hit_pct": 0.0,
+        "mean_attn_peak": 0.9998,
+        "mean_lookup_us": 1026.2,
+        "by_category_exact_pct": {
+          "long_alnum_secret": 50.0,
+          "tool_json_payload": 33.3,
+          "science_formula": 33.3,
+          "revert_and_traps": 66.7
+        },
+        "verbatim_samples": [
+          {
+            "id": "api_01",
+            "cat": "long_alnum_secret",
+            "target": "sk-orion-9482-xf71",
+            "gen": "sk-orion-9482-xf71",
+            "strict_exact": true
+          },
+          {
+            "id": "tool_01",
+            "cat": "tool_json_payload",
+            "target": "{\"op\":\"drain\",\"ttl\":45}",
+            "gen": "{\"op\":\"drain\",\"ttl\":45}",
+            "strict_exact": true
+          },
+          {
+            "id": "sci_01",
+            "cat": "science_formula",
+            "target": "6.62607015e-34 J*s",
+            "gen": "6.62607015e-34 J*m",
+            "strict_exact": false
+          },
+          {
+            "id": "adv_01",
+            "cat": "revert_and_traps",
+            "target": "alpha-7741-zeta",
+            "gen": "alpha-7741-zeta",
+            "strict_exact": true
+          },
+          {
+            "id": "adv_04",
+            "cat": "revert_and_traps",
+            "target": "745",
+            "gen": "745",
+            "strict_exact": true
+          }
+        ]
+      }
+    }
+  },
+  "Part2B_llama32_1b_scaling_stress": {
+    "model": "unsloth/Llama-3.2-1B",
+    "d_model": 2048,
+    "d_head": 64,
+    "l15_zsd_pool": [
+      18,
+      28,
+      16,
+      31,
+      22,
+      12,
+      30,
+      29
+    ],
+    "head_count_sweep": {
+      "1_heads": {
+        "heads": [
+          18
+        ],
+        "subspace_rank": 64,
+        "recon_cos": 0.1578,
+        "calibrated_gain": 64.0,
+        "runs_N16384_adv20": {
+          "bf16": {
+            "total_kv_slots": 17112,
+            "real_slots": 728,
+            "bg_slots": 16384,
+            "strict_exact_match_pct": 0.0,
+            "decoy_hit_pct": 0.0,
+            "mean_attn_peak": 0.9998,
+            "mean_lookup_us": 915.8,
+            "by_category_exact_pct": {
+              "long_alnum_secret": 0.0,
+              "tool_json_payload": 0.0,
+              "science_formula": 0.0,
+              "revert_and_traps": 0.0
+            },
+            "verbatim_samples": [
+              {
+                "id": "api_01",
+                "cat": "long_alnum_secret",
+                "target": "sk-orion-9482-xf71",
+                "gen": "sk-orion which old second whichxf71 whichxf",
+                "strict_exact": false
+              },
+              {
+                "id": "tool_01",
+                "cat": "tool_json_payload",
+                "target": "{\"op\":\"drain\",\"ttl\":45}",
+                "gen": "{\"op\":\"drain detailttl from long differ which is",
+                "strict_exact": false
+              },
+              {
+                "id": "sci_01",
+                "cat": "science_formula",
+                "target": "6.62607015e-34 J*s",
+                "gen": "6 And62607015e which alternate real*s which alternate",
+                "strict_exact": false
+              },
+              {
+                "id": "adv_01",
+                "cat": "revert_and_traps",
+                "target": "alpha-7741-zeta",
+                "gen": "down which774 first whereeta which",
+                "strict_exact": false
+              },
+              {
+                "id": "adv_04",
+                "cat": "revert_and_traps",
+                "target": "745",
+                "gen": "745 which is",
+                "strict_exact": false
+              }
+            ]
+          },
+          "int4": {
+            "total_kv_slots": 17112,
+            "real_slots": 728,
+            "bg_slots": 16384,
+            "strict_exact_match_pct": 0.0,
+            "decoy_hit_pct": 0.0,
+            "mean_attn_peak": 0.9998,
+            "mean_lookup_us": 890.1,
+            "by_category_exact_pct": {
+              "long_alnum_secret": 0.0,
+              "tool_json_payload": 0.0,
+              "science_formula": 0.0,
+              "revert_and_traps": 0.0
+            },
+            "verbatim_samples": [
+              {
+                "id": "api_01",
+                "cat": "long_alnum_secret",
+                "target": "sk-orion-9482-xf71",
+                "gen": "sk-orion which old2 whichxf71 whichxf",
+                "strict_exact": false
+              },
+              {
+                "id": "tool_01",
+                "cat": "tool_json_payload",
+                "target": "{\"op\":\"drain\",\"ttl\":45}",
+                "gen": "{\"op\":\"drain detailttl from long differ which is",
+                "strict_exact": false
+              },
+              {
+                "id": "sci_01",
+                "cat": "science_formula",
+                "target": "6.62607015e-34 J*s",
+                "gen": "6 And62607015e which alternate real*s which alternate",
+                "strict_exact": false
+              },
+              {
+                "id": "adv_01",
+                "cat": "revert_and_traps",
+                "target": "alpha-7741-zeta",
+                "gen": "down which774 first whereeta which",
+                "strict_exact": false
+              },
+              {
+                "id": "adv_04",
+                "cat": "revert_and_traps",
+                "target": "745",
+                "gen": "745 which is",
+                "strict_exact": false
+              }
+            ]
+          }
+        }
+      },
+      "2_heads": {
+        "heads": [
+          18,
+          28
+        ],
+        "subspace_rank": 128,
+        "recon_cos": 0.2277,
+        "calibrated_gain": 64.0,
+        "runs_N16384_adv20": {
+          "bf16": {
+            "total_kv_slots": 17112,
+            "real_slots": 728,
+            "bg_slots": 16384,
+            "strict_exact_match_pct": 12.5,
+            "decoy_hit_pct": 0.0,
+            "mean_attn_peak": 0.9998,
+            "mean_lookup_us": 924.6,
+            "by_category_exact_pct": {
+              "long_alnum_secret": 0.0,
+              "tool_json_payload": 16.7,
+              "science_formula": 33.3,
+              "revert_and_traps": 0.0
+            },
+            "verbatim_samples": [
+              {
+                "id": "api_01",
+                "cat": "long_alnum_secret",
+                "target": "sk-orion-9482-xf71",
+                "gen": "sk-orion-9482-xf71f-",
+                "strict_exact": false
+              },
+              {
+                "id": "tool_01",
+                "cat": "tool_json_payload",
+                "target": "{\"op\":\"drain\",\"ttl\":45}",
+                "gen": "{\"op\":\"drain\",\"ttl\":45} 1",
+                "strict_exact": false
+              },
+              {
+                "id": "sci_01",
+                "cat": "science_formula",
+                "target": "6.62607015e-34 J*s",
+                "gen": "6.62607015e-34 J*s",
+                "strict_exact": true
+              },
+              {
+                "id": "adv_01",
+                "cat": "revert_and_traps",
+                "target": "alpha-7741-zeta",
+                "gen": "alpha-7741-zeta 1",
+                "strict_exact": false
+              },
+              {
+                "id": "adv_04",
+                "cat": "revert_and_traps",
+                "target": "745",
+                "gen": "745 000",
+                "strict_exact": false
+              }
+            ]
+          },
+          "int4": {
+            "total_kv_slots": 17112,
+            "real_slots": 728,
+            "bg_slots": 16384,
+            "strict_exact_match_pct": 16.67,
+            "decoy_hit_pct": 0.0,
+            "mean_attn_peak": 0.9998,
+            "mean_lookup_us": 888.7,
+            "by_category_exact_pct": {
+              "long_alnum_secret": 0.0,
+              "tool_json_payload": 16.7,
+              "science_formula": 33.3,
+              "revert_and_traps": 16.7
+            },
+            "verbatim_samples": [
+              {
+                "id": "api_01",
+                "cat": "long_alnum_secret",
+                "target": "sk-orion-9482-xf71",
+                "gen": "sk-orion-9482-xf71f-",
+                "strict_exact": false
+              },
+              {
+                "id": "tool_01",
+                "cat": "tool_json_payload",
+                "target": "{\"op\":\"drain\",\"ttl\":45}",
+                "gen": "{\"op\":\"drain\",\"ttl\":45} 1",
+                "strict_exact": false
+              },
+              {
+                "id": "sci_01",
+                "cat": "science_formula",
+                "target": "6.62607015e-34 J*s",
+                "gen": "6.62607015e-34 J*s",
+                "strict_exact": true
+              },
+              {
+                "id": "adv_01",
+                "cat": "revert_and_traps",
+                "target": "alpha-7741-zeta",
+                "gen": "alpha-7741-zeta 1",
+                "strict_exact": false
+              },
+              {
+                "id": "adv_04",
+                "cat": "revert_and_traps",
+                "target": "745",
+                "gen": "745 000",
+                "strict_exact": false
+              }
+            ]
+          }
+        }
+      },
+      "4_heads": {
+        "heads": [
+          18,
+          28,
+          16,
+          31
+        ],
+        "subspace_rank": 256,
+        "recon_cos": 0.3115,
+        "calibrated_gain": 64.0,
+        "runs_N16384_adv20": {
+          "bf16": {
+            "total_kv_slots": 17112,
+            "real_slots": 728,
+            "bg_slots": 16384,
+            "strict_exact_match_pct": 12.5,
+            "decoy_hit_pct": 0.0,
+            "mean_attn_peak": 0.9998,
+            "mean_lookup_us": 946.7,
+            "by_category_exact_pct": {
+              "long_alnum_secret": 16.7,
+              "tool_json_payload": 33.3,
+              "science_formula": 0.0,
+              "revert_and_traps": 0.0
+            },
+            "verbatim_samples": [
+              {
+                "id": "api_01",
+                "cat": "long_alnum_secret",
+                "target": "sk-orion-9482-xf71",
+                "gen": "sk orion-9482-xf71",
+                "strict_exact": false
+              },
+              {
+                "id": "tool_01",
+                "cat": "tool_json_payload",
+                "target": "{\"op\":\"drain\",\"ttl\":45}",
+                "gen": "{\"op\":\"drain\",\"ttl\":45} 1",
+                "strict_exact": false
+              },
+              {
+                "id": "sci_01",
+                "cat": "science_formula",
+                "target": "6.62607015e-34 J*s",
+                "gen": "6,62607015e-34 J*s",
+                "strict_exact": false
+              },
+              {
+                "id": "adv_01",
+                "cat": "revert_and_traps",
+                "target": "alpha-7741-zeta",
+                "gen": "alpha-7741-zeta 1",
+                "strict_exact": false
+              },
+              {
+                "id": "adv_04",
+                "cat": "revert_and_traps",
+                "target": "745",
+                "gen": "745 000",
+                "strict_exact": false
+              }
+            ]
+          },
+          "int4": {
+            "total_kv_slots": 17112,
+            "real_slots": 728,
+            "bg_slots": 16384,
+            "strict_exact_match_pct": 12.5,
+            "decoy_hit_pct": 0.0,
+            "mean_attn_peak": 0.9998,
+            "mean_lookup_us": 920.8,
+            "by_category_exact_pct": {
+              "long_alnum_secret": 16.7,
+              "tool_json_payload": 33.3,
+              "science_formula": 0.0,
+              "revert_and_traps": 0.0
+            },
+            "verbatim_samples": [
+              {
+                "id": "api_01",
+                "cat": "long_alnum_secret",
+                "target": "sk-orion-9482-xf71",
+                "gen": "sk orion-9482-xf71",
+                "strict_exact": false
+              },
+              {
+                "id": "tool_01",
+                "cat": "tool_json_payload",
+                "target": "{\"op\":\"drain\",\"ttl\":45}",
+                "gen": "{\"op\":\"drain\",\"ttl\":45} 1",
+                "strict_exact": false
+              },
+              {
+                "id": "sci_01",
+                "cat": "science_formula",
+                "target": "6.62607015e-34 J*s",
+                "gen": "6,62607015e-34 J*s",
+                "strict_exact": false
+              },
+              {
+                "id": "adv_01",
+                "cat": "revert_and_traps",
+                "target": "alpha-7741-zeta",
+                "gen": "alpha-7741-zeta 1",
+                "strict_exact": false
+              },
+              {
+                "id": "adv_04",
+                "cat": "revert_and_traps",
+                "target": "745",
+                "gen": "745 000",
+                "strict_exact": false
+              }
+            ]
+          }
+        }
+      },
+      "8_heads": {
+        "heads": [
+          18,
+          28,
+          16,
+          31,
+          22,
+          12,
+          30,
+          29
+        ],
+        "subspace_rank": 512,
+        "recon_cos": 0.4433,
+        "calibrated_gain": 64.0,
+        "runs_N16384_adv20": {
+          "bf16": {
+            "total_kv_slots": 17112,
+            "real_slots": 728,
+            "bg_slots": 16384,
+            "strict_exact_match_pct": 8.33,
+            "decoy_hit_pct": 0.0,
+            "mean_attn_peak": 0.9998,
+            "mean_lookup_us": 986.5,
+            "by_category_exact_pct": {
+              "long_alnum_secret": 0.0,
+              "tool_json_payload": 33.3,
+              "science_formula": 0.0,
+              "revert_and_traps": 0.0
+            },
+            "verbatim_samples": [
+              {
+                "id": "api_01",
+                "cat": "long_alnum_secret",
+                "target": "sk-orion-9482-xf71",
+                "gen": "sk orion-9482-xf71 1",
+                "strict_exact": false
+              },
+              {
+                "id": "tool_01",
+                "cat": "tool_json_payload",
+                "target": "{\"op\":\"drain\",\"ttl\":45}",
+                "gen": "{\"op\":\"drain\",\"ttl\":45} 1",
+                "strict_exact": false
+              },
+              {
+                "id": "sci_01",
+                "cat": "science_formula",
+                "target": "6.62607015e-34 J*s",
+                "gen": "6 62607015e-34 J*s 6",
+                "strict_exact": false
+              },
+              {
+                "id": "adv_01",
+                "cat": "revert_and_traps",
+                "target": "alpha-7741-zeta",
+                "gen": "alpha-7741-zeta 1",
+                "strict_exact": false
+              },
+              {
+                "id": "adv_04",
+                "cat": "revert_and_traps",
+                "target": "745",
+                "gen": "745 000",
+                "strict_exact": false
+              }
+            ]
+          },
+          "int4": {
+            "total_kv_slots": 17112,
+            "real_slots": 728,
+            "bg_slots": 16384,
+            "strict_exact_match_pct": 12.5,
+            "decoy_hit_pct": 0.0,
+            "mean_attn_peak": 0.9998,
+            "mean_lookup_us": 970.7,
+            "by_category_exact_pct": {
+              "long_alnum_secret": 0.0,
+              "tool_json_payload": 33.3,
+              "science_formula": 16.7,
+              "revert_and_traps": 0.0
+            },
+            "verbatim_samples": [
+              {
+                "id": "api_01",
+                "cat": "long_alnum_secret",
+                "target": "sk-orion-9482-xf71",
+                "gen": "sk orion-9482-xf71 1",
+                "strict_exact": false
+              },
+              {
+                "id": "tool_01",
+                "cat": "tool_json_payload",
+                "target": "{\"op\":\"drain\",\"ttl\":45}",
+                "gen": "{\"op\":\"drain\",\"ttl\":45} 1",
+                "strict_exact": false
+              },
+              {
+                "id": "sci_01",
+                "cat": "science_formula",
+                "target": "6.62607015e-34 J*s",
+                "gen": "6.62607015e-34 J*s",
+                "strict_exact": true
+              },
+              {
+                "id": "adv_01",
+                "cat": "revert_and_traps",
+                "target": "alpha-7741-zeta",
+                "gen": "alpha-7741-zeta 1",
+                "strict_exact": false
+              },
+              {
+                "id": "adv_04",
+                "cat": "revert_and_traps",
+                "target": "745",
+                "gen": "745 000",
+                "strict_exact": false
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "Part3_kv_cache_memory_comparison": {
+    "Llama32_1B_full_kv_bf16_bytes_per_token": 32768,
+    "Qwen35_08B_full_attn_kv_bf16_bytes_per_token": 12288,
+    "Hypercube_1slot_int4_KV_bytes_Qwen35_2H": 280.0,
+    "Hypercube_1slot_1bitK_int4V_bytes_Llama1B_4H": 134.0,
+    "context_64K_raw_kv_Llama1B_MB": 2048.0,
+    "context_64K_1000_committed_facts_x_6toks_int4_MB": 1.6
+  },
+  "elapsed_sec": 248.45,
+  "receipt_sha256": "7d7851f4ac6894c4317959be4be98b87993600bf22f4c401a41295c21b54dfbe"
+}

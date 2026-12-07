@@ -1,0 +1,494 @@
+{
+  "schema": "onn.bm25_routed_hcube_and_chained_embeddings.v1",
+  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2 (384D)",
+  "zero_overlap_retrieval": {
+    "n_docs": 16,
+    "bm25_r1_pct": 12.5,
+    "emb_1bit_64d_8B_r1_pct": 62.5,
+    "emb_1bit_384d_48B_r1_pct": 100.0,
+    "emb_fp32_384d_1536B_r1_pct": 93.75
+  },
+  "s5_v2_retriever_comparison": {
+    "bm25_r1": 100.0,
+    "bm25_r2": 100.0,
+    "emb_1bit384_r1": 100.0,
+    "emb_1bit384_r2": 100.0,
+    "emb_fp32_r1": 100.0,
+    "emb_fp32_r2": 100.0
+  },
+  "messy_hcube_routing_summary": {
+    "n_queries": 24,
+    "bm25_thresh": 6.291,
+    "emb_1bit_thresh": 0.2852,
+    "routing_acc_pct": {
+      "strict_regex": 0.0,
+      "bm25_hcube": 83.33,
+      "emb_1bit_hcube": 75.0,
+      "hybrid_bm25_plus_1bit_emb": 87.5
+    },
+    "s3b_offtask_fpr_pct": {
+      "strict_regex": 0.0,
+      "bm25_hcube": 0.0,
+      "emb_1bit_hcube": 0.0,
+      "hybrid_bm25_plus_1bit_emb": 0.0
+    }
+  },
+  "chained_doc_graph_summary": {
+    "n_chains": 12,
+    "hop0_bm25_pct": 25.0,
+    "hop0_1bit_384d_pct": 83.33,
+    "full_3hop_pointer_exact_pct": 83.33
+  },
+  "cpu_1bit_384d_xor_popcount_bench": {
+    "N_10000": {
+      "bytes_mb": 0.46,
+      "numpy_cpu_ms": 0.788,
+      "est_rust_neon_ms": 0.066
+    },
+    "N_100000": {
+      "bytes_mb": 4.58,
+      "numpy_cpu_ms": 8.0,
+      "est_rust_neon_ms": 0.667
+    }
+  },
+  "live_mlx_models": {
+    "Gemma-4-E4B-4bit-MLX": {
+      "calibration": {
+        "residual_l2": 64.57,
+        "selected_gain": 38.74,
+        "selected_alpha": 0.6,
+        "hits": "6/6",
+        "margin": 3.52,
+        "grid": {
+          "a=0.6 (g=39)": {
+            "hits": "6/6",
+            "margin": 3.52
+          },
+          "a=1.2 (g=77)": {
+            "hits": "6/6",
+            "margin": 1.79
+          },
+          "a=2.5 (g=161)": {
+            "hits": "6/6",
+            "margin": 0.31
+          },
+          "a=4.5 (g=291)": {
+            "hits": "4/6",
+            "margin": 0.08
+          },
+          "a=8.0 (g=517)": {
+            "hits": "3/6",
+            "margin": 0.04
+          }
+        }
+      },
+      "bm25_alone_on_S7b_v2": {
+        "em_pct": 17.5,
+        "decoy_poison_pct": 7.5,
+        "by_category": {
+          "revert_rollback": {
+            "em_pct": 30.0,
+            "decoy_pct": 0.0
+          },
+          "delta_accumulate": {
+            "em_pct": 0.0,
+            "decoy_pct": 10.0
+          },
+          "code_trap": {
+            "em_pct": 0.0,
+            "decoy_pct": 20.0
+          },
+          "hyp_neg_trap": {
+            "em_pct": 40.0,
+            "decoy_pct": 0.0
+          }
+        }
+      },
+      "hcube_on_S7b_v2_ref": 97.5,
+      "paraphrased_hcube_routing_zsd": {
+        "strict_route": {
+          "strict_em_pct": 0.0,
+          "sub_em_pct": 0.0,
+          "decoy_pct": 0.0,
+          "samples": [
+            {
+              "id": "mc_00",
+              "target": "state_cube_3d.py:L274",
+              "gen": "**In the `models/cube.py` file.**",
+              "strict": false
+            },
+            {
+              "id": "mc_01",
+              "target": "reset, ingest_chunks, ingest_text, query_note",
+              "gen": "The 3D state cube object hosts public functio",
+              "strict": false
+            },
+            {
+              "id": "mc_02",
+              "target": "state_cube_3d.py:L154",
+              "gen": "**No.**thought\nThinking Process:\n\n1.",
+              "strict": false
+            },
+            {
+              "id": "mc_03",
+              "target": "identity, from_events, combine, resolve_cell",
+              "gen": "* **Logarithmic Scaling:** It handles the log",
+              "strict": false
+            }
+          ]
+        },
+        "bm25_route": {
+          "strict_em_pct": 62.5,
+          "sub_em_pct": 62.5,
+          "decoy_pct": 0.0,
+          "samples": [
+            {
+              "id": "mc_00",
+              "target": "state_cube_3d.py:L274",
+              "gen": "StateCube3D",
+              "strict": false
+            },
+            {
+              "id": "mc_01",
+              "target": "reset, ingest_chunks, ingest_text, query_note",
+              "gen": "reset, ingest,chunks, ingest_text, query_note",
+              "strict": false
+            },
+            {
+              "id": "mc_02",
+              "target": "state_cube_3d.py:L154",
+              "gen": "state_cube_3d.py:L154",
+              "strict": true
+            },
+            {
+              "id": "mc_03",
+              "target": "identity, from_events, combine, resolve_cell",
+              "gen": "identity, from_events, combine, resolve_cell",
+              "strict": true
+            }
+          ]
+        },
+        "emb1bit_route": {
+          "strict_em_pct": 58.33,
+          "sub_em_pct": 58.33,
+          "decoy_pct": 0.0,
+          "samples": [
+            {
+              "id": "mc_00",
+              "target": "state_cube_3d.py:L274",
+              "gen": "reset, ingest,chunks, ingest_text, query_note",
+              "strict": false
+            },
+            {
+              "id": "mc_01",
+              "target": "reset, ingest_chunks, ingest_text, query_note",
+              "gen": "reset, ingest,chunks, ingest_text, query_note",
+              "strict": false
+            },
+            {
+              "id": "mc_02",
+              "target": "state_cube_3d.py:L154",
+              "gen": "state_cube_3d.py:L154",
+              "strict": true
+            },
+            {
+              "id": "mc_03",
+              "target": "identity, from_events, combine, resolve_cell",
+              "gen": "identity, from_events, combine, resolve_cell",
+              "strict": true
+            }
+          ]
+        },
+        "hybrid_route": {
+          "strict_em_pct": 66.67,
+          "sub_em_pct": 66.67,
+          "decoy_pct": 0.0,
+          "samples": [
+            {
+              "id": "mc_00",
+              "target": "state_cube_3d.py:L274",
+              "gen": "StateCube3D",
+              "strict": false
+            },
+            {
+              "id": "mc_01",
+              "target": "reset, ingest_chunks, ingest_text, query_note",
+              "gen": "reset, ingest,chunks, ingest_text, query_note",
+              "strict": false
+            },
+            {
+              "id": "mc_02",
+              "target": "state_cube_3d.py:L154",
+              "gen": "state_cube_3d.py:L154",
+              "strict": true
+            },
+            {
+              "id": "mc_03",
+              "target": "identity, from_events, combine, resolve_cell",
+              "gen": "identity, from_events, combine, resolve_cell",
+              "strict": true
+            }
+          ]
+        }
+      },
+      "chained_doc_graph_zsd": {
+        "n_chains": 12,
+        "mount_ms": 0.116,
+        "strict_em_pct": 75.0,
+        "sub_em_pct": 75.0,
+        "decoy_pct": 0.0,
+        "samples": [
+          {
+            "id": "ch_00",
+            "query": "What emergency decryption code governs the polar ocean-",
+            "target": "814920",
+            "gen": "814920",
+            "strict": true
+          },
+          {
+            "id": "ch_01",
+            "query": "Which master compliance passkey secures the children's ",
+            "target": "392647",
+            "gen": "392647",
+            "strict": true
+          },
+          {
+            "id": "ch_02",
+            "query": "What signing credential backs the seaport shipping duty",
+            "target": "605183",
+            "gen": "605183",
+            "strict": true
+          },
+          {
+            "id": "ch_03",
+            "query": "What manual control pin unlocks the river turbine reser",
+            "target": "247910",
+            "gen": "247910",
+            "strict": true
+          }
+        ]
+      },
+      "s3b_dormant_max_logit_diff": 0.0
+    },
+    "Inkling-2-Mini-4bit-MLX": {
+      "calibration": {
+        "residual_l2": 42.54,
+        "selected_gain": 340.31,
+        "selected_alpha": 8.0,
+        "hits": "3/3",
+        "margin": 5.1,
+        "grid": {
+          "a=0.6 (g=26)": {
+            "hits": "3/3",
+            "margin": 2.51
+          },
+          "a=1.2 (g=51)": {
+            "hits": "3/3",
+            "margin": 2.63
+          },
+          "a=2.5 (g=106)": {
+            "hits": "3/3",
+            "margin": 4.03
+          },
+          "a=4.5 (g=191)": {
+            "hits": "3/3",
+            "margin": 4.71
+          },
+          "a=8.0 (g=340)": {
+            "hits": "3/3",
+            "margin": 5.1
+          }
+        }
+      },
+      "bm25_alone_on_S7b_v2": {
+        "em_pct": 47.5,
+        "decoy_poison_pct": 22.5,
+        "by_category": {
+          "revert_rollback": {
+            "em_pct": 80.0,
+            "decoy_pct": 0.0
+          },
+          "delta_accumulate": {
+            "em_pct": 0.0,
+            "decoy_pct": 60.0
+          },
+          "code_trap": {
+            "em_pct": 30.0,
+            "decoy_pct": 30.0
+          },
+          "hyp_neg_trap": {
+            "em_pct": 80.0,
+            "decoy_pct": 0.0
+          }
+        }
+      },
+      "hcube_on_S7b_v2_ref": 100.0,
+      "paraphrased_hcube_routing_zsd": {
+        "strict_route": {
+          "strict_em_pct": 0.0,
+          "sub_em_pct": 0.0,
+          "decoy_pct": 0.0,
+          "samples": [
+            {
+              "id": "mc_00",
+              "target": "state_cube_3d.py:L274",
+              "gen": "---\n\nThe 3D state cube class is defined in `s",
+              "strict": false
+            },
+            {
+              "id": "mc_01",
+              "target": "reset, ingest_chunks, ingest_text, query_note",
+              "gen": "- `get_cube_state()` \u2014 returns the current cu",
+              "strict": false
+            },
+            {
+              "id": "mc_02",
+              "target": "state_cube_3d.py:L154",
+              "gen": "A. `src/cell/log.rs`\nB. `",
+              "strict": false
+            },
+            {
+              "id": "mc_03",
+              "target": "identity, from_events, combine, resolve_cell",
+              "gen": "sobes.tech AI\n\nAnswer from AI\n\nThe main funct",
+              "strict": false
+            }
+          ]
+        },
+        "bm25_route": {
+          "strict_em_pct": 83.33,
+          "sub_em_pct": 83.33,
+          "decoy_pct": 0.0,
+          "samples": [
+            {
+              "id": "mc_00",
+              "target": "state_cube_3d.py:L274",
+              "gen": "StateCube3D",
+              "strict": false
+            },
+            {
+              "id": "mc_01",
+              "target": "reset, ingest_chunks, ingest_text, query_note",
+              "gen": "reset, ingest_chunks, ingest_text, query_note",
+              "strict": true
+            },
+            {
+              "id": "mc_02",
+              "target": "state_cube_3d.py:L154",
+              "gen": "state_cube_3d.py:L154",
+              "strict": true
+            },
+            {
+              "id": "mc_03",
+              "target": "identity, from_events, combine, resolve_cell",
+              "gen": "identity, from_events, combine, resolve_cell",
+              "strict": true
+            }
+          ]
+        },
+        "emb1bit_route": {
+          "strict_em_pct": 75.0,
+          "sub_em_pct": 75.0,
+          "decoy_pct": 0.0,
+          "samples": [
+            {
+              "id": "mc_00",
+              "target": "state_cube_3d.py:L274",
+              "gen": "reset, ingest_chunks, ingest_text, query_note",
+              "strict": false
+            },
+            {
+              "id": "mc_01",
+              "target": "reset, ingest_chunks, ingest_text, query_note",
+              "gen": "reset, ingest_chunks, ingest_text, query_note",
+              "strict": true
+            },
+            {
+              "id": "mc_02",
+              "target": "state_cube_3d.py:L154",
+              "gen": "state_cube_3d.py:L154",
+              "strict": true
+            },
+            {
+              "id": "mc_03",
+              "target": "identity, from_events, combine, resolve_cell",
+              "gen": "identity, from_events, combine, resolve_cell",
+              "strict": true
+            }
+          ]
+        },
+        "hybrid_route": {
+          "strict_em_pct": 87.5,
+          "sub_em_pct": 87.5,
+          "decoy_pct": 0.0,
+          "samples": [
+            {
+              "id": "mc_00",
+              "target": "state_cube_3d.py:L274",
+              "gen": "StateCube3D",
+              "strict": false
+            },
+            {
+              "id": "mc_01",
+              "target": "reset, ingest_chunks, ingest_text, query_note",
+              "gen": "reset, ingest_chunks, ingest_text, query_note",
+              "strict": true
+            },
+            {
+              "id": "mc_02",
+              "target": "state_cube_3d.py:L154",
+              "gen": "state_cube_3d.py:L154",
+              "strict": true
+            },
+            {
+              "id": "mc_03",
+              "target": "identity, from_events, combine, resolve_cell",
+              "gen": "identity, from_events, combine, resolve_cell",
+              "strict": true
+            }
+          ]
+        }
+      },
+      "chained_doc_graph_zsd": {
+        "n_chains": 12,
+        "mount_ms": 0.085,
+        "strict_em_pct": 83.33,
+        "sub_em_pct": 83.33,
+        "decoy_pct": 0.0,
+        "samples": [
+          {
+            "id": "ch_00",
+            "query": "What emergency decryption code governs the polar ocean-",
+            "target": "814920",
+            "gen": "814920",
+            "strict": true
+          },
+          {
+            "id": "ch_01",
+            "query": "Which master compliance passkey secures the children's ",
+            "target": "392647",
+            "gen": "392647",
+            "strict": true
+          },
+          {
+            "id": "ch_02",
+            "query": "What signing credential backs the seaport shipping duty",
+            "target": "605183",
+            "gen": "605183",
+            "strict": true
+          },
+          {
+            "id": "ch_03",
+            "query": "What manual control pin unlocks the river turbine reser",
+            "target": "247910",
+            "gen": "247910",
+            "strict": true
+          }
+        ]
+      },
+      "s3b_dormant_max_logit_diff": 0.0
+    }
+  },
+  "elapsed_seconds": 300.47,
+  "receipt_sha256": "59aa7794cfefb8bb"
+}

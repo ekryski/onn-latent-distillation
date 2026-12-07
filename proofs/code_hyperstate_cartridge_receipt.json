@@ -1,0 +1,645 @@
+{
+  "schema": "onn.code_hyperstate_cartridge.v1",
+  "model_id": "Qwen/Qwen3.5-0.8B",
+  "layer_idx": 23,
+  "zsd_heads": [
+    5,
+    6
+  ],
+  "quant_mode": "int4",
+  "device": "mps",
+  "ast_repo_stats": {
+    "n_files": 41,
+    "n_classes": 52,
+    "n_functions": 238,
+    "n_methods": 225,
+    "n_constants": 1,
+    "total_entries": 1351,
+    "ast_parse_ms": 310.81
+  },
+  "cartridges": {
+    "code_cartridge": {
+      "name": "onn_geometry_code_v1.hcube",
+      "n_entries": 1183,
+      "n_kv_slots": 11860,
+      "compile_ms": 235.52,
+      "packed_kb_1bit_k_int4_v": 3057.66,
+      "packed_kb_1bit_k_uint32_tid": 115.82
+    },
+    "ops_cartridge": {
+      "name": "ops_vault_state_v1.hcube",
+      "n_entries": 12,
+      "n_kv_slots": 75,
+      "compile_ms": 2.92,
+      "packed_kb_1bit_k_int4_v": 19.34,
+      "packed_kb_1bit_k_uint32_tid": 0.73
+    },
+    "merged_cartridge": {
+      "name": "code_plus_ops_merged.hcube",
+      "n_entries": 1195,
+      "n_kv_slots": 11935,
+      "packed_kb_1bit_k_int4_v": 3076.99,
+      "cross_cartridge_collisions": 0
+    }
+  },
+  "phases": {
+    "phase0_unmounted_base": {
+      "mounted_cartridge": null,
+      "mounted_slots": 0,
+      "code_repo_qa": {
+        "n": 20,
+        "routed_pct": 0.0,
+        "strict_em_pct": 0.0,
+        "sub_em_pct": 0.0,
+        "mean_attn_peak": 0.0,
+        "samples": [
+          {
+            "id": "code_00",
+            "scope": "StateCube3D",
+            "key": "file",
+            "target": "state_cube_3d.py:L274",
+            "gen": "Which file and line defines StateCube3D? Answer concisely: W",
+            "strict": false,
+            "sub": false
+          },
+          {
+            "id": "code_01",
+            "scope": "StateCube3D",
+            "key": "methods",
+            "target": "reset, ingest_chunks, ingest_text, query_note",
+            "gen": "Answer concisely:",
+            "strict": false,
+            "sub": false
+          },
+          {
+            "id": "code_02",
+            "scope": "CellLogMonoid",
+            "key": "file",
+            "target": "state_cube_3d.py:L154",
+            "gen": "Which file and line defines class CellLogMonoid? Answer conc",
+            "strict": false,
+            "sub": false
+          },
+          {
+            "id": "code_03",
+            "scope": "CellLogMonoid",
+            "key": "methods",
+            "target": "identity, from_events, combine, resolve_cell",
+            "gen": "Answer concisely:",
+            "strict": false,
+            "sub": false
+          },
+          {
+            "id": "code_04",
+            "scope": "ParaboloidIndex",
+            "key": "file",
+            "target": "state_cube_3d.py:L79",
+            "gen": "Which file and line defines class ParaboloidIndex? Answer co",
+            "strict": false,
+            "sub": false
+          }
+        ]
+      },
+      "ops_vault_qa": {
+        "n": 12,
+        "routed_pct": 0.0,
+        "strict_em_pct": 0.0,
+        "sub_em_pct": 0.0,
+        "mean_attn_peak": 0.0,
+        "samples": [
+          {
+            "id": "s7b_v2_codetrap_00",
+            "scope": "Locker-C01",
+            "key": "code",
+            "target": "517284",
+            "gen": "Answer concisely:",
+            "strict": false,
+            "sub": false
+          },
+          {
+            "id": "s7b_v2_codetrap_01",
+            "scope": "Locker-C02",
+            "key": "code",
+            "target": "839461",
+            "gen": "Answer concisely:",
+            "strict": false,
+            "sub": false
+          },
+          {
+            "id": "s7b_v2_codetrap_02",
+            "scope": "Locker-C03",
+            "key": "code",
+            "target": "204975",
+            "gen": "The current code for Locker-C03 is: The current",
+            "strict": false,
+            "sub": false
+          },
+          {
+            "id": "s7b_v2_delta_00",
+            "scope": "Quota-D01",
+            "key": "limit",
+            "target": "140",
+            "gen": "10000000000",
+            "strict": false,
+            "sub": false
+          },
+          {
+            "id": "s7b_v2_delta_01",
+            "scope": "Quota-D02",
+            "key": "limit",
+            "target": "315",
+            "gen": "10000000000",
+            "strict": false,
+            "sub": false
+          }
+        ]
+      },
+      "S3b_v2_dormant": {
+        "n": 16,
+        "mean_kl": 0.0,
+        "max_kl": 0.0,
+        "max_abs_logit_diff": 0.0
+      }
+    },
+    "phase1_mount_code_cartridge": {
+      "mounted_cartridge": "onn_geometry_code_v1.hcube",
+      "mounted_slots": 11860,
+      "code_repo_qa": {
+        "n": 20,
+        "routed_pct": 100.0,
+        "strict_em_pct": 90.0,
+        "sub_em_pct": 90.0,
+        "mean_attn_peak": 0.99987,
+        "samples": [
+          {
+            "id": "code_00",
+            "scope": "StateCube3D",
+            "key": "file",
+            "target": "state_cube_3d.py:L274",
+            "gen": "state_cube_3d.py:L274",
+            "strict": true,
+            "sub": true
+          },
+          {
+            "id": "code_01",
+            "scope": "StateCube3D",
+            "key": "methods",
+            "target": "reset, ingest_chunks, ingest_text, query_note",
+            "gen": "reset, ingest_chunks, ingest_text, query_note",
+            "strict": true,
+            "sub": true
+          },
+          {
+            "id": "code_02",
+            "scope": "CellLogMonoid",
+            "key": "file",
+            "target": "state_cube_3d.py:L154",
+            "gen": "state_cube_3d.py:L154",
+            "strict": true,
+            "sub": true
+          },
+          {
+            "id": "code_03",
+            "scope": "CellLogMonoid",
+            "key": "methods",
+            "target": "identity, from_events, combine, resolve_cell",
+            "gen": "identity, _events, , resolve_cell",
+            "strict": false,
+            "sub": false
+          },
+          {
+            "id": "code_04",
+            "scope": "ParaboloidIndex",
+            "key": "file",
+            "target": "state_cube_3d.py:L79",
+            "gen": "state_cube_3d.py:L79",
+            "strict": true,
+            "sub": true
+          }
+        ]
+      },
+      "ops_vault_qa": {
+        "n": 12,
+        "routed_pct": 0.0,
+        "strict_em_pct": 0.0,
+        "sub_em_pct": 0.0,
+        "mean_attn_peak": 0.0,
+        "samples": [
+          {
+            "id": "s7b_v2_codetrap_00",
+            "scope": "Locker-C01",
+            "key": "code",
+            "target": "517284",
+            "gen": "Answer concisely:",
+            "strict": false,
+            "sub": false
+          },
+          {
+            "id": "s7b_v2_codetrap_01",
+            "scope": "Locker-C02",
+            "key": "code",
+            "target": "839461",
+            "gen": "Answer concisely:",
+            "strict": false,
+            "sub": false
+          },
+          {
+            "id": "s7b_v2_codetrap_02",
+            "scope": "Locker-C03",
+            "key": "code",
+            "target": "204975",
+            "gen": "The current code for Locker-C03 is: The current",
+            "strict": false,
+            "sub": false
+          },
+          {
+            "id": "s7b_v2_delta_00",
+            "scope": "Quota-D01",
+            "key": "limit",
+            "target": "140",
+            "gen": "10000000000",
+            "strict": false,
+            "sub": false
+          },
+          {
+            "id": "s7b_v2_delta_01",
+            "scope": "Quota-D02",
+            "key": "limit",
+            "target": "315",
+            "gen": "10000000000",
+            "strict": false,
+            "sub": false
+          }
+        ]
+      },
+      "S3b_v2_dormant": {
+        "n": 16,
+        "mean_kl": 0.0,
+        "max_kl": 0.0,
+        "max_abs_logit_diff": 0.0
+      },
+      "mount_ms": 2.615
+    },
+    "phase2_hotswap_ops_cartridge": {
+      "mounted_cartridge": "ops_vault_state_v1.hcube",
+      "mounted_slots": 75,
+      "code_repo_qa": {
+        "n": 20,
+        "routed_pct": 0.0,
+        "strict_em_pct": 0.0,
+        "sub_em_pct": 0.0,
+        "mean_attn_peak": 0.0,
+        "samples": [
+          {
+            "id": "code_00",
+            "scope": "StateCube3D",
+            "key": "file",
+            "target": "state_cube_3d.py:L274",
+            "gen": "Which file and line defines StateCube3D? Answer concisely: W",
+            "strict": false,
+            "sub": false
+          },
+          {
+            "id": "code_01",
+            "scope": "StateCube3D",
+            "key": "methods",
+            "target": "reset, ingest_chunks, ingest_text, query_note",
+            "gen": "Answer concisely:",
+            "strict": false,
+            "sub": false
+          },
+          {
+            "id": "code_02",
+            "scope": "CellLogMonoid",
+            "key": "file",
+            "target": "state_cube_3d.py:L154",
+            "gen": "Which file and line defines class CellLogMonoid? Answer conc",
+            "strict": false,
+            "sub": false
+          },
+          {
+            "id": "code_03",
+            "scope": "CellLogMonoid",
+            "key": "methods",
+            "target": "identity, from_events, combine, resolve_cell",
+            "gen": "Answer concisely:",
+            "strict": false,
+            "sub": false
+          },
+          {
+            "id": "code_04",
+            "scope": "ParaboloidIndex",
+            "key": "file",
+            "target": "state_cube_3d.py:L79",
+            "gen": "Which file and line defines class ParaboloidIndex? Answer co",
+            "strict": false,
+            "sub": false
+          }
+        ]
+      },
+      "ops_vault_qa": {
+        "n": 12,
+        "routed_pct": 100.0,
+        "strict_em_pct": 100.0,
+        "sub_em_pct": 100.0,
+        "mean_attn_peak": 0.99989,
+        "samples": [
+          {
+            "id": "s7b_v2_codetrap_00",
+            "scope": "Locker-C01",
+            "key": "code",
+            "target": "517284",
+            "gen": "517284",
+            "strict": true,
+            "sub": true
+          },
+          {
+            "id": "s7b_v2_codetrap_01",
+            "scope": "Locker-C02",
+            "key": "code",
+            "target": "839461",
+            "gen": "839461",
+            "strict": true,
+            "sub": true
+          },
+          {
+            "id": "s7b_v2_codetrap_02",
+            "scope": "Locker-C03",
+            "key": "code",
+            "target": "204975",
+            "gen": "204975",
+            "strict": true,
+            "sub": true
+          },
+          {
+            "id": "s7b_v2_delta_00",
+            "scope": "Quota-D01",
+            "key": "limit",
+            "target": "140",
+            "gen": "140",
+            "strict": true,
+            "sub": true
+          },
+          {
+            "id": "s7b_v2_delta_01",
+            "scope": "Quota-D02",
+            "key": "limit",
+            "target": "315",
+            "gen": "315",
+            "strict": true,
+            "sub": true
+          }
+        ]
+      },
+      "S3b_v2_dormant": {
+        "n": 16,
+        "mean_kl": 0.0,
+        "max_kl": 0.0,
+        "max_abs_logit_diff": 0.0
+      },
+      "swap_ms": 0.664
+    },
+    "phase3_dual_mount_code_plus_ops": {
+      "mounted_cartridge": "code_plus_ops_merged.hcube",
+      "mounted_slots": 11935,
+      "code_repo_qa": {
+        "n": 20,
+        "routed_pct": 100.0,
+        "strict_em_pct": 90.0,
+        "sub_em_pct": 90.0,
+        "mean_attn_peak": 0.99987,
+        "samples": [
+          {
+            "id": "code_00",
+            "scope": "StateCube3D",
+            "key": "file",
+            "target": "state_cube_3d.py:L274",
+            "gen": "state_cube_3d.py:L274",
+            "strict": true,
+            "sub": true
+          },
+          {
+            "id": "code_01",
+            "scope": "StateCube3D",
+            "key": "methods",
+            "target": "reset, ingest_chunks, ingest_text, query_note",
+            "gen": "reset, ingest_chunks, ingest_text, query_note",
+            "strict": true,
+            "sub": true
+          },
+          {
+            "id": "code_02",
+            "scope": "CellLogMonoid",
+            "key": "file",
+            "target": "state_cube_3d.py:L154",
+            "gen": "state_cube_3d.py:L154",
+            "strict": true,
+            "sub": true
+          },
+          {
+            "id": "code_03",
+            "scope": "CellLogMonoid",
+            "key": "methods",
+            "target": "identity, from_events, combine, resolve_cell",
+            "gen": "identity, _events, , resolve_cell",
+            "strict": false,
+            "sub": false
+          },
+          {
+            "id": "code_04",
+            "scope": "ParaboloidIndex",
+            "key": "file",
+            "target": "state_cube_3d.py:L79",
+            "gen": "state_cube_3d.py:L79",
+            "strict": true,
+            "sub": true
+          }
+        ]
+      },
+      "ops_vault_qa": {
+        "n": 12,
+        "routed_pct": 100.0,
+        "strict_em_pct": 100.0,
+        "sub_em_pct": 100.0,
+        "mean_attn_peak": 0.99989,
+        "samples": [
+          {
+            "id": "s7b_v2_codetrap_00",
+            "scope": "Locker-C01",
+            "key": "code",
+            "target": "517284",
+            "gen": "517284",
+            "strict": true,
+            "sub": true
+          },
+          {
+            "id": "s7b_v2_codetrap_01",
+            "scope": "Locker-C02",
+            "key": "code",
+            "target": "839461",
+            "gen": "839461",
+            "strict": true,
+            "sub": true
+          },
+          {
+            "id": "s7b_v2_codetrap_02",
+            "scope": "Locker-C03",
+            "key": "code",
+            "target": "204975",
+            "gen": "204975",
+            "strict": true,
+            "sub": true
+          },
+          {
+            "id": "s7b_v2_delta_00",
+            "scope": "Quota-D01",
+            "key": "limit",
+            "target": "140",
+            "gen": "140",
+            "strict": true,
+            "sub": true
+          },
+          {
+            "id": "s7b_v2_delta_01",
+            "scope": "Quota-D02",
+            "key": "limit",
+            "target": "315",
+            "gen": "315",
+            "strict": true,
+            "sub": true
+          }
+        ]
+      },
+      "S3b_v2_dormant": {
+        "n": 16,
+        "mean_kl": 0.0,
+        "max_kl": 0.0,
+        "max_abs_logit_diff": 0.0
+      },
+      "merge_ms": 2.945,
+      "mount_ms": 2.067,
+      "cross_cartridge_hash_collisions": 0
+    },
+    "phase4_unmount_all_restored": {
+      "mounted_cartridge": null,
+      "mounted_slots": 0,
+      "code_repo_qa": {
+        "n": 20,
+        "routed_pct": 0.0,
+        "strict_em_pct": 0.0,
+        "sub_em_pct": 0.0,
+        "mean_attn_peak": 0.0,
+        "samples": [
+          {
+            "id": "code_00",
+            "scope": "StateCube3D",
+            "key": "file",
+            "target": "state_cube_3d.py:L274",
+            "gen": "Which file and line defines StateCube3D? Answer concisely: W",
+            "strict": false,
+            "sub": false
+          },
+          {
+            "id": "code_01",
+            "scope": "StateCube3D",
+            "key": "methods",
+            "target": "reset, ingest_chunks, ingest_text, query_note",
+            "gen": "Answer concisely:",
+            "strict": false,
+            "sub": false
+          },
+          {
+            "id": "code_02",
+            "scope": "CellLogMonoid",
+            "key": "file",
+            "target": "state_cube_3d.py:L154",
+            "gen": "Which file and line defines class CellLogMonoid? Answer conc",
+            "strict": false,
+            "sub": false
+          },
+          {
+            "id": "code_03",
+            "scope": "CellLogMonoid",
+            "key": "methods",
+            "target": "identity, from_events, combine, resolve_cell",
+            "gen": "Answer concisely:",
+            "strict": false,
+            "sub": false
+          },
+          {
+            "id": "code_04",
+            "scope": "ParaboloidIndex",
+            "key": "file",
+            "target": "state_cube_3d.py:L79",
+            "gen": "Which file and line defines class ParaboloidIndex? Answer co",
+            "strict": false,
+            "sub": false
+          }
+        ]
+      },
+      "ops_vault_qa": {
+        "n": 12,
+        "routed_pct": 0.0,
+        "strict_em_pct": 0.0,
+        "sub_em_pct": 0.0,
+        "mean_attn_peak": 0.0,
+        "samples": [
+          {
+            "id": "s7b_v2_codetrap_00",
+            "scope": "Locker-C01",
+            "key": "code",
+            "target": "517284",
+            "gen": "Answer concisely:",
+            "strict": false,
+            "sub": false
+          },
+          {
+            "id": "s7b_v2_codetrap_01",
+            "scope": "Locker-C02",
+            "key": "code",
+            "target": "839461",
+            "gen": "Answer concisely:",
+            "strict": false,
+            "sub": false
+          },
+          {
+            "id": "s7b_v2_codetrap_02",
+            "scope": "Locker-C03",
+            "key": "code",
+            "target": "204975",
+            "gen": "The current code for Locker-C03 is: The current",
+            "strict": false,
+            "sub": false
+          },
+          {
+            "id": "s7b_v2_delta_00",
+            "scope": "Quota-D01",
+            "key": "limit",
+            "target": "140",
+            "gen": "10000000000",
+            "strict": false,
+            "sub": false
+          },
+          {
+            "id": "s7b_v2_delta_01",
+            "scope": "Quota-D02",
+            "key": "limit",
+            "target": "315",
+            "gen": "10000000000",
+            "strict": false,
+            "sub": false
+          }
+        ]
+      },
+      "S3b_v2_dormant": {
+        "n": 16,
+        "mean_kl": 0.0,
+        "max_kl": 0.0,
+        "max_abs_logit_diff": 0.0
+      },
+      "unmount_ms": 0.0047
+    }
+  },
+  "elapsed_seconds": 95.96,
+  "receipt_sha256": "376872ad7b76c196"
+}

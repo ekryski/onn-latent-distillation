@@ -1,0 +1,2748 @@
+{
+  "schema": "onn.gemma4_swa_hypercube_and_s5_ceiling.v1",
+  "device": "mps",
+  "architecture_audit": {
+    "Qwen3.5-0.8B": {
+      "model_type": "qwen3_5_text",
+      "hidden_size": 1024,
+      "num_hidden_layers": 24,
+      "num_attention_heads": 8,
+      "num_key_value_heads": 2,
+      "head_dim": 256,
+      "global_head_dim": 256,
+      "has_native_swa": false,
+      "sliding_window": null,
+      "layer_type_counts": {
+        "linear_attention": 18,
+        "full_attention": 6
+      },
+      "global_layer_indices": [
+        3,
+        7,
+        11,
+        15,
+        19,
+        23
+      ],
+      "num_kv_shared_layers": 0,
+      "max_position_embeddings": 262144
+    },
+    "GPT-OSS-20B": {
+      "model_type": "gpt_oss",
+      "hidden_size": 2880,
+      "num_hidden_layers": 24,
+      "num_attention_heads": 64,
+      "num_key_value_heads": 8,
+      "head_dim": 64,
+      "global_head_dim": 64,
+      "has_native_swa": true,
+      "sliding_window": 128,
+      "layer_type_counts": {
+        "sliding_attention": 12,
+        "full_attention": 12
+      },
+      "global_layer_indices": [
+        1,
+        3,
+        5,
+        7,
+        9,
+        11,
+        13,
+        15,
+        17,
+        19,
+        21,
+        23
+      ],
+      "num_kv_shared_layers": 0,
+      "max_position_embeddings": 131072
+    },
+    "Gemma-4-E2B": {
+      "model_type": "gemma4_text",
+      "hidden_size": 1536,
+      "num_hidden_layers": 35,
+      "num_attention_heads": 8,
+      "num_key_value_heads": 1,
+      "head_dim": 256,
+      "global_head_dim": 512,
+      "has_native_swa": true,
+      "sliding_window": 512,
+      "layer_type_counts": {
+        "sliding_attention": 28,
+        "full_attention": 7
+      },
+      "global_layer_indices": [
+        4,
+        9,
+        14,
+        19,
+        24,
+        29,
+        34
+      ],
+      "num_kv_shared_layers": 20,
+      "max_position_embeddings": 131072
+    },
+    "Gemma-4-E4B": {
+      "model_type": "gemma4_text",
+      "hidden_size": 2560,
+      "num_hidden_layers": 42,
+      "num_attention_heads": 8,
+      "num_key_value_heads": 2,
+      "head_dim": 256,
+      "global_head_dim": 512,
+      "has_native_swa": true,
+      "sliding_window": 512,
+      "layer_type_counts": {
+        "sliding_attention": 35,
+        "full_attention": 7
+      },
+      "global_layer_indices": [
+        5,
+        11,
+        17,
+        23,
+        29,
+        35,
+        41
+      ],
+      "num_kv_shared_layers": 18,
+      "max_position_embeddings": 131072
+    }
+  },
+  "gemma4_models": {
+    "Gemma-4-E2B-bf16": {
+      "cache_dir": "models--mlx-community--gemma-4-e2b-it-bf16",
+      "load_seconds": 3.31,
+      "zsd_8domain_audit": {
+        "base_ppl": {
+          "wikitext2": 49.3444,
+          "code": 7.733,
+          "math": 14.4112,
+          "json": 27.4882,
+          "ops_state": 11.3082,
+          "science": 59.0538,
+          "tool_calling": 73.4462,
+          "multilingual": 408.8115
+        },
+        "layers": {
+          "L29": {
+            "layer_idx": 29,
+            "head_dim": 512,
+            "is_kv_shared": true,
+            "layer_scalar": 0.8125,
+            "heads": [
+              {
+                "head": 0,
+                "p_sink": 0.1886,
+                "coherence": 0.8674,
+                "max_dppl_8dom": 0.2412,
+                "mean_dppl_8dom": -1.1507,
+                "wt2_dppl": 0.2412,
+                "code_dppl": -0.5569,
+                "science_dppl": 0.0816,
+                "tool_dppl": -3.8353,
+                "multi_dppl": -2.902,
+                "all_domains_dppl": {
+                  "wikitext2": 0.2412,
+                  "code": -0.5569,
+                  "math": -1.0393,
+                  "json": -1.0646,
+                  "ops_state": -0.13,
+                  "science": 0.0816,
+                  "tool_calling": -3.8353,
+                  "multilingual": -2.902
+                }
+              },
+              {
+                "head": 1,
+                "p_sink": 0.4309,
+                "coherence": 0.7432,
+                "max_dppl_8dom": 8.7056,
+                "mean_dppl_8dom": 0.9131,
+                "wt2_dppl": 0.5863,
+                "code_dppl": 0.4947,
+                "science_dppl": 2.3281,
+                "tool_dppl": -3.4359,
+                "multi_dppl": 8.7056,
+                "all_domains_dppl": {
+                  "wikitext2": 0.5863,
+                  "code": 0.4947,
+                  "math": 0.193,
+                  "json": -1.0974,
+                  "ops_state": -0.4693,
+                  "science": 2.3281,
+                  "tool_calling": -3.4359,
+                  "multilingual": 8.7056
+                }
+              },
+              {
+                "head": 2,
+                "p_sink": 0.2843,
+                "coherence": 0.5335,
+                "max_dppl_8dom": 1.2318,
+                "mean_dppl_8dom": -2.8161,
+                "wt2_dppl": -1.5377,
+                "code_dppl": 0.0678,
+                "science_dppl": -1.3148,
+                "tool_dppl": 1.2318,
+                "multi_dppl": -19.4508,
+                "all_domains_dppl": {
+                  "wikitext2": -1.5377,
+                  "code": 0.0678,
+                  "math": -0.0238,
+                  "json": -1.2865,
+                  "ops_state": -0.2144,
+                  "science": -1.3148,
+                  "tool_calling": 1.2318,
+                  "multilingual": -19.4508
+                }
+              },
+              {
+                "head": 3,
+                "p_sink": 0.2387,
+                "coherence": 0.7691,
+                "max_dppl_8dom": 1.1134,
+                "mean_dppl_8dom": 0.5092,
+                "wt2_dppl": 0.9087,
+                "code_dppl": 0.5038,
+                "science_dppl": 0.568,
+                "tool_dppl": -0.4286,
+                "multi_dppl": 1.1134,
+                "all_domains_dppl": {
+                  "wikitext2": 0.9087,
+                  "code": 0.5038,
+                  "math": 0.1413,
+                  "json": 0.7554,
+                  "ops_state": 0.5114,
+                  "science": 0.568,
+                  "tool_calling": -0.4286,
+                  "multilingual": 1.1134
+                }
+              },
+              {
+                "head": 4,
+                "p_sink": 0.4868,
+                "coherence": 0.8933,
+                "max_dppl_8dom": 3.9152,
+                "mean_dppl_8dom": 0.7615,
+                "wt2_dppl": 0.7693,
+                "code_dppl": -0.1074,
+                "science_dppl": 1.6122,
+                "tool_dppl": -0.7217,
+                "multi_dppl": 3.9152,
+                "all_domains_dppl": {
+                  "wikitext2": 0.7693,
+                  "code": -0.1074,
+                  "math": 0.0653,
+                  "json": 0.9248,
+                  "ops_state": -0.3657,
+                  "science": 1.6122,
+                  "tool_calling": -0.7217,
+                  "multilingual": 3.9152
+                }
+              },
+              {
+                "head": 5,
+                "p_sink": 0.3863,
+                "coherence": 0.5875,
+                "max_dppl_8dom": 0.4939,
+                "mean_dppl_8dom": -3.1833,
+                "wt2_dppl": -3.323,
+                "code_dppl": -0.4907,
+                "science_dppl": -4.116,
+                "tool_dppl": -5.0173,
+                "multi_dppl": -11.7935,
+                "all_domains_dppl": {
+                  "wikitext2": -3.323,
+                  "code": -0.4907,
+                  "math": -0.1903,
+                  "json": -1.0298,
+                  "ops_state": 0.4939,
+                  "science": -4.116,
+                  "tool_calling": -5.0173,
+                  "multilingual": -11.7935
+                }
+              },
+              {
+                "head": 6,
+                "p_sink": 0.0783,
+                "coherence": 0.8657,
+                "max_dppl_8dom": 3.2208,
+                "mean_dppl_8dom": 1.304,
+                "wt2_dppl": 1.4518,
+                "code_dppl": 0.0354,
+                "science_dppl": 3.2208,
+                "tool_dppl": 1.2659,
+                "multi_dppl": 0.2691,
+                "all_domains_dppl": {
+                  "wikitext2": 1.4518,
+                  "code": 0.0354,
+                  "math": 2.3894,
+                  "json": 1.1304,
+                  "ops_state": 0.6696,
+                  "science": 3.2208,
+                  "tool_calling": 1.2659,
+                  "multilingual": 0.2691
+                }
+              },
+              {
+                "head": 7,
+                "p_sink": 0.3881,
+                "coherence": 0.6302,
+                "max_dppl_8dom": 1.5294,
+                "mean_dppl_8dom": 0.1914,
+                "wt2_dppl": 1.5294,
+                "code_dppl": 0.062,
+                "science_dppl": 1.0922,
+                "tool_dppl": -1.9286,
+                "multi_dppl": 0.6821,
+                "all_domains_dppl": {
+                  "wikitext2": 1.5294,
+                  "code": 0.062,
+                  "math": -0.105,
+                  "json": -0.1879,
+                  "ops_state": 0.387,
+                  "science": 1.0922,
+                  "tool_calling": -1.9286,
+                  "multilingual": 0.6821
+                }
+              }
+            ],
+            "ranked_cleanest_heads": [
+              0,
+              5,
+              3,
+              2,
+              7,
+              6,
+              4,
+              1
+            ],
+            "subspace_cos": {
+              "top1_heads_[0]": {
+                "rank_frac": 0.3333,
+                "mean_recon_cos": 0.5815
+              },
+              "top2_heads_[0, 5]": {
+                "rank_frac": 0.6667,
+                "mean_recon_cos": 0.8205
+              },
+              "top3_heads_[0, 5, 3]": {
+                "rank_frac": 1.0,
+                "mean_recon_cos": 1.0
+              },
+              "top4_heads_[0, 5, 3, 2]": {
+                "rank_frac": 1.0,
+                "mean_recon_cos": 1.0
+              }
+            }
+          },
+          "L34": {
+            "layer_idx": 34,
+            "head_dim": 512,
+            "is_kv_shared": true,
+            "layer_scalar": 0.167,
+            "heads": [
+              {
+                "head": 0,
+                "p_sink": 0.2299,
+                "coherence": 0.5922,
+                "max_dppl_8dom": 1.1902,
+                "mean_dppl_8dom": -2.0941,
+                "wt2_dppl": 0.9095,
+                "code_dppl": -0.0674,
+                "science_dppl": 0.9926,
+                "tool_dppl": -15.0611,
+                "multi_dppl": -3.8443,
+                "all_domains_dppl": {
+                  "wikitext2": 0.9095,
+                  "code": -0.0674,
+                  "math": 1.1902,
+                  "json": -0.987,
+                  "ops_state": 0.1146,
+                  "science": 0.9926,
+                  "tool_calling": -15.0611,
+                  "multilingual": -3.8443
+                }
+              },
+              {
+                "head": 1,
+                "p_sink": 0.375,
+                "coherence": 0.9026,
+                "max_dppl_8dom": 11.5882,
+                "mean_dppl_8dom": 3.3416,
+                "wt2_dppl": 6.2144,
+                "code_dppl": 0.1556,
+                "science_dppl": 0.4533,
+                "tool_dppl": 5.1994,
+                "multi_dppl": 11.5882,
+                "all_domains_dppl": {
+                  "wikitext2": 6.2144,
+                  "code": 0.1556,
+                  "math": 0.04,
+                  "json": 2.7134,
+                  "ops_state": 0.3685,
+                  "science": 0.4533,
+                  "tool_calling": 5.1994,
+                  "multilingual": 11.5882
+                }
+              },
+              {
+                "head": 2,
+                "p_sink": 0.2471,
+                "coherence": 0.5792,
+                "max_dppl_8dom": 2.4588,
+                "mean_dppl_8dom": 0.6042,
+                "wt2_dppl": 1.2404,
+                "code_dppl": -0.1641,
+                "science_dppl": 2.4588,
+                "tool_dppl": 0.034,
+                "multi_dppl": 0.1492,
+                "all_domains_dppl": {
+                  "wikitext2": 1.2404,
+                  "code": -0.1641,
+                  "math": -0.0417,
+                  "json": -0.2691,
+                  "ops_state": 1.4264,
+                  "science": 2.4588,
+                  "tool_calling": 0.034,
+                  "multilingual": 0.1492
+                }
+              },
+              {
+                "head": 3,
+                "p_sink": 0.4409,
+                "coherence": 0.8847,
+                "max_dppl_8dom": 28.7012,
+                "mean_dppl_8dom": 4.9854,
+                "wt2_dppl": 0.1519,
+                "code_dppl": 0.2104,
+                "science_dppl": 2.1406,
+                "tool_dppl": 7.6386,
+                "multi_dppl": 28.7012,
+                "all_domains_dppl": {
+                  "wikitext2": 0.1519,
+                  "code": 0.2104,
+                  "math": -0.2616,
+                  "json": 0.8048,
+                  "ops_state": 0.4969,
+                  "science": 2.1406,
+                  "tool_calling": 7.6386,
+                  "multilingual": 28.7012
+                }
+              },
+              {
+                "head": 4,
+                "p_sink": 0.1573,
+                "coherence": 0.8711,
+                "max_dppl_8dom": 1.237,
+                "mean_dppl_8dom": -2.2984,
+                "wt2_dppl": -0.2542,
+                "code_dppl": -0.2649,
+                "science_dppl": 1.237,
+                "tool_dppl": -9.9964,
+                "multi_dppl": -9.1312,
+                "all_domains_dppl": {
+                  "wikitext2": -0.2542,
+                  "code": -0.2649,
+                  "math": -0.3117,
+                  "json": 0.007,
+                  "ops_state": 0.3276,
+                  "science": 1.237,
+                  "tool_calling": -9.9964,
+                  "multilingual": -9.1312
+                }
+              },
+              {
+                "head": 5,
+                "p_sink": 0.2695,
+                "coherence": 0.7805,
+                "max_dppl_8dom": 0.1561,
+                "mean_dppl_8dom": -3.2144,
+                "wt2_dppl": -1.7683,
+                "code_dppl": 0.0733,
+                "science_dppl": -0.9528,
+                "tool_dppl": 0.1424,
+                "multi_dppl": -22.7769,
+                "all_domains_dppl": {
+                  "wikitext2": -1.7683,
+                  "code": 0.0733,
+                  "math": -0.2603,
+                  "json": -0.3284,
+                  "ops_state": 0.1561,
+                  "science": -0.9528,
+                  "tool_calling": 0.1424,
+                  "multilingual": -22.7769
+                }
+              },
+              {
+                "head": 6,
+                "p_sink": 0.1882,
+                "coherence": 0.8508,
+                "max_dppl_8dom": 0.0403,
+                "mean_dppl_8dom": -2.3968,
+                "wt2_dppl": -1.007,
+                "code_dppl": -0.0215,
+                "science_dppl": -0.9548,
+                "tool_dppl": -11.7991,
+                "multi_dppl": -4.7393,
+                "all_domains_dppl": {
+                  "wikitext2": -1.007,
+                  "code": -0.0215,
+                  "math": -0.2475,
+                  "json": -0.4453,
+                  "ops_state": 0.0403,
+                  "science": -0.9548,
+                  "tool_calling": -11.7991,
+                  "multilingual": -4.7393
+                }
+              },
+              {
+                "head": 7,
+                "p_sink": 0.1734,
+                "coherence": 0.5854,
+                "max_dppl_8dom": 0.9674,
+                "mean_dppl_8dom": -0.9039,
+                "wt2_dppl": 0.0345,
+                "code_dppl": 0.9674,
+                "science_dppl": -0.6845,
+                "tool_dppl": -1.8098,
+                "multi_dppl": -5.5598,
+                "all_domains_dppl": {
+                  "wikitext2": 0.0345,
+                  "code": 0.9674,
+                  "math": 0.1694,
+                  "json": -0.3719,
+                  "ops_state": 0.0234,
+                  "science": -0.6845,
+                  "tool_calling": -1.8098,
+                  "multilingual": -5.5598
+                }
+              }
+            ],
+            "ranked_cleanest_heads": [
+              6,
+              5,
+              7,
+              0,
+              4,
+              2,
+              1,
+              3
+            ],
+            "subspace_cos": {
+              "top1_heads_[6]": {
+                "rank_frac": 0.3333,
+                "mean_recon_cos": 0.5643
+              },
+              "top2_heads_[6, 5]": {
+                "rank_frac": 0.6667,
+                "mean_recon_cos": 0.8135
+              },
+              "top3_heads_[6, 5, 7]": {
+                "rank_frac": 1.0,
+                "mean_recon_cos": 1.0
+              },
+              "top4_heads_[6, 5, 7, 0]": {
+                "rank_frac": 1.0,
+                "mean_recon_cos": 1.0
+              }
+            }
+          }
+        }
+      },
+      "selected_zsd_layers_heads": [
+        [
+          29,
+          [
+            0,
+            5
+          ]
+        ],
+        [
+          34,
+          [
+            6,
+            5
+          ]
+        ]
+      ],
+      "hypercube_48d_int4_graft": {
+        "model": "Gemma-4-E2B-bf16",
+        "sw512_base": {
+          "S6_v2": {
+            "em_pct": 0.0,
+            "decoy_pct": 0.0
+          },
+          "S7b_v2": {
+            "em_pct": 0.0,
+            "decoy_pct": 0.0
+          }
+        },
+        "graft_modes": {
+          "in_oproj_pre_pan_1L_int4": {
+            "layers_heads": [
+              [
+                34,
+                [
+                  6,
+                  5
+                ]
+              ]
+            ],
+            "mode": "in_oproj_pre_pan",
+            "calibration": {
+              "selected_gain": 120.0,
+              "best_hits": "4/5",
+              "best_margin": 0.17,
+              "grid": {
+                "20.0": {
+                  "hits": "4/5",
+                  "mean_margin": -0.35
+                },
+                "60.0": {
+                  "hits": "4/5",
+                  "mean_margin": 0.12
+                },
+                "120.0": {
+                  "hits": "4/5",
+                  "mean_margin": 0.17
+                },
+                "250.0": {
+                  "hits": "4/5",
+                  "mean_margin": 0.17
+                },
+                "500.0": {
+                  "hits": "4/5",
+                  "mean_margin": 0.17
+                }
+              }
+            },
+            "S6_v2": {
+              "n": 20,
+              "em_pct": 0.0,
+              "mean_attn_peak": 0.98414,
+              "samples": [
+                {
+                  "id": "s6v2_k01_000",
+                  "target": "997215",
+                  "gen": "92.",
+                  "hit": false
+                },
+                {
+                  "id": "s6v2_k01_001",
+                  "target": "173629",
+                  "gen": "92.",
+                  "hit": false
+                },
+                {
+                  "id": "s6v2_k01_002",
+                  "target": "455365",
+                  "gen": "456.",
+                  "hit": false
+                },
+                {
+                  "id": "s6v2_k01_003",
+                  "target": "587136",
+                  "gen": "92.",
+                  "hit": false
+                }
+              ]
+            },
+            "S7b_v2": {
+              "n": 40,
+              "strict_em_pct": 0.0,
+              "sub_em_pct": 2.5,
+              "decoy_pct": 0.0,
+              "mean_attn_peak": 0.95116,
+              "by_category": {
+                "revert_rollback": {
+                  "strict_em_pct": 0.0,
+                  "sub_em_pct": 0.0,
+                  "decoy_pct": 0.0
+                },
+                "delta_accumulate": {
+                  "strict_em_pct": 0.0,
+                  "sub_em_pct": 0.0,
+                  "decoy_pct": 0.0
+                },
+                "code_trap": {
+                  "strict_em_pct": 0.0,
+                  "sub_em_pct": 0.0,
+                  "decoy_pct": 0.0
+                },
+                "hyp_neg_trap": {
+                  "strict_em_pct": 0.0,
+                  "sub_em_pct": 10.0,
+                  "decoy_pct": 0.0
+                }
+              },
+              "samples": [
+                {
+                  "id": "s7b_v2_revert_00",
+                  "cat": "revert_rollback",
+                  "target": "482913",
+                  "decoy": "910447",
+                  "gen": "42",
+                  "strict": false
+                },
+                {
+                  "id": "s7b_v2_revert_01",
+                  "cat": "revert_rollback",
+                  "target": "735104",
+                  "decoy": "268930",
+                  "gen": "N/A",
+                  "strict": false
+                },
+                {
+                  "id": "s7b_v2_revert_02",
+                  "cat": "revert_rollback",
+                  "target": "619482",
+                  "decoy": "304715",
+                  "gen": "1988.",
+                  "strict": false
+                },
+                {
+                  "id": "s7b_v2_revert_03",
+                  "cat": "revert_rollback",
+                  "target": "851290",
+                  "decoy": "147623",
+                  "gen": "512",
+                  "strict": false
+                },
+                {
+                  "id": "s7b_v2_revert_04",
+                  "cat": "revert_rollback",
+                  "target": "294067",
+                  "decoy": "883512",
+                  "gen": "9401.",
+                  "strict": false
+                },
+                {
+                  "id": "s7b_v2_revert_05",
+                  "cat": "revert_rollback",
+                  "target": "8412",
+                  "decoy": "9901",
+                  "gen": "412.412.",
+                  "strict": false
+                }
+              ]
+            },
+            "S3b_v2_dormant_kl": {
+              "n": 16,
+              "mean_kl": 0.0,
+              "max_kl": 0.0
+            }
+          },
+          "in_oproj_pre_pan_2L_int4": {
+            "layers_heads": [
+              [
+                29,
+                [
+                  0,
+                  5
+                ]
+              ],
+              [
+                34,
+                [
+                  6,
+                  5
+                ]
+              ]
+            ],
+            "mode": "in_oproj_pre_pan",
+            "calibration": {
+              "selected_gain": 500.0,
+              "best_hits": "4/5",
+              "best_margin": 2.77,
+              "grid": {
+                "20.0": {
+                  "hits": "4/5",
+                  "mean_margin": 1.35
+                },
+                "60.0": {
+                  "hits": "4/5",
+                  "mean_margin": 2.35
+                },
+                "120.0": {
+                  "hits": "4/5",
+                  "mean_margin": 2.52
+                },
+                "250.0": {
+                  "hits": "4/5",
+                  "mean_margin": 2.7
+                },
+                "500.0": {
+                  "hits": "4/5",
+                  "mean_margin": 2.77
+                }
+              }
+            },
+            "S6_v2": {
+              "n": 20,
+              "em_pct": 70.0,
+              "mean_attn_peak": 0.93833,
+              "samples": [
+                {
+                  "id": "s6v2_k01_000",
+                  "target": "997215",
+                  "gen": "997215.97215",
+                  "hit": true
+                },
+                {
+                  "id": "s6v2_k01_001",
+                  "target": "173629",
+                  "gen": "173629.73629",
+                  "hit": true
+                },
+                {
+                  "id": "s6v2_k01_002",
+                  "target": "455365",
+                  "gen": "4553.5.\n\n**Analysis:** The provided text",
+                  "hit": false
+                },
+                {
+                  "id": "s6v2_k01_003",
+                  "target": "587136",
+                  "gen": "587136.87136",
+                  "hit": true
+                }
+              ]
+            },
+            "S7b_v2": {
+              "n": 40,
+              "strict_em_pct": 10.0,
+              "sub_em_pct": 50.0,
+              "decoy_pct": 0.0,
+              "mean_attn_peak": 0.96807,
+              "by_category": {
+                "revert_rollback": {
+                  "strict_em_pct": 10.0,
+                  "sub_em_pct": 60.0,
+                  "decoy_pct": 0.0
+                },
+                "delta_accumulate": {
+                  "strict_em_pct": 0.0,
+                  "sub_em_pct": 50.0,
+                  "decoy_pct": 0.0
+                },
+                "code_trap": {
+                  "strict_em_pct": 0.0,
+                  "sub_em_pct": 50.0,
+                  "decoy_pct": 0.0
+                },
+                "hyp_neg_trap": {
+                  "strict_em_pct": 30.0,
+                  "sub_em_pct": 40.0,
+                  "decoy_pct": 0.0
+                }
+              },
+              "samples": [
+                {
+                  "id": "s7b_v2_revert_00",
+                  "cat": "revert_rollback",
+                  "target": "482913",
+                  "decoy": "910447",
+                  "gen": "82913.482913",
+                  "strict": false
+                },
+                {
+                  "id": "s7b_v2_revert_01",
+                  "cat": "revert_rollback",
+                  "target": "735104",
+                  "decoy": "268930",
+                  "gen": "35104.735104",
+                  "strict": false
+                },
+                {
+                  "id": "s7b_v2_revert_02",
+                  "cat": "revert_rollback",
+                  "target": "619482",
+                  "decoy": "304715",
+                  "gen": "1948.",
+                  "strict": false
+                },
+                {
+                  "id": "s7b_v2_revert_03",
+                  "cat": "revert_rollback",
+                  "target": "851290",
+                  "decoy": "147623",
+                  "gen": "51290.85129.",
+                  "strict": false
+                },
+                {
+                  "id": "s7b_v2_revert_04",
+                  "cat": "revert_rollback",
+                  "target": "294067",
+                  "decoy": "883512",
+                  "gen": "94067.294067",
+                  "strict": false
+                },
+                {
+                  "id": "s7b_v2_revert_05",
+                  "cat": "revert_rollback",
+                  "target": "8412",
+                  "decoy": "9901",
+                  "gen": "8412",
+                  "strict": true
+                }
+              ]
+            },
+            "S3b_v2_dormant_kl": {
+              "n": 16,
+              "mean_kl": 0.0,
+              "max_kl": 0.0
+            }
+          },
+          "post_pan_additive_1L_int4": {
+            "layers_heads": [
+              [
+                34,
+                [
+                  6,
+                  5
+                ]
+              ]
+            ],
+            "mode": "post_pan_additive",
+            "calibration": {
+              "selected_gain": 40.0,
+              "best_hits": "5/5",
+              "best_margin": 0.65,
+              "grid": {
+                "40.0": {
+                  "hits": "5/5",
+                  "mean_margin": 0.65
+                },
+                "80.0": {
+                  "hits": "1/5",
+                  "mean_margin": 0.0
+                },
+                "150.0": {
+                  "hits": "1/5",
+                  "mean_margin": 0.0
+                },
+                "250.0": {
+                  "hits": "0/5",
+                  "mean_margin": 0.0
+                },
+                "400.0": {
+                  "hits": "0/5",
+                  "mean_margin": 0.0
+                }
+              }
+            },
+            "S6_v2": {
+              "n": 20,
+              "em_pct": 100.0,
+              "mean_attn_peak": 0.99988,
+              "samples": [
+                {
+                  "id": "s6v2_k01_000",
+                  "target": "997215",
+                  "gen": "997215",
+                  "hit": true
+                },
+                {
+                  "id": "s6v2_k01_001",
+                  "target": "173629",
+                  "gen": "173629",
+                  "hit": true
+                },
+                {
+                  "id": "s6v2_k01_002",
+                  "target": "455365",
+                  "gen": "455365",
+                  "hit": true
+                },
+                {
+                  "id": "s6v2_k01_003",
+                  "target": "587136",
+                  "gen": "587136",
+                  "hit": true
+                }
+              ]
+            },
+            "S7b_v2": {
+              "n": 40,
+              "strict_em_pct": 100.0,
+              "sub_em_pct": 100.0,
+              "decoy_pct": 0.0,
+              "mean_attn_peak": 0.99991,
+              "by_category": {
+                "revert_rollback": {
+                  "strict_em_pct": 100.0,
+                  "sub_em_pct": 100.0,
+                  "decoy_pct": 0.0
+                },
+                "delta_accumulate": {
+                  "strict_em_pct": 100.0,
+                  "sub_em_pct": 100.0,
+                  "decoy_pct": 0.0
+                },
+                "code_trap": {
+                  "strict_em_pct": 100.0,
+                  "sub_em_pct": 100.0,
+                  "decoy_pct": 0.0
+                },
+                "hyp_neg_trap": {
+                  "strict_em_pct": 100.0,
+                  "sub_em_pct": 100.0,
+                  "decoy_pct": 0.0
+                }
+              },
+              "samples": [
+                {
+                  "id": "s7b_v2_revert_00",
+                  "cat": "revert_rollback",
+                  "target": "482913",
+                  "decoy": "910447",
+                  "gen": "482913",
+                  "strict": true
+                },
+                {
+                  "id": "s7b_v2_revert_01",
+                  "cat": "revert_rollback",
+                  "target": "735104",
+                  "decoy": "268930",
+                  "gen": "735104",
+                  "strict": true
+                },
+                {
+                  "id": "s7b_v2_revert_02",
+                  "cat": "revert_rollback",
+                  "target": "619482",
+                  "decoy": "304715",
+                  "gen": "619482",
+                  "strict": true
+                },
+                {
+                  "id": "s7b_v2_revert_03",
+                  "cat": "revert_rollback",
+                  "target": "851290",
+                  "decoy": "147623",
+                  "gen": "851290",
+                  "strict": true
+                },
+                {
+                  "id": "s7b_v2_revert_04",
+                  "cat": "revert_rollback",
+                  "target": "294067",
+                  "decoy": "883512",
+                  "gen": "294067",
+                  "strict": true
+                },
+                {
+                  "id": "s7b_v2_revert_05",
+                  "cat": "revert_rollback",
+                  "target": "8412",
+                  "decoy": "9901",
+                  "gen": "8412",
+                  "strict": true
+                }
+              ]
+            },
+            "S3b_v2_dormant_kl": {
+              "n": 16,
+              "mean_kl": 0.0,
+              "max_kl": 0.0
+            }
+          }
+        }
+      }
+    },
+    "Gemma-4-E4B-4bit-deq": {
+      "cache_dir": "models--mlx-community--gemma-4-e4b-it-4bit",
+      "load_seconds": 24.81,
+      "zsd_8domain_audit": {
+        "base_ppl": {
+          "wikitext2": 70.3122,
+          "code": 4.4452,
+          "math": 8.684,
+          "json": 13.7478,
+          "ops_state": 12.9395,
+          "science": 50.7513,
+          "tool_calling": 22.4052,
+          "multilingual": 135.9973
+        },
+        "layers": {
+          "L35": {
+            "layer_idx": 35,
+            "head_dim": 512,
+            "is_kv_shared": true,
+            "layer_scalar": 0.8359,
+            "heads": [
+              {
+                "head": 0,
+                "p_sink": 0.3524,
+                "coherence": 0.5986,
+                "max_dppl_8dom": 2.7058,
+                "mean_dppl_8dom": 0.4434,
+                "wt2_dppl": 2.7058,
+                "code_dppl": -0.0056,
+                "science_dppl": 1.8463,
+                "tool_dppl": 0.4163,
+                "multi_dppl": -2.0678,
+                "all_domains_dppl": {
+                  "wikitext2": 2.7058,
+                  "code": -0.0056,
+                  "math": 0.0968,
+                  "json": 0.4147,
+                  "ops_state": 0.141,
+                  "science": 1.8463,
+                  "tool_calling": 0.4163,
+                  "multilingual": -2.0678
+                }
+              },
+              {
+                "head": 1,
+                "p_sink": 0.3454,
+                "coherence": 0.7163,
+                "max_dppl_8dom": 0.8611,
+                "mean_dppl_8dom": -1.0462,
+                "wt2_dppl": -7.3827,
+                "code_dppl": -0.0836,
+                "science_dppl": -0.6603,
+                "tool_dppl": 0.8611,
+                "multi_dppl": -0.9411,
+                "all_domains_dppl": {
+                  "wikitext2": -7.3827,
+                  "code": -0.0836,
+                  "math": 0.0049,
+                  "json": 0.1333,
+                  "ops_state": -0.3012,
+                  "science": -0.6603,
+                  "tool_calling": 0.8611,
+                  "multilingual": -0.9411
+                }
+              },
+              {
+                "head": 2,
+                "p_sink": 0.4585,
+                "coherence": 0.7246,
+                "max_dppl_8dom": 1.4363,
+                "mean_dppl_8dom": 0.1232,
+                "wt2_dppl": 1.4363,
+                "code_dppl": -0.0298,
+                "science_dppl": -0.4304,
+                "tool_dppl": 0.2315,
+                "multi_dppl": 0.3453,
+                "all_domains_dppl": {
+                  "wikitext2": 1.4363,
+                  "code": -0.0298,
+                  "math": -0.06,
+                  "json": -0.6634,
+                  "ops_state": 0.1558,
+                  "science": -0.4304,
+                  "tool_calling": 0.2315,
+                  "multilingual": 0.3453
+                }
+              },
+              {
+                "head": 3,
+                "p_sink": 0.503,
+                "coherence": 0.74,
+                "max_dppl_8dom": 0.2519,
+                "mean_dppl_8dom": -0.4311,
+                "wt2_dppl": -1.6289,
+                "code_dppl": 0.0651,
+                "science_dppl": 0.2519,
+                "tool_dppl": -0.1276,
+                "multi_dppl": -1.8107,
+                "all_domains_dppl": {
+                  "wikitext2": -1.6289,
+                  "code": 0.0651,
+                  "math": -0.0077,
+                  "json": -0.1024,
+                  "ops_state": -0.0886,
+                  "science": 0.2519,
+                  "tool_calling": -0.1276,
+                  "multilingual": -1.8107
+                }
+              },
+              {
+                "head": 4,
+                "p_sink": 0.4511,
+                "coherence": 0.9584,
+                "max_dppl_8dom": 7.3652,
+                "mean_dppl_8dom": 0.8336,
+                "wt2_dppl": 7.3652,
+                "code_dppl": 0.0471,
+                "science_dppl": 0.0663,
+                "tool_dppl": 0.0674,
+                "multi_dppl": -1.5524,
+                "all_domains_dppl": {
+                  "wikitext2": 7.3652,
+                  "code": 0.0471,
+                  "math": 0.1837,
+                  "json": 0.5661,
+                  "ops_state": -0.075,
+                  "science": 0.0663,
+                  "tool_calling": 0.0674,
+                  "multilingual": -1.5524
+                }
+              },
+              {
+                "head": 5,
+                "p_sink": 0.0665,
+                "coherence": 0.724,
+                "max_dppl_8dom": 0.5666,
+                "mean_dppl_8dom": -0.2803,
+                "wt2_dppl": -0.1218,
+                "code_dppl": -0.0486,
+                "science_dppl": -0.6792,
+                "tool_dppl": 0.5666,
+                "multi_dppl": -2.1801,
+                "all_domains_dppl": {
+                  "wikitext2": -0.1218,
+                  "code": -0.0486,
+                  "math": 0.3015,
+                  "json": 0.0706,
+                  "ops_state": -0.1516,
+                  "science": -0.6792,
+                  "tool_calling": 0.5666,
+                  "multilingual": -2.1801
+                }
+              },
+              {
+                "head": 6,
+                "p_sink": 0.0843,
+                "coherence": 0.515,
+                "max_dppl_8dom": 0.0301,
+                "mean_dppl_8dom": -0.877,
+                "wt2_dppl": -1.2557,
+                "code_dppl": 0.0047,
+                "science_dppl": -0.9621,
+                "tool_dppl": -0.0186,
+                "multi_dppl": -4.5119,
+                "all_domains_dppl": {
+                  "wikitext2": -1.2557,
+                  "code": 0.0047,
+                  "math": -0.1274,
+                  "json": 0.0301,
+                  "ops_state": -0.1747,
+                  "science": -0.9621,
+                  "tool_calling": -0.0186,
+                  "multilingual": -4.5119
+                }
+              },
+              {
+                "head": 7,
+                "p_sink": 0.282,
+                "coherence": 0.9632,
+                "max_dppl_8dom": 3.6121,
+                "mean_dppl_8dom": 0.8772,
+                "wt2_dppl": 3.6121,
+                "code_dppl": 0.1835,
+                "science_dppl": 0.3931,
+                "tool_dppl": -0.9606,
+                "multi_dppl": 3.0544,
+                "all_domains_dppl": {
+                  "wikitext2": 3.6121,
+                  "code": 0.1835,
+                  "math": 0.3504,
+                  "json": 0.1893,
+                  "ops_state": 0.1957,
+                  "science": 0.3931,
+                  "tool_calling": -0.9606,
+                  "multilingual": 3.0544
+                }
+              }
+            ],
+            "ranked_cleanest_heads": [
+              6,
+              3,
+              5,
+              1,
+              2,
+              0,
+              7,
+              4
+            ],
+            "subspace_cos": {
+              "top1_heads_[6]": {
+                "rank_frac": 0.2,
+                "mean_recon_cos": 0.4593
+              },
+              "top2_heads_[6, 3]": {
+                "rank_frac": 0.4,
+                "mean_recon_cos": 0.6361
+              },
+              "top3_heads_[6, 3, 5]": {
+                "rank_frac": 0.6,
+                "mean_recon_cos": 0.7781
+              },
+              "top4_heads_[6, 3, 5, 1]": {
+                "rank_frac": 0.8,
+                "mean_recon_cos": 0.8968
+              }
+            }
+          },
+          "L41": {
+            "layer_idx": 41,
+            "head_dim": 512,
+            "is_kv_shared": true,
+            "layer_scalar": 0.4453,
+            "heads": [
+              {
+                "head": 0,
+                "p_sink": 0.3555,
+                "coherence": 0.5947,
+                "max_dppl_8dom": 1.0177,
+                "mean_dppl_8dom": 0.1482,
+                "wt2_dppl": -1.4329,
+                "code_dppl": -0.0184,
+                "science_dppl": 1.0177,
+                "tool_dppl": -0.4527,
+                "multi_dppl": 0.529,
+                "all_domains_dppl": {
+                  "wikitext2": -1.4329,
+                  "code": -0.0184,
+                  "math": 0.477,
+                  "json": 0.7207,
+                  "ops_state": 0.3451,
+                  "science": 1.0177,
+                  "tool_calling": -0.4527,
+                  "multilingual": 0.529
+                }
+              },
+              {
+                "head": 1,
+                "p_sink": 0.3196,
+                "coherence": 0.6384,
+                "max_dppl_8dom": 14.7021,
+                "mean_dppl_8dom": 2.4096,
+                "wt2_dppl": 14.7021,
+                "code_dppl": 0.0414,
+                "science_dppl": 1.6078,
+                "tool_dppl": -0.1336,
+                "multi_dppl": -1.0796,
+                "all_domains_dppl": {
+                  "wikitext2": 14.7021,
+                  "code": 0.0414,
+                  "math": 0.0441,
+                  "json": 0.1337,
+                  "ops_state": 3.961,
+                  "science": 1.6078,
+                  "tool_calling": -0.1336,
+                  "multilingual": -1.0796
+                }
+              },
+              {
+                "head": 2,
+                "p_sink": 0.4248,
+                "coherence": 0.7326,
+                "max_dppl_8dom": 5.4241,
+                "mean_dppl_8dom": 0.0768,
+                "wt2_dppl": 5.4241,
+                "code_dppl": 0.4863,
+                "science_dppl": -1.8089,
+                "tool_dppl": -1.6617,
+                "multi_dppl": -1.2555,
+                "all_domains_dppl": {
+                  "wikitext2": 5.4241,
+                  "code": 0.4863,
+                  "math": -0.0265,
+                  "json": 0.0545,
+                  "ops_state": -0.5977,
+                  "science": -1.8089,
+                  "tool_calling": -1.6617,
+                  "multilingual": -1.2555
+                }
+              },
+              {
+                "head": 3,
+                "p_sink": 0.1436,
+                "coherence": 0.4332,
+                "max_dppl_8dom": 1.7545,
+                "mean_dppl_8dom": 0.0958,
+                "wt2_dppl": -1.7764,
+                "code_dppl": 0.0903,
+                "science_dppl": -1.2402,
+                "tool_dppl": 1.7545,
+                "multi_dppl": 1.1404,
+                "all_domains_dppl": {
+                  "wikitext2": -1.7764,
+                  "code": 0.0903,
+                  "math": -0.029,
+                  "json": 0.5341,
+                  "ops_state": 0.293,
+                  "science": -1.2402,
+                  "tool_calling": 1.7545,
+                  "multilingual": 1.1404
+                }
+              },
+              {
+                "head": 4,
+                "p_sink": 0.0529,
+                "coherence": 0.7833,
+                "max_dppl_8dom": 2.1181,
+                "mean_dppl_8dom": 0.7558,
+                "wt2_dppl": 1.7899,
+                "code_dppl": 0.0938,
+                "science_dppl": 0.9198,
+                "tool_dppl": 0.2475,
+                "multi_dppl": 2.1181,
+                "all_domains_dppl": {
+                  "wikitext2": 1.7899,
+                  "code": 0.0938,
+                  "math": 0.2843,
+                  "json": 0.4403,
+                  "ops_state": 0.1525,
+                  "science": 0.9198,
+                  "tool_calling": 0.2475,
+                  "multilingual": 2.1181
+                }
+              },
+              {
+                "head": 5,
+                "p_sink": 0.097,
+                "coherence": 0.7546,
+                "max_dppl_8dom": 1.5092,
+                "mean_dppl_8dom": 0.1942,
+                "wt2_dppl": -0.634,
+                "code_dppl": 0.1913,
+                "science_dppl": -0.3485,
+                "tool_dppl": 0.7265,
+                "multi_dppl": 1.5092,
+                "all_domains_dppl": {
+                  "wikitext2": -0.634,
+                  "code": 0.1913,
+                  "math": 0.0793,
+                  "json": 0.1005,
+                  "ops_state": -0.0708,
+                  "science": -0.3485,
+                  "tool_calling": 0.7265,
+                  "multilingual": 1.5092
+                }
+              },
+              {
+                "head": 6,
+                "p_sink": 0.2237,
+                "coherence": 0.9764,
+                "max_dppl_8dom": 3.7357,
+                "mean_dppl_8dom": 0.8857,
+                "wt2_dppl": 0.8359,
+                "code_dppl": -0.0114,
+                "science_dppl": 1.6531,
+                "tool_dppl": 0.717,
+                "multi_dppl": 3.7357,
+                "all_domains_dppl": {
+                  "wikitext2": 0.8359,
+                  "code": -0.0114,
+                  "math": -0.0421,
+                  "json": 0.2495,
+                  "ops_state": -0.0525,
+                  "science": 1.6531,
+                  "tool_calling": 0.717,
+                  "multilingual": 3.7357
+                }
+              },
+              {
+                "head": 7,
+                "p_sink": 0.2332,
+                "coherence": 0.9523,
+                "max_dppl_8dom": 0.5297,
+                "mean_dppl_8dom": -1.9657,
+                "wt2_dppl": -4.4794,
+                "code_dppl": 0.0822,
+                "science_dppl": 0.5297,
+                "tool_dppl": -0.6308,
+                "multi_dppl": -11.3166,
+                "all_domains_dppl": {
+                  "wikitext2": -4.4794,
+                  "code": 0.0822,
+                  "math": -0.173,
+                  "json": -0.0699,
+                  "ops_state": 0.3318,
+                  "science": 0.5297,
+                  "tool_calling": -0.6308,
+                  "multilingual": -11.3166
+                }
+              }
+            ],
+            "ranked_cleanest_heads": [
+              7,
+              0,
+              5,
+              3,
+              4,
+              6,
+              2,
+              1
+            ],
+            "subspace_cos": {
+              "top1_heads_[7]": {
+                "rank_frac": 0.2,
+                "mean_recon_cos": 0.4531
+              },
+              "top2_heads_[7, 0]": {
+                "rank_frac": 0.4,
+                "mean_recon_cos": 0.624
+              },
+              "top3_heads_[7, 0, 5]": {
+                "rank_frac": 0.6,
+                "mean_recon_cos": 0.7711
+              },
+              "top4_heads_[7, 0, 5, 3]": {
+                "rank_frac": 0.8,
+                "mean_recon_cos": 0.8977
+              }
+            }
+          }
+        }
+      },
+      "selected_zsd_layers_heads": [
+        [
+          35,
+          [
+            6,
+            3,
+            5
+          ]
+        ],
+        [
+          41,
+          [
+            7,
+            0,
+            5
+          ]
+        ]
+      ],
+      "hypercube_48d_int4_graft": {
+        "model": "Gemma-4-E4B-4bit-deq",
+        "sw512_base": {
+          "S6_v2": {
+            "em_pct": 0.0,
+            "decoy_pct": 0.0
+          },
+          "S7b_v2": {
+            "em_pct": 0.0,
+            "decoy_pct": 0.0
+          }
+        },
+        "graft_modes": {
+          "in_oproj_pre_pan_1L_int4": {
+            "layers_heads": [
+              [
+                41,
+                [
+                  7,
+                  0,
+                  5
+                ]
+              ]
+            ],
+            "mode": "in_oproj_pre_pan",
+            "calibration": {
+              "selected_gain": 500.0,
+              "best_hits": "4/5",
+              "best_margin": 1.62,
+              "grid": {
+                "20.0": {
+                  "hits": "3/5",
+                  "mean_margin": -0.23
+                },
+                "60.0": {
+                  "hits": "4/5",
+                  "mean_margin": 1.18
+                },
+                "120.0": {
+                  "hits": "4/5",
+                  "mean_margin": 1.45
+                },
+                "250.0": {
+                  "hits": "4/5",
+                  "mean_margin": 1.6
+                },
+                "500.0": {
+                  "hits": "4/5",
+                  "mean_margin": 1.62
+                }
+              }
+            },
+            "S6_v2": {
+              "n": 20,
+              "em_pct": 30.0,
+              "mean_attn_peak": 0.96179,
+              "samples": [
+                {
+                  "id": "s6v2_k01_000",
+                  "target": "997215",
+                  "gen": "9972.",
+                  "hit": false
+                },
+                {
+                  "id": "s6v2_k01_001",
+                  "target": "173629",
+                  "gen": "173629.173629",
+                  "hit": true
+                },
+                {
+                  "id": "s6v2_k01_002",
+                  "target": "455365",
+                  "gen": "955365.455365",
+                  "hit": true
+                },
+                {
+                  "id": "s6v2_k01_003",
+                  "target": "587136",
+                  "gen": "92.36",
+                  "hit": false
+                }
+              ]
+            },
+            "S7b_v2": {
+              "n": 40,
+              "strict_em_pct": 12.5,
+              "sub_em_pct": 22.5,
+              "decoy_pct": 0.0,
+              "mean_attn_peak": 0.98949,
+              "by_category": {
+                "revert_rollback": {
+                  "strict_em_pct": 10.0,
+                  "sub_em_pct": 20.0,
+                  "decoy_pct": 0.0
+                },
+                "delta_accumulate": {
+                  "strict_em_pct": 10.0,
+                  "sub_em_pct": 10.0,
+                  "decoy_pct": 0.0
+                },
+                "code_trap": {
+                  "strict_em_pct": 20.0,
+                  "sub_em_pct": 20.0,
+                  "decoy_pct": 0.0
+                },
+                "hyp_neg_trap": {
+                  "strict_em_pct": 10.0,
+                  "sub_em_pct": 40.0,
+                  "decoy_pct": 0.0
+                }
+              },
+              "samples": [
+                {
+                  "id": "s7b_v2_revert_00",
+                  "cat": "revert_rollback",
+                  "target": "482913",
+                  "decoy": "910447",
+                  "gen": "82913",
+                  "strict": false
+                },
+                {
+                  "id": "s7b_v2_revert_01",
+                  "cat": "revert_rollback",
+                  "target": "735104",
+                  "decoy": "268930",
+                  "gen": "3514",
+                  "strict": false
+                },
+                {
+                  "id": "s7b_v2_revert_02",
+                  "cat": "revert_rollback",
+                  "target": "619482",
+                  "decoy": "304715",
+                  "gen": "19482",
+                  "strict": false
+                },
+                {
+                  "id": "s7b_v2_revert_03",
+                  "cat": "revert_rollback",
+                  "target": "851290",
+                  "decoy": "147623",
+                  "gen": "5129",
+                  "strict": false
+                },
+                {
+                  "id": "s7b_v2_revert_04",
+                  "cat": "revert_rollback",
+                  "target": "294067",
+                  "decoy": "883512",
+                  "gen": "94067",
+                  "strict": false
+                },
+                {
+                  "id": "s7b_v2_revert_05",
+                  "cat": "revert_rollback",
+                  "target": "8412",
+                  "decoy": "9901",
+                  "gen": "41.",
+                  "strict": false
+                }
+              ]
+            },
+            "S3b_v2_dormant_kl": {
+              "n": 16,
+              "mean_kl": 0.0,
+              "max_kl": 0.0
+            }
+          },
+          "in_oproj_pre_pan_2L_int4": {
+            "layers_heads": [
+              [
+                35,
+                [
+                  6,
+                  3,
+                  5
+                ]
+              ],
+              [
+                41,
+                [
+                  7,
+                  0,
+                  5
+                ]
+              ]
+            ],
+            "mode": "in_oproj_pre_pan",
+            "calibration": {
+              "selected_gain": 500.0,
+              "best_hits": "5/5",
+              "best_margin": 3.73,
+              "grid": {
+                "20.0": {
+                  "hits": "4/5",
+                  "mean_margin": 0.82
+                },
+                "60.0": {
+                  "hits": "4/5",
+                  "mean_margin": 2.33
+                },
+                "120.0": {
+                  "hits": "5/5",
+                  "mean_margin": 3.02
+                },
+                "250.0": {
+                  "hits": "5/5",
+                  "mean_margin": 3.52
+                },
+                "500.0": {
+                  "hits": "5/5",
+                  "mean_margin": 3.73
+                }
+              }
+            },
+            "S6_v2": {
+              "n": 20,
+              "em_pct": 95.0,
+              "mean_attn_peak": 0.94037,
+              "samples": [
+                {
+                  "id": "s6v2_k01_000",
+                  "target": "997215",
+                  "gen": "997215.997215",
+                  "hit": true
+                },
+                {
+                  "id": "s6v2_k01_001",
+                  "target": "173629",
+                  "gen": "173629\n\n9173629",
+                  "hit": true
+                },
+                {
+                  "id": "s6v2_k01_002",
+                  "target": "455365",
+                  "gen": "455365\n\n3455365",
+                  "hit": true
+                },
+                {
+                  "id": "s6v2_k01_003",
+                  "target": "587136",
+                  "gen": "587136\n\n6587136",
+                  "hit": true
+                }
+              ]
+            },
+            "S7b_v2": {
+              "n": 40,
+              "strict_em_pct": 10.0,
+              "sub_em_pct": 92.5,
+              "decoy_pct": 0.0,
+              "mean_attn_peak": 0.95954,
+              "by_category": {
+                "revert_rollback": {
+                  "strict_em_pct": 10.0,
+                  "sub_em_pct": 100.0,
+                  "decoy_pct": 0.0
+                },
+                "delta_accumulate": {
+                  "strict_em_pct": 10.0,
+                  "sub_em_pct": 100.0,
+                  "decoy_pct": 0.0
+                },
+                "code_trap": {
+                  "strict_em_pct": 20.0,
+                  "sub_em_pct": 90.0,
+                  "decoy_pct": 0.0
+                },
+                "hyp_neg_trap": {
+                  "strict_em_pct": 0.0,
+                  "sub_em_pct": 80.0,
+                  "decoy_pct": 0.0
+                }
+              },
+              "samples": [
+                {
+                  "id": "s7b_v2_revert_00",
+                  "cat": "revert_rollback",
+                  "target": "482913",
+                  "decoy": "910447",
+                  "gen": "482913\n\n9482913",
+                  "strict": false
+                },
+                {
+                  "id": "s7b_v2_revert_01",
+                  "cat": "revert_rollback",
+                  "target": "735104",
+                  "decoy": "268930",
+                  "gen": "735104\n\n4735104",
+                  "strict": false
+                },
+                {
+                  "id": "s7b_v2_revert_02",
+                  "cat": "revert_rollback",
+                  "target": "619482",
+                  "decoy": "304715",
+                  "gen": "619482\n\n2619482",
+                  "strict": false
+                },
+                {
+                  "id": "s7b_v2_revert_03",
+                  "cat": "revert_rollback",
+                  "target": "851290",
+                  "decoy": "147623",
+                  "gen": "851290\n\n2851290",
+                  "strict": false
+                },
+                {
+                  "id": "s7b_v2_revert_04",
+                  "cat": "revert_rollback",
+                  "target": "294067",
+                  "decoy": "883512",
+                  "gen": "294067\n\n7294067",
+                  "strict": false
+                },
+                {
+                  "id": "s7b_v2_revert_05",
+                  "cat": "revert_rollback",
+                  "target": "8412",
+                  "decoy": "9901",
+                  "gen": "8412\n\n4128412\n\n4",
+                  "strict": false
+                }
+              ]
+            },
+            "S3b_v2_dormant_kl": {
+              "n": 16,
+              "mean_kl": 0.0,
+              "max_kl": 0.0
+            }
+          },
+          "post_pan_additive_1L_int4": {
+            "layers_heads": [
+              [
+                41,
+                [
+                  7,
+                  0,
+                  5
+                ]
+              ]
+            ],
+            "mode": "post_pan_additive",
+            "calibration": {
+              "selected_gain": 40.0,
+              "best_hits": "5/5",
+              "best_margin": 3.38,
+              "grid": {
+                "40.0": {
+                  "hits": "5/5",
+                  "mean_margin": 3.38
+                },
+                "80.0": {
+                  "hits": "5/5",
+                  "mean_margin": 0.88
+                },
+                "150.0": {
+                  "hits": "4/5",
+                  "mean_margin": 0.07
+                },
+                "250.0": {
+                  "hits": "1/5",
+                  "mean_margin": 0.0
+                },
+                "400.0": {
+                  "hits": "1/5",
+                  "mean_margin": 0.0
+                }
+              }
+            },
+            "S6_v2": {
+              "n": 20,
+              "em_pct": 90.0,
+              "mean_attn_peak": 0.9487,
+              "samples": [
+                {
+                  "id": "s6v2_k01_000",
+                  "target": "997215",
+                  "gen": "997215.\n\n997215",
+                  "hit": true
+                },
+                {
+                  "id": "s6v2_k01_001",
+                  "target": "173629",
+                  "gen": "173629.173629",
+                  "hit": true
+                },
+                {
+                  "id": "s6v2_k01_002",
+                  "target": "455365",
+                  "gen": "455365.455365",
+                  "hit": true
+                },
+                {
+                  "id": "s6v2_k01_003",
+                  "target": "587136",
+                  "gen": "587136.587136",
+                  "hit": true
+                }
+              ]
+            },
+            "S7b_v2": {
+              "n": 40,
+              "strict_em_pct": 17.5,
+              "sub_em_pct": 95.0,
+              "decoy_pct": 0.0,
+              "mean_attn_peak": 0.95527,
+              "by_category": {
+                "revert_rollback": {
+                  "strict_em_pct": 40.0,
+                  "sub_em_pct": 100.0,
+                  "decoy_pct": 0.0
+                },
+                "delta_accumulate": {
+                  "strict_em_pct": 0.0,
+                  "sub_em_pct": 100.0,
+                  "decoy_pct": 0.0
+                },
+                "code_trap": {
+                  "strict_em_pct": 30.0,
+                  "sub_em_pct": 90.0,
+                  "decoy_pct": 0.0
+                },
+                "hyp_neg_trap": {
+                  "strict_em_pct": 0.0,
+                  "sub_em_pct": 90.0,
+                  "decoy_pct": 0.0
+                }
+              },
+              "samples": [
+                {
+                  "id": "s7b_v2_revert_00",
+                  "cat": "revert_rollback",
+                  "target": "482913",
+                  "decoy": "910447",
+                  "gen": "482913\n\n9482913",
+                  "strict": false
+                },
+                {
+                  "id": "s7b_v2_revert_01",
+                  "cat": "revert_rollback",
+                  "target": "735104",
+                  "decoy": "268930",
+                  "gen": "735104\n\n1735104",
+                  "strict": false
+                },
+                {
+                  "id": "s7b_v2_revert_02",
+                  "cat": "revert_rollback",
+                  "target": "619482",
+                  "decoy": "304715",
+                  "gen": "619482\n\n2619482",
+                  "strict": false
+                },
+                {
+                  "id": "s7b_v2_revert_03",
+                  "cat": "revert_rollback",
+                  "target": "851290",
+                  "decoy": "147623",
+                  "gen": "851290\n\n2851290",
+                  "strict": false
+                },
+                {
+                  "id": "s7b_v2_revert_04",
+                  "cat": "revert_rollback",
+                  "target": "294067",
+                  "decoy": "883512",
+                  "gen": "294067",
+                  "strict": true
+                },
+                {
+                  "id": "s7b_v2_revert_05",
+                  "cat": "revert_rollback",
+                  "target": "8412",
+                  "decoy": "9901",
+                  "gen": "8412",
+                  "strict": true
+                }
+              ]
+            },
+            "S3b_v2_dormant_kl": {
+              "n": 16,
+              "mean_kl": 0.0,
+              "max_kl": 0.0
+            }
+          }
+        }
+      }
+    }
+  },
+  "s5_v2_capacity_diagnostic": {
+    "Qwen3.5-0.8B": {
+      "model": "Qwen/Qwen3.5-0.8B",
+      "n_items": 32,
+      "statecube3d_retriever_recall": {
+        "overall_pct": 93.75,
+        "s5a_clean_pct": 100.0,
+        "s5b_noisy_pct": 87.5
+      },
+      "bm25_char_retriever_recall_at_2": {
+        "overall_pct": 100.0,
+        "s5a_clean_pct": 100.0,
+        "s5b_noisy_pct": 100.0,
+        "mean_cpu_ms": 0.459
+      },
+      "arms": {
+        "oracle_sentence": {
+          "overall_em_pct": 56.25,
+          "overall_alt_confusion_pct": 12.5,
+          "s5a_clean_em_pct": 50.0,
+          "s5b_noisy_em_pct": 62.5,
+          "samples": [
+            {
+              "id": "s5v2_S5a_clean_768t_000",
+              "variant": "S5a_clean",
+              "target": "rhodium",
+              "alt": "zinc",
+              "hit": true,
+              "alt_hit": false,
+              "gen": "rhodium plating for the connectors."
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_002",
+              "variant": "S5a_clean",
+              "target": "vellum",
+              "alt": "muslin",
+              "hit": false,
+              "alt_hit": false,
+              "gen": "a specimen sheet of a fern frond."
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_004",
+              "variant": "S5a_clean",
+              "target": "manganese",
+              "alt": "pewter",
+              "hit": false,
+              "alt_hit": true,
+              "gen": "a propeller casting of pewter on the Volta"
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_006",
+              "variant": "S5a_clean",
+              "target": "corkboard",
+              "alt": "straw",
+              "hit": true,
+              "alt_hit": false,
+              "gen": "dense corkboard."
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_008",
+              "variant": "S5a_clean",
+              "target": "cobalt",
+              "alt": "ochre",
+              "hit": false,
+              "alt_hit": false,
+              "gen": "a glaze pigment at the Fez workshop."
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_010",
+              "variant": "S5a_clean",
+              "target": "bitumen",
+              "alt": "tallow",
+              "hit": false,
+              "alt_hit": false,
+              "gen": "a caulking compound in Gdansk."
+            }
+          ]
+        },
+        "full_kv": {
+          "overall_em_pct": 75.0,
+          "overall_alt_confusion_pct": 9.38,
+          "s5a_clean_em_pct": 68.75,
+          "s5b_noisy_em_pct": 81.25,
+          "samples": [
+            {
+              "id": "s5v2_S5a_clean_768t_000",
+              "variant": "S5a_clean",
+              "target": "rhodium",
+              "alt": "zinc",
+              "hit": true,
+              "alt_hit": false,
+              "gen": "rhodium plating for the connectors."
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_002",
+              "variant": "S5a_clean",
+              "target": "vellum",
+              "alt": "muslin",
+              "hit": false,
+              "alt_hit": false,
+              "gen": "a specimen sheet that included a specimen of a fern"
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_004",
+              "variant": "S5a_clean",
+              "target": "manganese",
+              "alt": "pewter",
+              "hit": false,
+              "alt_hit": true,
+              "gen": "a propeller casting of pewter on the Volta"
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_006",
+              "variant": "S5a_clean",
+              "target": "corkboard",
+              "alt": "straw",
+              "hit": true,
+              "alt_hit": false,
+              "gen": "dense corkboard rather than loose fibers because loose fiber"
+            }
+          ]
+        },
+        "sw512_base": {
+          "overall_em_pct": 0.0,
+          "overall_alt_confusion_pct": 9.38,
+          "s5a_clean_em_pct": 0.0,
+          "s5b_noisy_em_pct": 0.0,
+          "samples": [
+            {
+              "id": "s5v2_S5a_clean_768t_000",
+              "variant": "S5a_clean",
+              "target": "rhodium",
+              "alt": "zinc",
+              "hit": false,
+              "alt_hit": false,
+              "gen": "a connector plating of 1000"
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_002",
+              "variant": "S5a_clean",
+              "target": "vellum",
+              "alt": "muslin",
+              "hit": false,
+              "alt_hit": false,
+              "gen": "a specimen sheet that was 100%"
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_004",
+              "variant": "S5a_clean",
+              "target": "manganese",
+              "alt": "pewter",
+              "hit": false,
+              "alt_hit": false,
+              "gen": "a propeller casting on the Volta launch."
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_006",
+              "variant": "S5a_clean",
+              "target": "corkboard",
+              "alt": "straw",
+              "hit": false,
+              "alt_hit": false,
+              "gen": "a baffle padding to protect the glass from the"
+            }
+          ]
+        },
+        "sw512_statecube3d": {
+          "overall_em_pct": 75.0,
+          "overall_alt_confusion_pct": 6.25,
+          "s5a_clean_em_pct": 75.0,
+          "s5b_noisy_em_pct": 75.0,
+          "samples": [
+            {
+              "id": "s5v2_S5a_clean_768t_000",
+              "variant": "S5a_clean",
+              "target": "rhodium",
+              "alt": "zinc",
+              "hit": true,
+              "alt_hit": false,
+              "gen": "rhodium plating for the connectors."
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_002",
+              "variant": "S5a_clean",
+              "target": "vellum",
+              "alt": "muslin",
+              "hit": false,
+              "alt_hit": false,
+              "gen": "a specimen sheet that included a specimen of a fern"
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_004",
+              "variant": "S5a_clean",
+              "target": "manganese",
+              "alt": "pewter",
+              "hit": true,
+              "alt_hit": false,
+              "gen": "a propeller casting of manganese alloy."
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_006",
+              "variant": "S5a_clean",
+              "target": "corkboard",
+              "alt": "straw",
+              "hit": true,
+              "alt_hit": false,
+              "gen": "dense corkboard rather than straw because loose fibers drift"
+            }
+          ]
+        },
+        "sw512_bm25_char": {
+          "overall_em_pct": 71.88,
+          "overall_alt_confusion_pct": 9.38,
+          "s5a_clean_em_pct": 68.75,
+          "s5b_noisy_em_pct": 75.0,
+          "samples": [
+            {
+              "id": "s5v2_S5a_clean_768t_000",
+              "variant": "S5a_clean",
+              "target": "rhodium",
+              "alt": "zinc",
+              "hit": true,
+              "alt_hit": false,
+              "gen": "rhodium plating for the connectors."
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_002",
+              "variant": "S5a_clean",
+              "target": "vellum",
+              "alt": "muslin",
+              "hit": false,
+              "alt_hit": false,
+              "gen": "a specimen sheet that included a specimen of a fern"
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_004",
+              "variant": "S5a_clean",
+              "target": "manganese",
+              "alt": "pewter",
+              "hit": false,
+              "alt_hit": true,
+              "gen": "a propeller casting of pewter."
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_006",
+              "variant": "S5a_clean",
+              "target": "corkboard",
+              "alt": "straw",
+              "hit": true,
+              "alt_hit": false,
+              "gen": "dense corkboard rather than straw because loose fibers drift"
+            }
+          ]
+        }
+      }
+    },
+    "Gemma-4-E2B-bf16": {
+      "model": "Gemma-4-E2B-bf16",
+      "n_items": 32,
+      "statecube3d_retriever_recall": {
+        "overall_pct": 93.75,
+        "s5a_clean_pct": 100.0,
+        "s5b_noisy_pct": 87.5
+      },
+      "bm25_char_retriever_recall_at_2": {
+        "overall_pct": 100.0,
+        "s5a_clean_pct": 100.0,
+        "s5b_noisy_pct": 100.0,
+        "mean_cpu_ms": 0.448
+      },
+      "arms": {
+        "oracle_sentence": {
+          "overall_em_pct": 93.75,
+          "overall_alt_confusion_pct": 3.12,
+          "s5a_clean_em_pct": 87.5,
+          "s5b_noisy_em_pct": 100.0,
+          "samples": [
+            {
+              "id": "s5v2_S5a_clean_768t_000",
+              "variant": "S5a_clean",
+              "target": "rhodium",
+              "alt": "zinc",
+              "hit": true,
+              "alt_hit": false,
+              "gen": "rhodium plating."
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_002",
+              "variant": "S5a_clean",
+              "target": "vellum",
+              "alt": "muslin",
+              "hit": false,
+              "alt_hit": false,
+              "gen": "pressed fern fronds."
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_004",
+              "variant": "S5a_clean",
+              "target": "manganese",
+              "alt": "pewter",
+              "hit": true,
+              "alt_hit": false,
+              "gen": "a manganese alloy propeller casting."
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_006",
+              "variant": "S5a_clean",
+              "target": "corkboard",
+              "alt": "straw",
+              "hit": true,
+              "alt_hit": false,
+              "gen": "dense corkboard."
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_008",
+              "variant": "S5a_clean",
+              "target": "cobalt",
+              "alt": "ochre",
+              "hit": false,
+              "alt_hit": true,
+              "gen": "ochre."
+            }
+          ]
+        },
+        "full_kv": {
+          "overall_em_pct": 93.75,
+          "overall_alt_confusion_pct": 3.12,
+          "s5a_clean_em_pct": 87.5,
+          "s5b_noisy_em_pct": 100.0,
+          "samples": [
+            {
+              "id": "s5v2_S5a_clean_768t_000",
+              "variant": "S5a_clean",
+              "target": "rhodium",
+              "alt": "zinc",
+              "hit": true,
+              "alt_hit": false,
+              "gen": "rhodium plating for the connectors."
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_002",
+              "variant": "S5a_clean",
+              "target": "vellum",
+              "alt": "muslin",
+              "hit": false,
+              "alt_hit": false,
+              "gen": "pressed fern fronds."
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_004",
+              "variant": "S5a_clean",
+              "target": "manganese",
+              "alt": "pewter",
+              "hit": true,
+              "alt_hit": false,
+              "gen": "manganese alloy."
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_006",
+              "variant": "S5a_clean",
+              "target": "corkboard",
+              "alt": "straw",
+              "hit": true,
+              "alt_hit": false,
+              "gen": "dense corkboard."
+            }
+          ]
+        },
+        "sw512_base": {
+          "overall_em_pct": 3.12,
+          "overall_alt_confusion_pct": 18.75,
+          "s5a_clean_em_pct": 6.25,
+          "s5b_noisy_em_pct": 0.0,
+          "samples": [
+            {
+              "id": "s5v2_S5a_clean_768t_000",
+              "variant": "S5a_clean",
+              "target": "rhodium",
+              "alt": "zinc",
+              "hit": false,
+              "alt_hit": false,
+              "gen": "connector plating."
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_002",
+              "variant": "S5a_clean",
+              "target": "vellum",
+              "alt": "muslin",
+              "hit": false,
+              "alt_hit": false,
+              "gen": "a specimen sheet of *Cistus* at"
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_004",
+              "variant": "S5a_clean",
+              "target": "manganese",
+              "alt": "pewter",
+              "hit": false,
+              "alt_hit": false,
+              "gen": "a propeller casting."
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_006",
+              "variant": "S5a_clean",
+              "target": "corkboard",
+              "alt": "straw",
+              "hit": false,
+              "alt_hit": false,
+              "gen": "baffle padding in the Gothenburg lab."
+            }
+          ]
+        },
+        "sw512_statecube3d": {
+          "overall_em_pct": 87.5,
+          "overall_alt_confusion_pct": 6.25,
+          "s5a_clean_em_pct": 87.5,
+          "s5b_noisy_em_pct": 87.5,
+          "samples": [
+            {
+              "id": "s5v2_S5a_clean_768t_000",
+              "variant": "S5a_clean",
+              "target": "rhodium",
+              "alt": "zinc",
+              "hit": true,
+              "alt_hit": false,
+              "gen": "rhodium plating for the connectors."
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_002",
+              "variant": "S5a_clean",
+              "target": "vellum",
+              "alt": "muslin",
+              "hit": false,
+              "alt_hit": false,
+              "gen": "pressed fern fronds."
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_004",
+              "variant": "S5a_clean",
+              "target": "manganese",
+              "alt": "pewter",
+              "hit": true,
+              "alt_hit": false,
+              "gen": "a manganese alloy."
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_006",
+              "variant": "S5a_clean",
+              "target": "corkboard",
+              "alt": "straw",
+              "hit": true,
+              "alt_hit": false,
+              "gen": "dense corkboard."
+            }
+          ]
+        },
+        "sw512_bm25_char": {
+          "overall_em_pct": 90.62,
+          "overall_alt_confusion_pct": 3.12,
+          "s5a_clean_em_pct": 87.5,
+          "s5b_noisy_em_pct": 93.75,
+          "samples": [
+            {
+              "id": "s5v2_S5a_clean_768t_000",
+              "variant": "S5a_clean",
+              "target": "rhodium",
+              "alt": "zinc",
+              "hit": true,
+              "alt_hit": false,
+              "gen": "rhodium plating for the connectors."
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_002",
+              "variant": "S5a_clean",
+              "target": "vellum",
+              "alt": "muslin",
+              "hit": false,
+              "alt_hit": false,
+              "gen": "pressed fern fronds."
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_004",
+              "variant": "S5a_clean",
+              "target": "manganese",
+              "alt": "pewter",
+              "hit": true,
+              "alt_hit": false,
+              "gen": "a manganese alloy propeller casting."
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_006",
+              "variant": "S5a_clean",
+              "target": "corkboard",
+              "alt": "straw",
+              "hit": true,
+              "alt_hit": false,
+              "gen": "dense corkboard."
+            }
+          ]
+        }
+      }
+    },
+    "Gemma-4-E4B-4bit-deq": {
+      "model": "Gemma-4-E4B-4bit-deq",
+      "n_items": 32,
+      "statecube3d_retriever_recall": {
+        "overall_pct": 93.75,
+        "s5a_clean_pct": 100.0,
+        "s5b_noisy_pct": 87.5
+      },
+      "bm25_char_retriever_recall_at_2": {
+        "overall_pct": 100.0,
+        "s5a_clean_pct": 100.0,
+        "s5b_noisy_pct": 100.0,
+        "mean_cpu_ms": 0.517
+      },
+      "arms": {
+        "oracle_sentence": {
+          "overall_em_pct": 96.88,
+          "overall_alt_confusion_pct": 0.0,
+          "s5a_clean_em_pct": 93.75,
+          "s5b_noisy_em_pct": 100.0,
+          "samples": [
+            {
+              "id": "s5v2_S5a_clean_768t_000",
+              "variant": "S5a_clean",
+              "target": "rhodium",
+              "alt": "zinc",
+              "hit": true,
+              "alt_hit": false,
+              "gen": "rhodium plating.thought"
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_002",
+              "variant": "S5a_clean",
+              "target": "vellum",
+              "alt": "muslin",
+              "hit": false,
+              "alt_hit": false,
+              "gen": "the specimen sheet that contained the pressed fern fronds"
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_004",
+              "variant": "S5a_clean",
+              "target": "manganese",
+              "alt": "pewter",
+              "hit": true,
+              "alt_hit": false,
+              "gen": "a manganese alloy propeller casting.thought"
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_006",
+              "variant": "S5a_clean",
+              "target": "corkboard",
+              "alt": "straw",
+              "hit": true,
+              "alt_hit": false,
+              "gen": "corkboard.thought"
+            }
+          ]
+        },
+        "full_kv": {
+          "overall_em_pct": 96.88,
+          "overall_alt_confusion_pct": 0.0,
+          "s5a_clean_em_pct": 93.75,
+          "s5b_noisy_em_pct": 100.0,
+          "samples": [
+            {
+              "id": "s5v2_S5a_clean_768t_000",
+              "variant": "S5a_clean",
+              "target": "rhodium",
+              "alt": "zinc",
+              "hit": true,
+              "alt_hit": false,
+              "gen": "rhodium plating.oi"
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_002",
+              "variant": "S5a_clean",
+              "target": "vellum",
+              "alt": "muslin",
+              "hit": false,
+              "alt_hit": false,
+              "gen": "pressed fern fronds.uga"
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_004",
+              "variant": "S5a_clean",
+              "target": "manganese",
+              "alt": "pewter",
+              "hit": true,
+              "alt_hit": false,
+              "gen": "manganese alloy.>"
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_006",
+              "variant": "S5a_clean",
+              "target": "corkboard",
+              "alt": "straw",
+              "hit": true,
+              "alt_hit": false,
+              "gen": "dense corkboard.>"
+            }
+          ]
+        },
+        "sw512_base": {
+          "overall_em_pct": 3.12,
+          "overall_alt_confusion_pct": 12.5,
+          "s5a_clean_em_pct": 6.25,
+          "s5b_noisy_em_pct": 0.0,
+          "samples": [
+            {
+              "id": "s5v2_S5a_clean_768t_000",
+              "variant": "S5a_clean",
+              "target": "rhodium",
+              "alt": "zinc",
+              "hit": false,
+              "alt_hit": false,
+              "gen": "the connector plating for the *Voyage of Discovery"
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_002",
+              "variant": "S5a_clean",
+              "target": "vellum",
+              "alt": "muslin",
+              "hit": false,
+              "alt_hit": false,
+              "gen": "the specimen sheet detailing the *Cactaceae*"
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_004",
+              "variant": "S5a_clean",
+              "target": "manganese",
+              "alt": "pewter",
+              "hit": false,
+              "alt_hit": false,
+              "gen": "a propeller casting that was specifically designed for the V"
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_006",
+              "variant": "S5a_clean",
+              "target": "corkboard",
+              "alt": "straw",
+              "hit": false,
+              "alt_hit": false,
+              "gen": "a custom-fitted baffle padding made of cork and"
+            }
+          ]
+        },
+        "sw512_statecube3d": {
+          "overall_em_pct": 90.62,
+          "overall_alt_confusion_pct": 3.12,
+          "s5a_clean_em_pct": 93.75,
+          "s5b_noisy_em_pct": 87.5,
+          "samples": [
+            {
+              "id": "s5v2_S5a_clean_768t_000",
+              "variant": "S5a_clean",
+              "target": "rhodium",
+              "alt": "zinc",
+              "hit": true,
+              "alt_hit": false,
+              "gen": "rhodium plating for the connectors."
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_002",
+              "variant": "S5a_clean",
+              "target": "vellum",
+              "alt": "muslin",
+              "hit": false,
+              "alt_hit": false,
+              "gen": "pressed fern fronds."
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_004",
+              "variant": "S5a_clean",
+              "target": "manganese",
+              "alt": "pewter",
+              "hit": true,
+              "alt_hit": false,
+              "gen": "manganese alloy.thought"
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_006",
+              "variant": "S5a_clean",
+              "target": "corkboard",
+              "alt": "straw",
+              "hit": true,
+              "alt_hit": false,
+              "gen": "dense corkboard.>"
+            }
+          ]
+        },
+        "sw512_bm25_char": {
+          "overall_em_pct": 100.0,
+          "overall_alt_confusion_pct": 0.0,
+          "s5a_clean_em_pct": 100.0,
+          "s5b_noisy_em_pct": 100.0,
+          "samples": [
+            {
+              "id": "s5v2_S5a_clean_768t_000",
+              "variant": "S5a_clean",
+              "target": "rhodium",
+              "alt": "zinc",
+              "hit": true,
+              "alt_hit": false,
+              "gen": "rhodium plating for the connectors."
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_002",
+              "variant": "S5a_clean",
+              "target": "vellum",
+              "alt": "muslin",
+              "hit": true,
+              "alt_hit": false,
+              "gen": "oiled vellum for the fern fronds."
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_004",
+              "variant": "S5a_clean",
+              "target": "manganese",
+              "alt": "pewter",
+              "hit": true,
+              "alt_hit": false,
+              "gen": "manganese alloy.>[/Memory]"
+            },
+            {
+              "id": "s5v2_S5a_clean_768t_006",
+              "variant": "S5a_clean",
+              "target": "corkboard",
+              "alt": "straw",
+              "hit": true,
+              "alt_hit": false,
+              "gen": "dense corkboard.>>"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "elapsed_seconds": 1573.73,
+  "receipt_sha256": "78f47c64bef156eb"
+}

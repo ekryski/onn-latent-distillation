@@ -27,6 +27,8 @@ import ONNGeometry
 #print axioms ONNGeometry.StuartLandauJacobian.intrinsicSL_hasFDerivAt
 #print axioms ONNGeometry.StuartLandauJacobian.intrinsicSL_jacobian_transpose
 #print axioms ONNGeometry.StuartLandauJacobian.bifurcation_counterexample_F3
+#print axioms ONNGeometry.StuartLandauJacobian.coupled_dissipative_of_op_norm_lt_leak
+#print axioms ONNGeometry.StuartLandauJacobian.skew_W_nonlinear_destabilizes
 #print axioms ONNGeometry.StuartLandauJacobian.nonzero_omega_only_zero_equilibrium
 #print axioms ONNGeometry.StuartLandauJacobian.unique_equilibrium_of_strictly_dissipative
 

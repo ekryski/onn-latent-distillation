@@ -30,6 +30,12 @@
 'ONNGeometry.StuartLandauJacobian.bifurcation_counterexample_F3' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
+'ONNGeometry.StuartLandauJacobian.coupled_dissipative_of_op_norm_lt_leak' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'ONNGeometry.StuartLandauJacobian.skew_W_nonlinear_destabilizes' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
 'ONNGeometry.StuartLandauJacobian.nonzero_omega_only_zero_equilibrium' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]

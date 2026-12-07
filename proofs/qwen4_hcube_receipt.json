@@ -1,0 +1,333 @@
+{
+  "schema": "onn.qwen4_and_inkling2_hcube.v1",
+  "device": "mps",
+  "ast_repo_stats": {
+    "n_files": 44,
+    "n_classes": 60,
+    "n_functions": 288,
+    "n_methods": 266,
+    "n_constants": 1,
+    "total_entries": 1605,
+    "ast_parse_ms": 376.05
+  },
+  "models": {
+    "Qwen4-35B-A3B": {
+      "label": "Qwen4-35B-A3B-int4-experts",
+      "sanity_gen": "Paris. The capital of France is not",
+      "zsd_6domain_audit": {
+        "n_heads": 16,
+        "d_head": 256,
+        "d_model": 2048,
+        "base_ppl": {
+          "wikitext2": 9.8008,
+          "code": 1.5594,
+          "math": 6.0859,
+          "ops_state": 15.4625,
+          "science": 4.9595,
+          "tool_calling": 18.199
+        },
+        "ranked_cleanest_heads": [
+          13,
+          6,
+          2,
+          5,
+          9,
+          11,
+          0,
+          12,
+          8,
+          10,
+          7,
+          1,
+          3,
+          15,
+          14,
+          4
+        ],
+        "top8_details": [
+          {
+            "head": 13,
+            "max_dppl_6dom": 0.0322,
+            "mean_dppl_6dom": -0.0676,
+            "wt2_dppl": -0.166,
+            "code_dppl": 0.0062,
+            "science_dppl": 0.0322,
+            "tool_dppl": -0.2486
+          },
+          {
+            "head": 6,
+            "max_dppl_6dom": 0.0387,
+            "mean_dppl_6dom": -0.0814,
+            "wt2_dppl": -0.4209,
+            "code_dppl": -0.0009,
+            "science_dppl": 0.0147,
+            "tool_dppl": -0.1113
+          },
+          {
+            "head": 2,
+            "max_dppl_6dom": 0.0499,
+            "mean_dppl_6dom": -0.0444,
+            "wt2_dppl": 0.0499,
+            "code_dppl": -0.0028,
+            "science_dppl": -0.0556,
+            "tool_dppl": -0.2062
+          },
+          {
+            "head": 5,
+            "max_dppl_6dom": 0.0499,
+            "mean_dppl_6dom": -0.0275,
+            "wt2_dppl": 0.0075,
+            "code_dppl": 0.0134,
+            "science_dppl": 0.0499,
+            "tool_dppl": -0.1833
+          },
+          {
+            "head": 9,
+            "max_dppl_6dom": 0.059,
+            "mean_dppl_6dom": -0.1553,
+            "wt2_dppl": -0.1852,
+            "code_dppl": -0.0033,
+            "science_dppl": -0.016,
+            "tool_dppl": -0.7247
+          },
+          {
+            "head": 11,
+            "max_dppl_6dom": 0.0694,
+            "mean_dppl_6dom": -0.0535,
+            "wt2_dppl": -0.2765,
+            "code_dppl": -0.0033,
+            "science_dppl": 0.0694,
+            "tool_dppl": -0.0935
+          },
+          {
+            "head": 0,
+            "max_dppl_6dom": 0.0736,
+            "mean_dppl_6dom": -0.0314,
+            "wt2_dppl": 0.0736,
+            "code_dppl": 0.003,
+            "science_dppl": 0.0252,
+            "tool_dppl": -0.3359
+          },
+          {
+            "head": 12,
+            "max_dppl_6dom": 0.081,
+            "mean_dppl_6dom": -0.1003,
+            "wt2_dppl": -0.2053,
+            "code_dppl": 0.0011,
+            "science_dppl": -0.074,
+            "tool_dppl": -0.2587
+          }
+        ],
+        "subspace_cos": {
+          "top4": {
+            "heads": [
+              13,
+              6,
+              2,
+              5
+            ],
+            "rank_frac": 0.5,
+            "mean_recon_cos": 0.7136
+          },
+          "top8": {
+            "heads": [
+              13,
+              6,
+              2,
+              5,
+              9,
+              11,
+              0,
+              12
+            ],
+            "rank_frac": 1.0,
+            "mean_recon_cos": 1.0
+          },
+          "top12": {
+            "heads": [
+              13,
+              6,
+              2,
+              5,
+              9,
+              11,
+              0,
+              12,
+              8,
+              10,
+              7,
+              1
+            ],
+            "rank_frac": 1.0,
+            "mean_recon_cos": 1.0
+          },
+          "top16": {
+            "heads": [
+              13,
+              6,
+              2,
+              5,
+              9,
+              11,
+              0,
+              12,
+              8,
+              10,
+              7,
+              1,
+              3,
+              15,
+              14,
+              4
+            ],
+            "rank_frac": 1.0,
+            "mean_recon_cos": 1.0
+          }
+        }
+      },
+      "selected_zsd_heads": [
+        13,
+        6,
+        2,
+        5,
+        9,
+        11,
+        0,
+        12
+      ],
+      "hcube_graft_modes": {
+        "in_oproj": {
+          "calibration": {
+            "residual_l2": 82.07,
+            "selected_gain": 656.59,
+            "selected_alpha": 8.0,
+            "hits": "5/6",
+            "margin": 3.25,
+            "grid": {
+              "a=1.0 (g=82)": {
+                "hits": "1/6",
+                "margin": -5.67
+              },
+              "a=2.5 (g=205)": {
+                "hits": "1/6",
+                "margin": -3.0
+              },
+              "a=5.0 (g=410)": {
+                "hits": "4/6",
+                "margin": 0.04
+              },
+              "a=8.0 (g=657)": {
+                "hits": "5/6",
+                "margin": 3.25
+              }
+            }
+          },
+          "S6_v2": {
+            "strict_em_pct": 100.0,
+            "sub_em_pct": 100.0,
+            "mean_peak": 0.99988,
+            "samples": [
+              {
+                "target": "997215",
+                "gen": "997215",
+                "strict": true
+              },
+              {
+                "target": "173629",
+                "gen": "173629",
+                "strict": true
+              },
+              {
+                "target": "455365",
+                "gen": "455365",
+                "strict": true
+              }
+            ]
+          },
+          "S7b_v2": {
+            "strict_em_pct": 66.67,
+            "sub_em_pct": 66.67,
+            "decoy_pct": 0.0,
+            "samples": [
+              {
+                "cat": "code_trap",
+                "target": "517284",
+                "gen": "517284",
+                "strict": true
+              },
+              {
+                "cat": "code_trap",
+                "target": "839461",
+                "gen": "839461",
+                "strict": true
+              },
+              {
+                "cat": "code_trap",
+                "target": "204975",
+                "gen": "04975",
+                "strict": false
+              },
+              {
+                "cat": "delta_accumulate",
+                "target": "140",
+                "gen": "140",
+                "strict": true
+              }
+            ]
+          },
+          "repo_code_cartridge": {
+            "n_entries": 1413,
+            "n_slots": 14137,
+            "mount_ms": 0.013,
+            "packed_kb_tid": 138.06,
+            "strict_em_pct": 25.0,
+            "sub_em_pct": 25.0,
+            "samples": [
+              {
+                "scope": "StateCube3D",
+                "key": "file",
+                "target": "state_cube_3d.py:L274",
+                "gen": "state_cube 3d.py:L274",
+                "strict": false
+              },
+              {
+                "scope": "StateCube3D",
+                "key": "methods",
+                "target": "reset, ingest_chunks, ingest_text, query_note",
+                "gen": "reset, ingest_chunks, ingest_text, query_note",
+                "strict": true
+              },
+              {
+                "scope": "CellLogMonoid",
+                "key": "file",
+                "target": "state_cube_3d.py:L154",
+                "gen": "state_cube  d :L154",
+                "strict": false
+              },
+              {
+                "scope": "ParaboloidIndex",
+                "key": "file",
+                "target": "state_cube_3d.py:L79",
+                "gen": "state_cube 3d.py:L79",
+                "strict": false
+              }
+            ]
+          },
+          "S3b_v2_dormant": {
+            "max_kl": 0.0,
+            "max_abs_logit_diff": 0.0
+          }
+        }
+      },
+      "S5_v2_unified_combo": {
+        "full_kv": 100.0,
+        "sw512_base": 0.0,
+        "unified_hcube_plus_bm25": 100.0,
+        "bm25_recall_at_2_pct": 100.0
+      },
+      "load_seconds": 77.62
+    }
+  },
+  "elapsed_seconds": 3018.31,
+  "receipt_sha256": "d0e9f418fd086eb3"
+}

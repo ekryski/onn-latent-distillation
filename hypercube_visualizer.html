@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hypercube (.hcube) Interactive Visualizer</title>
+  <style>
+    :root {
+      --background: #0b1120;
+      --card: #131c31;
+      --content: #0f172a;
+      --border: #26344d;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --code-foreground: #e2e8f0;
+      --primary: #3b82f6;
+      --primary-foreground: #ffffff;
+      --link: #60a5fa;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --error: #ef4444;
+      --chart-1: #3b82f6;
+      --chart-2: #10b981;
+      --chart-3: #f59e0b;
+      --chart-4: #a855f7;
+      --chart-5: #ec4899;
+    }
+    html.light {
+      --background: #f8fafc;
+      --card: #ffffff;
+      --content: #f1f5f9;
+      --border: #cbd5e1;
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+      --code-foreground: #1e293b;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --link: #2563eb;
+      --success: #059669;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #2563eb;
+      --chart-2: #059669;
+      --chart-3: #d97706;
+      --chart-4: #9333ea;
+      --chart-5: #db2777;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-size: 14px;
+      background: var(--background);
+      color: var(--foreground);
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap { max-width: 1152px; margin: 0 auto; padding: 20px 18px 36px; display: flex; flex-direction: column; gap: 16px; }
+    .header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+    .h1 { margin: 0; font-size: 20px; font-weight: 650; letter-spacing: -0.01em; }
+    .sub { margin: 4px 0 0; font-size: 13px; color: var(--muted-foreground); }
+    .badge { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; padding: 2px 8px; border-radius: 6px; background: var(--card); border: 1px solid var(--border); color: var(--muted-foreground); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; white-space: nowrap; }
+    .tab-btn, .preset-btn, .ctrl-btn {
+      font-size: 12.5px; font-weight: 500; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border);
+      cursor: pointer; transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .tab-btn[data-active="true"], .preset-btn[data-active="true"] { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+    .tab-btn[data-active="false"] { background: var(--card); color: var(--muted-foreground); }
+    .preset-btn[data-active="false"], .ctrl-btn { background: var(--content); color: var(--foreground); }
+    .tab-btn:hover, .preset-btn:hover, .ctrl-btn:hover { border-color: var(--primary); }
+    .ctrl-primary { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+    select { font-size: 12px; padding: 6px 8px; border-radius: 8px; background: var(--content); color: var(--foreground); border: 1px solid var(--border); }
+    input[type="range"] { width: 100%; accent-color: var(--primary); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .inner { background: var(--content); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+    .hidden { display: none !important; }
+    .row-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .col { display: flex; flex-direction: column; gap: 14px; }
+    .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .grid5 { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; }
+    .bit-grid { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 4px; }
+    .bit-btn { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; padding: 4px 0; border-radius: 4px; border: 1px solid var(--border); background: var(--content); color: var(--foreground); cursor: pointer; text-align: center; }
+    .bit-btn.flipped { background: var(--error); color: #fff; border-color: var(--error); font-weight: 700; }
+    .codebox { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; padding: 10px; border-radius: 8px; background: var(--content); border: 1px solid var(--border); color: var(--code-foreground); overflow-x: auto; white-space: pre; line-height: 1.5; }
+    .label-up { font-size: 11.5px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted-foreground); }
+    .muted { color: var(--muted-foreground); font-size: 12.5px; line-height: 1.5; }
+    .metric-val { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 15px; font-weight: 650; margin-top: 3px; }
+    .chip { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--card); }
+    canvas { display: block; width: 100%; border-radius: 8px; }
+    .scroll-x { overflow-x: auto; }
+    @media (max-width: 860px) {
+      .grid5, .grid2, .grid3, .grid4 { grid-template-columns: 1fr; }
+      .bit-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div>
+        <div class="row">
+          <h1 class="h1">HyperState Cube (<span class="mono">.hcube</span>) Interactive Visualizer</h1>
+          <span class="badge">48-bit &amp; 1-bit 384D · ZSD Heads</span>
+        </div>
+        <p class="sub">Standalone animated reference for ANE/CPU/GPU packet flow, hypercube Hamming geometry, universal <span class="mono">alpha · ||h_res||</span> steering, and <span class="mono">256K → 10M</span> sliding-window scaling.</p>
+      </div>
+      <button id="btn-theme" class="ctrl-btn">Toggle Light / Dark</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn" data-tab="pipeline" data-active="true">1. Live Animated Pipeline</button>
+      <button class="tab-btn" data-tab="geometry" data-active="false">2. Hypercube &amp; Hamming Lab</button>
+      <button class="tab-btn" data-tab="steering" data-active="false">3. ZSD Vector Steering &amp; Softcap</button>
+      <button class="tab-btn" data-tab="scaling" data-active="false">4. 256K → 10M Infinite Context</button>
+    </div>
+
+    <!-- TAB 1 -->
+    <section id="panel-pipeline" class="col">
+      <div class="card col" style="gap: 10px;">
+        <div class="row-between">
+          <div class="row" id="scenario-buttons">
+            <button class="preset-btn" data-scenario="state" data-active="true">A. REVERT + CodeTrap (S7b)</button>
+            <button class="preset-btn" data-scenario="chain" data-active="false">B. 3-Hop Chained Docs</button>
+            <button class="preset-btn" data-scenario="code" data-active="false">C. Hot-Swap Code ⊕ Ops</button>
+            <button class="preset-btn" data-scenario="offtask" data-active="false">D. Off-Task Gate (0.0 KL)</button>
+          </div>
+          <div class="row">
+            <button id="btn-play" class="ctrl-btn ctrl-primary">Pause</button>
+            <button id="btn-step" class="ctrl-btn">Next Step</button>
+            <button id="btn-restart" class="ctrl-btn">Replay</button>
+            <select id="sel-speed">
+              <option value="0.6">0.6×</option>
+              <option value="1" selected>1.0×</option>
+              <option value="1.8">1.8×</option>
+            </select>
+          </div>
+        </div>
+        <div id="scenario-caption" class="muted"></div>
+      </div>
+
+      <div class="card scroll-x">
+        <canvas id="canvas-pipeline" height="400" style="min-width: 680px;"></canvas>
+      </div>
+
+      <div class="grid2">
+        <div class="card col" style="gap: 8px;">
+          <div class="row-between">
+            <span class="label-up">Active Stage Inspector</span>
+            <span id="stage-badge" class="badge">Step 1 / 6</span>
+          </div>
+          <div id="stage-title" style="font-weight: 650; font-size: 14px;"></div>
+          <div id="stage-desc" class="muted"></div>
+          <div id="stage-code" class="codebox"></div>
+        </div>
+        <div class="card col" style="gap: 10px;">
+          <div class="row-between">
+            <span class="label-up">ZSD Token-by-Token Emission</span>
+            <span id="emit-meta" class="mono muted" style="font-size: 12px;">0 prompt tokens spliced</span>
+          </div>
+          <div id="token-strip" class="inner row" style="min-height: 46px;"></div>
+          <div class="grid3" style="text-align: center;">
+            <div class="inner">
+              <div class="muted" style="font-size: 11.5px;">Prompt Added</div>
+              <div id="stat-prompt" class="metric-val">0 tok</div>
+            </div>
+            <div class="inner">
+              <div class="muted" style="font-size: 11.5px;">Decoy Poison</div>
+              <div id="stat-decoy" class="metric-val" style="color: var(--success);">0.0%</div>
+            </div>
+            <div class="inner">
+              <div class="muted" style="font-size: 11.5px;">Hardware Path</div>
+              <div id="stat-hw" class="metric-val">CPU → GPU</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2 -->
+    <section id="panel-geometry" class="hidden col">
+      <div class="grid5">
+        <div class="card col" style="gap: 10px;">
+          <div class="row-between">
+            <div>
+              <div style="font-weight: 650;">Rotating Hypercube Vertex Addressing (<span class="mono">{-1, +1}<sup>48</sup></span>)</div>
+              <div class="muted">Drag to rotate · Green = exact match (<span class="mono">d_H=0</span>), Amber = 1-bit neighbors (<span class="mono">d_H=1</span>)</div>
+            </div>
+            <button id="btn-spin" class="ctrl-btn">Auto-Spin: ON</button>
+          </div>
+          <canvas id="canvas-hypercube" height="360" style="cursor: grab;"></canvas>
+          <div style="border-top: 1px solid var(--border); padding-top: 10px;" class="col">
+            <div class="row-between">
+              <span class="muted">Click any bit to simulate Hamming flips on <span class="mono">q_u64</span>:</span>
+              <button id="btn-reset-bits" class="ctrl-btn" style="color: var(--link);">Reset d_H = 0</button>
+            </div>
+            <div id="bit-grid" class="bit-grid"></div>
+            <div class="row-between mono muted" style="font-size: 11.5px;">
+              <span>Bits 47..28: fnv1a(scope) [20b]</span>
+              <span>Bits 27..8: fnv1a(key) [20b]</span>
+              <span>Bits 7..0: step [8b]</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card col">
+          <div style="font-weight: 650;">Hamming Margin &amp; Softmax Sharpness</div>
+          <div class="col" style="gap: 10px; font-size: 12.5px;">
+            <label>
+              <div class="row-between"><span class="muted">Inverse Temperature <span class="mono">β</span></span><span id="val-beta" class="mono" style="font-weight: 650;">5.0</span></div>
+              <input id="sl-beta" type="range" min="0.5" max="8.0" step="0.25" value="5.0" />
+            </label>
+            <label>
+              <div class="row-between"><span class="muted">Adversarial 1-Bit Decoys</span><span id="val-decoys" class="mono" style="font-weight: 650;">20</span></div>
+              <input id="sl-decoys" type="range" min="1" max="64" step="1" value="20" />
+            </label>
+            <label>
+              <div class="row-between"><span class="muted">Total Bank Slots (<span class="mono">N</span>)</span><span id="val-nslots" class="mono" style="font-weight: 650;">262,144 (256K)</span></div>
+              <input id="sl-nslots" type="range" min="0" max="5" step="1" value="3" />
+            </label>
+          </div>
+
+          <div class="grid2">
+            <div class="inner"><div class="muted">Active Query <span class="mono">d_H</span></div><div id="geo-dh" class="metric-val">0 bits</div></div>
+            <div class="inner"><div class="muted">Dot Product <span class="mono">⟨q,k⟩</span></div><div id="geo-dot" class="metric-val">+48</div></div>
+            <div class="inner"><div class="muted">1-Bit Suppression</div><div id="geo-supp" class="metric-val" style="color: var(--success);">22,026×</div></div>
+            <div class="inner"><div class="muted">Exact Softmax Peak</div><div id="geo-peak" class="metric-val">0.9991</div></div>
+          </div>
+
+          <div>
+            <div class="muted" style="margin-bottom: 4px;">Attention Weight Distribution Across Bank</div>
+            <canvas id="canvas-softmax" height="150"></canvas>
+          </div>
+          <div id="geo-note" class="inner muted"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3 -->
+    <section id="panel-steering" class="hidden col">
+      <div class="grid5">
+        <div class="card col">
+          <div>
+            <div style="font-weight: 650;">Residual Hypersphere Steering (<span class="mono">L<sub>last</sub></span> ZSD Head)</div>
+            <div class="muted">Why fixed gain fails on <span class="mono">GPT-OSS-20B</span> (<span class="mono">||h_res||=65,310</span>) while <span class="mono">gain = α · ||h_res||</span> hits 100%</div>
+          </div>
+          <canvas id="canvas-steer" height="360"></canvas>
+        </div>
+
+        <div class="card col">
+          <div class="col" style="gap: 6px;">
+            <span class="muted">Select Tested Frontier Model</span>
+            <div class="col" style="gap: 6px;" id="model-buttons">
+              <button class="preset-btn row-between" data-model="inkling" data-active="true"><span>Inkling-2-Mini (NVFP4)</span><span class="mono">||h||=42.5 · in_oproj</span></button>
+              <button class="preset-btn row-between" data-model="gemma4" data-active="false"><span>Gemma 4 E4B (4-bit)</span><span class="mono">||h||=64.6 · softcap 30</span></button>
+              <button class="preset-btn row-between" data-model="qwen38" data-active="false"><span>Qwen3.8-27B (4-bit)</span><span class="mono">||h||=612 · in_oproj</span></button>
+              <button class="preset-btn row-between" data-model="gptoss" data-active="false"><span>GPT-OSS-20B (MXFP4)</span><span class="mono">||h||=65,310 · in_oproj</span></button>
+            </div>
+          </div>
+
+          <div style="border-top: 1px solid var(--border); padding-top: 10px;" class="col">
+            <div class="row-between">
+              <span class="muted">Gain Mode</span>
+              <div class="row">
+                <button id="mode-scaled" class="preset-btn" data-active="true">α · ||h_res||</button>
+                <button id="mode-fixed" class="preset-btn" data-active="false">Fixed g=120</button>
+              </div>
+            </div>
+            <label>
+              <div class="row-between"><span class="muted">Dimensionless <span class="mono">α</span></span><span id="val-alpha" class="mono" style="font-weight: 650;">2.50</span></div>
+              <input id="sl-alpha" type="range" min="0.0" max="8.0" step="0.1" value="2.5" />
+            </label>
+          </div>
+
+          <div class="grid2">
+            <div class="inner"><div class="muted">Effective Gain <span class="mono">g</span></div><div id="st-gain" class="metric-val">106</div></div>
+            <div class="inner"><div class="muted">Target Alignment</div><div id="st-cos" class="metric-val" style="color: var(--success);">0.93</div></div>
+            <div class="inner"><div class="muted">Pre-Softcap Margin</div><div id="st-raw" class="metric-val">+14.2</div></div>
+            <div class="inner"><div class="muted">Post-Softcap Margin</div><div id="st-cap" class="metric-val">+14.2</div></div>
+          </div>
+          <div id="st-note" class="inner muted"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4 -->
+    <section id="panel-scaling" class="hidden col">
+      <div class="card col">
+        <div class="grid3">
+          <label class="col" style="gap: 4px;">
+            <div class="row-between"><span class="muted">Total Context (<span class="mono">T</span>)</span><span id="sc-t-label" class="mono" style="font-weight: 650;">1,000,000 (1M)</span></div>
+            <input id="sl-ctx" type="range" min="0" max="6" step="1" value="5" />
+            <div class="row-between mono muted" style="font-size: 11px;"><span>4K</span><span>32K</span><span>256K</span><span>1M</span><span>10M</span></div>
+          </label>
+          <label class="col" style="gap: 4px;">
+            <div class="row-between"><span class="muted">Active GPU Window (<span class="mono">W</span>)</span><span id="sc-w-label" class="mono" style="font-weight: 650;">2,048 → 4,096</span></div>
+            <input id="sl-win" type="range" min="0" max="2" step="1" value="1" />
+            <div class="row-between mono muted" style="font-size: 11px;"><span>SW-512</span><span>2K–4K Peak</span><span>4K–8K</span></div>
+          </label>
+          <label class="col" style="gap: 4px;">
+            <div class="row-between"><span class="muted">Key Width</span><span id="sc-key-label" class="mono" style="font-weight: 650;">64-bit (28+28+8)</span></div>
+            <input id="sl-keybits" type="range" min="0" max="2" step="1" value="1" />
+            <div class="row-between mono muted" style="font-size: 11px;"><span>48-bit</span><span>64-bit</span><span>128-bit</span></div>
+          </label>
+        </div>
+
+        <div class="scroll-x">
+          <canvas id="canvas-infinite" height="230" style="min-width: 640px;"></canvas>
+        </div>
+
+        <div class="grid4">
+          <div class="inner">
+            <div class="muted">Full-KV VRAM (0.8B / 27B)</div>
+            <div id="sc-fullkv" class="metric-val" style="color: var(--error);">12.0 GB / 150 GB</div>
+            <div class="muted" style="font-size: 11.5px;">Grows linearly O(T)</div>
+          </div>
+          <div class="inner">
+            <div class="muted">Live GPU KV + .hcube RAM</div>
+            <div id="sc-hcube" class="metric-val" style="color: var(--success);">48 MB + 12 MB</div>
+            <div id="sc-compress" class="muted" style="font-size: 11.5px;">~200× smaller</div>
+          </div>
+          <div class="inner">
+            <div class="muted">Monoid Ingest (Py / 8c Rust)</div>
+            <div id="sc-ingest" class="metric-val">355 ms / 65 ms</div>
+            <div id="sc-prefill" class="muted" style="font-size: 11.5px;">+ 1×2048 GPU batch</div>
+          </div>
+          <div class="inner">
+            <div class="muted">Hash Collision Risk</div>
+            <div id="sc-coll" class="metric-val" style="color: var(--success);">&lt; 10⁻⁶</div>
+            <div id="sc-semscan" class="muted" style="font-size: 11.5px;">1-bit NEON: 0.04 ms</div>
+          </div>
+        </div>
+        <div id="sc-verdict" class="inner muted"></div>
+      </div>
+    </section>
+  </div>
+
+<script>
+(() => {
+  document.getElementById('btn-theme').addEventListener('click', () => {
+    document.documentElement.classList.toggle('light');
+    redrawAll();
+  });
+
+  function getTheme() {
+    const cs = getComputedStyle(document.documentElement);
+    const read = (v, fb) => (cs.getPropertyValue(v) || '').trim() || fb;
+    return {
+      bg: read('--background', '#0b1120'),
+      card: read('--card', '#131c31'),
+      content: read('--content', '#0f172a'),
+      border: read('--border', '#26344d'),
+      fg: read('--foreground', '#f1f5f9'),
+      muted: read('--muted-foreground', '#94a3b8'),
+      primary: read('--primary', '#3b82f6'),
+      success: read('--success', '#10b981'),
+      warning: read('--warning', '#f59e0b'),
+      error: read('--error', '#ef4444'),
+      c1: read('--chart-1', '#3b82f6'),
+      c2: read('--chart-2', '#10b981'),
+      c3: read('--chart-3', '#f59e0b'),
+      c4: read('--chart-4', '#a855f7'),
+    };
+  }
+
+  function setupHiDPI(canvas, logicalH) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(rect.width || 680, 300);
+    const h = logicalH;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      canvas.style.height = h + 'px';
+    }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  let activeTab = 'pipeline';
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeTab = btn.dataset.tab;
+      document.querySelectorAll('.tab-btn').forEach(b => b.dataset.active = (b === btn) ? 'true' : 'false');
+      ['pipeline', 'geometry', 'steering', 'scaling'].forEach(id => {
+        document.getElementById('panel-' + id).classList.toggle('hidden', id !== activeTab);
+      });
+      redrawAll();
+    });
+  });
+
+  // TAB 1
+  const SCENARIOS = {
+    state: {
+      caption: 'Live S7b_v2 state stream with REVERT rollback and a fenced CodeTrap decoy. CellLogMonoid resolves the true value algebraically on CPU, passes a 48-bit key to GPU ZSD heads, and emits the exact passkey with 0 prompt tokens and 0.0% decoy poisoning.',
+      promptAdded: '0 tok', decoy: '0.0%', hw: 'CPU → GPU ZSD',
+      tokens: ['814', '920', '⟨EOS⟩'],
+      steps: [
+        { from: 'stream', to: 'cpu_monoid', title: '1. Streaming Token Ingest (CPU @ 2.82M tok/s)', desc: 'Evicted tokens bypass GPU prefill completely. QuarantinePlane fences off the decoy python block ("999999") while CellLogMonoid folds SET 814920 -> SET 551002 -> REVERT.', code: 'Quarantine: [BLOCKED ```python code="999999"```]\nCellLogMonoid: fold([SET 814920, SET 551002, REVERT]) => "814920"', emitCount: 0, dormant: false },
+        { from: 'cpu_monoid', to: 'hcube_exact', title: '2. Zero-Training .hcube Compilation', desc: 'Writes L+1 slots (value tokens + terminal EOS stop token) into 48-bit FNV1a hypercube keys {-1,+1}^48. Zero gradients, zero fine-tuning.', code: 'slot[0]: K=fnv1a("vault-01","code", step=0) -> tid("814")\nslot[1]: K=fnv1a("vault-01","code", step=1) -> tid("920")\nslot[2]: K=fnv1a("vault-01","code", step=2) -> tid(<EOS>)', emitCount: 0, dormant: false },
+        { from: 'hcube_exact', to: 'zsd_head', title: '3. O(1) Exact Presence Gate & Key Dispatch', desc: 'User asks for vault-01 code. RobinHoodHashSet confirms presence in ~15 ns and sends q_u64 into the final global layer ZSD head (active_mask = 1).', code: 'RobinHood.contains(q_prefix) == true  // ~15 ns CPU\nMetal/Triton dispatch: q_u64(step=0), alpha * ||h_res||_2', emitCount: 0, dormant: false },
+        { from: 'zsd_head', to: 'lm_head', title: '4. Decode Step 0: Hamming Peak 0.9999 → "814"', desc: '48-bit XOR-popcount finds d_H = 0 (22,026× above 1-bit neighbors). Closed-form W_{o,zsd}^+ steers residual into target logit.', code: 'd_H(q_0, K[slot0]) = 0  =>  attn = 0.9999\nh_res += (alpha * ||h_res||) * W_{o,zsd} v("814")  -> "814"', emitCount: 1, dormant: false },
+        { from: 'zsd_head', to: 'lm_head', title: '5. Decode Step 1: Step Increment → "920"', desc: 'Step counter increments to step=1; exact slot for "920" wins softmax and emits verbatim.', code: 'd_H(q_1, K[slot1]) = 0  =>  attn = 0.9999\nh_res += (alpha * ||h_res||) * W_{o,zsd} v("920")  -> "920"', emitCount: 2, dormant: false },
+        { from: 'zsd_head', to: 'lm_head', title: '6. Decode Step L: Terminal Stop Slot → ⟨EOS⟩', desc: 'Slot step=2 stores calibrated stop_tid (EOS). Model halts cleanly with zero trailing hallucinated digits.', code: 'd_H(q_2, K[slot2]) = 0  =>  emits <EOS> -> HALT\nFinal Output: "814920" (100% strict EM, 0.0% decoy)', emitCount: 3, dormant: false },
+      ]
+    },
+    chain: {
+      caption: 'Live 3-Hop Chained Document Graph: query shares zero IDs with the target vault. ANE embeds the query, CPU NEON runs 48 B/doc 1-bit 384D XOR-popcount for Hop 0, then follows exact 48-bit .hcube links (zero semantic drift across hops!) into GPU ZSD emission.',
+      promptAdded: '0 tok', decoy: '0.0%', hw: 'ANE → NEON → GPU',
+      tokens: ['814', '920', '⟨EOS⟩'],
+      steps: [
+        { from: 'stream', to: 'ane_emb', title: '1. Zero-Overlap Paraphrase → ANE Embedder (<1W)', desc: 'Query: "What emergency decryption code governs the polar ocean-monitoring buoys?" (BM25 fails: 25%). Frozen all-MiniLM-L6-v2 runs on Apple Neural Engine with zero GPU contention.', code: 'ANE CoreML fp16: encode(query) -> e_q in R^384 (~1.4 ms)\nZero Metal GPU stalls while LLM stays warm', emitCount: 0, dormant: false },
+        { from: 'ane_emb', to: 'cpu_monoid', title: '2. Hop 0: CPU NEON 1-bit 384D Scan (48 B/doc)', desc: 'CPU binarizes sign(e_q - corpus_mean) to 48 bytes (3 NEON registers) and scans Doc Bank via vcntq_u8 XOR-popcount (66 µs for 10K docs!).', code: 'scan_1bit_384d_neon(q_48B, doc_bank) -> DOC_ARCTIC_SOP\nZero-overlap R@1: 100.0% (vs BM25 12.5%, 32x smaller than fp32)', emitCount: 0, dormant: false },
+        { from: 'cpu_monoid', to: 'hcube_exact', title: '3. Hop 1 & Hop 2: Exact 48-bit Pointer Chain', desc: 'From Hop 1 onward, NO fuzzy embeddings are used — eliminating multi-hop drift! Exact 48-bit links hop DOC_ARCTIC_SOP -> DOC_POLAR_COMPLIANCE -> ("vault-01","code").', code: 'Hop 1 (O(1)): link(DOC_ARCTIC_SOP, "policy") -> DOC_POLAR_COMPLIANCE\nHop 2 (O(1)): link(DOC_POLAR_COMPLIANCE, "state") -> ("vault-01","code")\nConditional multi-hop fidelity: 100.0% (10/10)', emitCount: 0, dormant: false },
+        { from: 'hcube_exact', to: 'zsd_head', title: '4. Unified-Memory Cartridge Bind (0.085 ms)', desc: 'Pointer binds zero-copy in Apple Silicon Unified Memory (0.085 ms Inkling-2 / 0.116 ms Gemma 4 E4B). Zero prompt text spliced.', code: 'iron.bind(cart_ptr, key=("vault-01","code"))\nmount_ms = 0.085 ms (Inkling-2-Mini-4bit-MLX)', emitCount: 0, dormant: false },
+        { from: 'zsd_head', to: 'lm_head', title: '5. ZSD Readout Emits Live Post-REVERT Passkey', desc: 'ZSD head streams steps 0..1 ("814", "920") straight from the CellLogMonoid-resolved vault state.', code: 'ZSD L23.H[0..11] -> "814" -> "920" (zero prompt tokens)', emitCount: 2, dormant: false },
+        { from: 'zsd_head', to: 'lm_head', title: '6. Terminal Stop Slot Halts Cleanly', desc: 'Step L emits EOS. Verified live: 83.3% strict 3-hop EM on Inkling-2-Mini (100% of Hop-0 hits emitted verbatim!) and 0.0% decoy.', code: 'Output: "814920" <EOS> | Receipt sha256=59aa7794cfefb8bb', emitCount: 3, dormant: false },
+      ]
+    },
+    code: {
+      caption: 'Hot-Swappable Codebase Cartridge (repo.hcube, 115.8 KB for 41 Python files) merged orthogonally with Ops State (ops.hcube) in 2^40 keyspace with 0 collisions, routed via Hybrid BM25 + 1-bit Emb.',
+      promptAdded: '0 tok', decoy: '0.0%', hw: 'CPU Hybrid → GPU',
+      tokens: ['state', '_cube', '_3d', '.py', ':L274', '⟨EOS⟩'],
+      steps: [
+        { from: 'stream', to: 'cpu_monoid', title: '1. AST Compile (0.54 s, Zero Gradients)', desc: 'tree-sitter extracts 1,183 real Python symbols (classes, files, signatures, methods, call-graph links) into a portable 10 B/slot repo.hcube.', code: '41 .py files -> 1,183 AST entries -> 11,860 slots\nBinary size: 115.8 KB (10 B/slot) | Compile: 546 ms CPU', emitCount: 0, dormant: false },
+        { from: 'cpu_monoid', to: 'hcube_exact', title: '2. Associative Merge: Code ⊕ Ops (0 Collisions)', desc: 'Mount repo.hcube (0.11–0.18 ms) alongside ops.hcube. Disjoint 40-bit hashes + 16-bit cartridge_id guarantee zero cross-domain interference.', code: 'active_bank = mount(repo.hcube) (+) mount(ops.hcube)\nCollisions across 11,860 + 240 slots: 0', emitCount: 0, dormant: false },
+        { from: 'hcube_exact', to: 'zsd_head', title: '3. Hybrid Fuzzy Router (BM25 + 1-bit Emb)', desc: 'Messy query ("Where is StateCube3D defined?") misses strict regex (0%), but Hybrid router nails ("StateCube3D", "file") at 87.5% accuracy (0% off-task FPR).', code: 'HybridScore = norm(BM25+Char4) + norm(1bit_384D)\nWinner: ("statecube3d", "file") -> q_u64', emitCount: 0, dormant: false },
+        { from: 'zsd_head', to: 'lm_head', title: '4. ZSD Head Streams Exact File & Line', desc: 'Steps 0..2 emit "state", "_cube", "_3d" straight through the frozen model’s dead heads.', code: 'step 0..2 -> "state_cube_3d" (zero RAG prompt clutter)', emitCount: 3, dormant: false },
+        { from: 'zsd_head', to: 'lm_head', title: '5. Exact Line Anchor + Stop Token', desc: 'Steps 3..5 emit ".py", ":L274", and <EOS>. Repo Code strict EM: 100% on Gemma 4 E4B, GPT-OSS-20B, Qwen3.8-27B!', code: 'step 3..5 -> ".py:L274" <EOS>\nUnmount later: 4.7 us -> max_abs_logit_diff = 0.000000', emitCount: 6, dormant: false },
+      ]
+    },
+    offtask: {
+      caption: 'Off-Task Normal Conversation (S3b_v2: "Explain photosynthesis concisely."). Both O(1) presence hash and calibrated fuzzy thresholds reject -> active_mask = 0 -> ZSD kernel NEVER runs -> provable 0.00000000 KL drift.',
+      promptAdded: '0 tok', decoy: '0.0% FPR', hw: 'GPU Base Only',
+      tokens: ['Plants', ' convert', ' sunlight', ' into', ' glucose.'],
+      steps: [
+        { from: 'stream', to: 'cpu_monoid', title: '1. Query Enters CPU Gate (< 1 µs)', desc: 'User asks a normal knowledge/coding question unrelated to any mounted .hcube cartridge.', code: 'Query: "Explain photosynthesis concisely."\nRobinHood.contains(query_keys) == false', emitCount: 0, dormant: true },
+        { from: 'cpu_monoid', to: 'cpu_monoid', title: '2. Calibrated Fuzzy Gate Rejects (0% FPR)', desc: 'Both BM25 and 1-bit 384D max similarity fall strictly below τ_s3b (calibrated above the 100th percentile of off-task prompts).', code: 'max_bm25 = 1.42 < 6.29  AND  max_1bit = 0.11 < 0.285\n=> active_mask = 0 (HARD GATE CLOSED)', emitCount: 0, dormant: true },
+        { from: 'cpu_monoid', to: 'lm_head', title: '3. ZSD Kernel Skipped (1-Warp Early Exit)', desc: 'Because active_mask == 0, the Metal/Triton ZSD kernel executes zero loads and zero additions. The base LLM runs 100% unmodified.', code: 'if (active_mask[b] == 0) return;  // 0 memory traffic\nmax_abs_logit_diff = 0.00000000 across all 7 models!', emitCount: 5, dormant: true },
+      ]
+    }
+  };
+
+  let curScenario = 'state', curStep = 0, stepProgress = 0, playing = true, speed = 1.0;
+
+  function selectScenario(key) {
+    curScenario = key; curStep = 0; stepProgress = 0;
+    document.querySelectorAll('#scenario-buttons .preset-btn').forEach(b => b.dataset.active = (b.dataset.scenario === key) ? 'true' : 'false');
+    updatePipelineUI();
+  }
+  document.querySelectorAll('#scenario-buttons .preset-btn').forEach(btn => btn.addEventListener('click', () => selectScenario(btn.dataset.scenario)));
+  document.getElementById('btn-play').addEventListener('click', () => {
+    playing = !playing;
+    document.getElementById('btn-play').textContent = playing ? 'Pause' : 'Play';
+  });
+  document.getElementById('btn-step').addEventListener('click', () => {
+    curStep = (curStep + 1) % SCENARIOS[curScenario].steps.length;
+    stepProgress = 0; updatePipelineUI();
+  });
+  document.getElementById('btn-restart').addEventListener('click', () => {
+    curStep = 0; stepProgress = 0; playing = true;
+    document.getElementById('btn-play').textContent = 'Pause'; updatePipelineUI();
+  });
+  document.getElementById('sel-speed').addEventListener('change', e => { speed = parseFloat(e.target.value) || 1.0; });
+
+  function updatePipelineUI() {
+    const sc = SCENARIOS[curScenario], st = sc.steps[curStep];
+    document.getElementById('scenario-caption').textContent = sc.caption;
+    document.getElementById('stage-badge').textContent = `Step ${curStep + 1} / ${sc.steps.length}`;
+    document.getElementById('stage-title').textContent = st.title;
+    document.getElementById('stage-desc').textContent = st.desc;
+    document.getElementById('stage-code').textContent = st.code;
+    document.getElementById('stat-prompt').textContent = sc.promptAdded;
+    document.getElementById('stat-decoy').textContent = sc.decoy;
+    document.getElementById('stat-hw').textContent = sc.hw;
+    document.getElementById('emit-meta').textContent = st.dormant ? 'ZSD Dormant · Base LLM 0.000000 KL' : 'Zero prompt tokens spliced · ZSD direct readout';
+
+    const strip = document.getElementById('token-strip');
+    strip.innerHTML = '';
+    if (st.emitCount === 0) {
+      const span = document.createElement('span');
+      span.className = 'mono muted';
+      span.textContent = st.dormant ? 'Waiting on CPU gate check...' : 'Routing & resolving key before decode step 0...';
+      strip.appendChild(span);
+    } else {
+      for (let i = 0; i < st.emitCount; i++) {
+        const tok = sc.tokens[i];
+        const chip = document.createElement('span');
+        chip.className = 'chip';
+        if (!st.dormant) {
+          const isEos = tok.includes('EOS');
+          chip.style.borderColor = isEos ? 'var(--warning)' : 'var(--success)';
+          chip.style.color = isEos ? 'var(--warning)' : 'var(--success)';
+          chip.style.fontWeight = '650';
+        }
+        chip.textContent = st.dormant ? tok : `s${i}: ${tok}`;
+        strip.appendChild(chip);
+      }
+    }
+  }
+
+  function drawPipeline(dt) {
+    if (activeTab !== 'pipeline') return;
+    const sc = SCENARIOS[curScenario];
+    if (playing) {
+      stepProgress += dt * 0.42 * speed;
+      if (stepProgress >= 1.0) {
+        stepProgress = 0;
+        curStep = (curStep + 1) % sc.steps.length;
+        updatePipelineUI();
+      }
+    }
+    const canvas = document.getElementById('canvas-pipeline');
+    const { ctx, w, h } = setupHiDPI(canvas, 400);
+    const th = getTheme(), st = sc.steps[curStep];
+    ctx.clearRect(0, 0, w, h);
+
+    const pad = 16, laneTop = 18, laneH = h - 36;
+    const col1W = w * 0.27, col2W = w * 0.34, col3W = w - col1W - col2W - pad * 4;
+    const lanes = [
+      { x: pad, y: laneTop, w: col1W, h: laneH, title: 'INPUT + ANE (< 1W)', accent: th.c4 },
+      { x: pad * 2 + col1W, y: laneTop, w: col2W, h: laneH, title: 'CPU SIDECAR (Rust NEON / AVX)', accent: th.c1 },
+      { x: pad * 3 + col1W + col2W, y: laneTop, w: col3W, h: laneH, title: 'GPU METAL / CUDA (Frozen LLM)', accent: th.c2 },
+    ];
+    lanes.forEach(l => {
+      roundRect(ctx, l.x, l.y, l.w, l.h, 12);
+      ctx.fillStyle = th.content; ctx.fill();
+      ctx.strokeStyle = th.border; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = l.accent;
+      ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillText(l.title, l.x + 12, l.y + 22);
+    });
+
+    const nodes = {
+      stream: { x: lanes[0].x + 12, y: lanes[0].y + 42, w: lanes[0].w - 24, h: 118, title: 'Prompt & Stream', sub1: 'Query + Evicted Tokens', sub2: '(0 GPU prefill on evicted)', accent: th.c1 },
+      ane_emb: { x: lanes[0].x + 12, y: lanes[0].y + 188, w: lanes[0].w - 24, h: 128, title: 'ANE Embedder', sub1: 'all-MiniLM-L6-v2 (fp16)', sub2: '384D -> 48 B 1-bit (~1.4 ms)', accent: th.c4, dim: curScenario !== 'chain' },
+      cpu_monoid: { x: lanes[1].x + 12, y: lanes[1].y + 42, w: lanes[1].w - 24, h: 132, title: curScenario === 'code' ? 'AST + Hybrid Router' : 'Monoid + Gate + NEON', sub1: curScenario === 'chain' ? '1-bit 384D XOR-Popcount' : 'CellLogMonoid + Quarantine', sub2: 'RobinHood O(1) Gate (0% FPR)', accent: th.c1 },
+      hcube_exact: { x: lanes[1].x + 12, y: lanes[1].y + 196, w: lanes[1].w - 24, h: 132, title: '.hcube 48-bit Graph', sub1: curScenario === 'chain' ? 'Exact Links: DocA→DocB→State' : 'K: {-1,+1}^48 · V: tid + EOS', sub2: '10 B/slot · 0.085–0.18 ms mount', accent: th.c3, dim: st.dormant },
+      zsd_head: { x: lanes[2].x + 12, y: lanes[2].y + 42, w: lanes[2].w - 24, h: 136, title: 'L_last ZSD Heads', sub1: st.dormant ? 'DORMANT (active_mask = 0)' : '48b Hamming + W_{o,zsd}^+', sub2: st.dormant ? '0 loads · 0.000000 KL' : 'gain = α · ||h_res||_2', accent: st.dormant ? th.muted : th.c2, dim: st.dormant },
+      lm_head: { x: lanes[2].x + 12, y: lanes[2].y + 198, w: lanes[2].w - 24, h: 130, title: 'Final Norm + LM Head', sub1: st.dormant ? 'Unmodified Base Decode' : 'Verbatim Token Emission', sub2: st.emitCount > 0 ? 'Out: ' + sc.tokens.slice(0, st.emitCount).join(' ') : 'Waiting for step 0...', accent: th.c2 }
+    };
+    const center = (n) => ({ x: n.x + n.w / 2, y: n.y + n.h / 2 });
+    const edges = [['stream', 'cpu_monoid'], ['stream', 'ane_emb'], ['ane_emb', 'cpu_monoid'], ['cpu_monoid', 'hcube_exact'], ['hcube_exact', 'zsd_head'], ['zsd_head', 'lm_head'], ['cpu_monoid', 'lm_head']];
+
+    edges.forEach(([a, b]) => {
+      if (a === 'cpu_monoid' && b === 'lm_head' && !st.dormant) return;
+      if ((a === 'stream' && b === 'ane_emb' || a === 'ane_emb' && b === 'cpu_monoid') && curScenario !== 'chain') return;
+      const p1 = center(nodes[a]), p2 = center(nodes[b]), isActive = (st.from === a && st.to === b);
+      ctx.beginPath(); ctx.moveTo(p1.x, p1.y);
+      const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2 - (a === 'cpu_monoid' && b === 'lm_head' ? 30 : 0);
+      ctx.quadraticCurveTo(mx, my, p2.x, p2.y);
+      ctx.strokeStyle = isActive ? (st.dormant ? th.warning : th.primary) : th.border;
+      ctx.lineWidth = isActive ? 3 : 1.5;
+      ctx.setLineDash(isActive ? [] : [5, 5]); ctx.stroke(); ctx.setLineDash([]);
+    });
+
+    Object.entries(nodes).forEach(([id, n]) => {
+      const activeNode = (st.from === id || st.to === id);
+      ctx.save();
+      if (n.dim) ctx.globalAlpha = 0.42;
+      roundRect(ctx, n.x, n.y, n.w, n.h, 10);
+      ctx.fillStyle = th.card; ctx.fill();
+      ctx.strokeStyle = activeNode ? n.accent : th.border; ctx.lineWidth = activeNode ? 2.5 : 1.2; ctx.stroke();
+      roundRect(ctx, n.x, n.y, n.w, 5, 3);
+      ctx.fillStyle = activeNode ? n.accent : th.border; ctx.fill();
+      ctx.fillStyle = th.fg; ctx.font = '600 13px system-ui, -apple-system, sans-serif'; ctx.fillText(n.title, n.x + 12, n.y + 30);
+      ctx.fillStyle = th.muted; ctx.font = '12px system-ui, -apple-system, sans-serif'; ctx.fillText(n.sub1, n.x + 12, n.y + 56);
+      ctx.fillStyle = activeNode ? n.accent : th.muted; ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace'; ctx.fillText(n.sub2, n.x + 12, n.y + 82);
+      if (activeNode) {
+        const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.008);
+        ctx.beginPath(); ctx.arc(n.x + n.w - 16, n.y + 24, 5 + pulse * 2.5, 0, Math.PI * 2);
+        ctx.fillStyle = n.accent; ctx.globalAlpha = 0.25 + pulse * 0.5; ctx.fill();
+        ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(n.x + n.w - 16, n.y + 24, 4, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    });
+
+    const pFrom = center(nodes[st.from]), pTo = center(nodes[st.to]);
+    const t = Math.min(1, Math.max(0, stepProgress));
+    const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    const mx = (pFrom.x + pTo.x) / 2, my = (pFrom.y + pTo.y) / 2 - (st.from === 'cpu_monoid' && st.to === 'lm_head' ? 30 : 0);
+    const px = (1 - ease) * (1 - ease) * pFrom.x + 2 * (1 - ease) * ease * mx + ease * ease * pTo.x;
+    const py = (1 - ease) * (1 - ease) * pFrom.y + 2 * (1 - ease) * ease * my + ease * ease * pTo.y;
+
+    ctx.beginPath(); ctx.arc(px, py, 14, 0, Math.PI * 2);
+    ctx.fillStyle = st.dormant ? th.warning : th.primary; ctx.globalAlpha = 0.22; ctx.fill(); ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = th.bg; ctx.lineWidth = 2; ctx.stroke();
+  }
+
+  // TAB 2
+  const NS_CHOICES = [
+    { n: 4096, label: '4,096 (4K)' }, { n: 16384, label: '16,384 (16K)' }, { n: 65536, label: '65,536 (64K)' },
+    { n: 262144, label: '262,144 (256K)' }, { n: 1000000, label: '1,000,000 (1M)' }, { n: 10000000, label: '10,000,000 (10M)' }
+  ];
+  const verts4D = [], edges4D = [];
+  for (let i = 0; i < 16; i++) verts4D.push([(i&1)?1:-1, (i&2)?1:-1, (i&4)?1:-1, (i&8)?1:-1]);
+  for (let i = 0; i < 16; i++) for (let j = i+1; j < 16; j++) { const d = i^j; if ((d & (d-1)) === 0) edges4D.push([i, j]); }
+
+  let rotXW = 0.5, rotYZ = 0.4, rotXZ = 0.3, autoSpin = true, dragging = false, lastMX = 0, lastMY = 0;
+  const flippedBits = new Set();
+  const baseKeyBits = [1,0,1,1,0,1,0,0,1,1,0,1,0,0,1,0,1,0,1,1, 0,1,1,0,1,0,1,1,0,0,1,0,1,1,0,1,0,1,0,0, 0,0,0,0,0,0,0,0];
+  const bitGrid = document.getElementById('bit-grid');
+  function renderBitGrid() {
+    bitGrid.innerHTML = '';
+    baseKeyBits.forEach((b, idx) => {
+      const flipped = flippedBits.has(idx);
+      const btn = document.createElement('button');
+      btn.className = 'bit-btn' + (flipped ? ' flipped' : '');
+      if (!flipped) btn.style.borderColor = idx < 20 ? 'var(--chart-1)' : idx < 40 ? 'var(--chart-2)' : 'var(--chart-3)';
+      btn.textContent = flipped ? 1 - b : b;
+      btn.addEventListener('click', () => { if (flippedBits.has(idx)) flippedBits.delete(idx); else flippedBits.add(idx); renderBitGrid(); drawSoftmax(); });
+      bitGrid.appendChild(btn);
+    });
+  }
+  renderBitGrid();
+  document.getElementById('btn-reset-bits').addEventListener('click', () => { flippedBits.clear(); renderBitGrid(); drawSoftmax(); });
+  document.getElementById('btn-spin').addEventListener('click', () => { autoSpin = !autoSpin; document.getElementById('btn-spin').textContent = `Auto-Spin: ${autoSpin ? 'ON' : 'OFF'}`; });
+  const hcCanvas = document.getElementById('canvas-hypercube');
+  hcCanvas.addEventListener('pointerdown', e => { dragging = true; lastMX = e.clientX; lastMY = e.clientY; });
+  window.addEventListener('pointerup', () => dragging = false);
+  window.addEventListener('pointermove', e => { if (!dragging) return; rotXZ += (e.clientX - lastMX) * 0.01; rotYZ += (e.clientY - lastMY) * 0.01; lastMX = e.clientX; lastMY = e.clientY; });
+  ['sl-beta', 'sl-decoys', 'sl-nslots'].forEach(id => document.getElementById(id).addEventListener('input', drawSoftmax));
+
+  function drawHypercube(dt) {
+    if (activeTab !== 'geometry') return;
+    if (autoSpin && !dragging) { rotXW += dt * 0.45; rotXZ += dt * 0.28; rotYZ += dt * 0.19; }
+    const { ctx, w, h } = setupHiDPI(hcCanvas, 360);
+    const th = getTheme(); ctx.clearRect(0, 0, w, h);
+    const cx = w / 2, cy = h / 2, scale = Math.min(w, h) * 0.34, dH = flippedBits.size;
+    const proj = verts4D.map((v, idx) => {
+      let [x, y, z, w4] = v, c = Math.cos(rotXW), s = Math.sin(rotXW);
+      [x, w4] = [x * c - w4 * s, x * s + w4 * c];
+      c = Math.cos(rotXZ); s = Math.sin(rotXZ); [x, z] = [x * c - z * s, x * s + z * c];
+      c = Math.cos(rotYZ); s = Math.sin(rotYZ); [y, z] = [y * c - z * s, y * s + z * c];
+      const p4 = 2.6 / (3.4 - w4), x3 = x * p4, y3 = y * p4, z3 = z * p4, p3 = 2.4 / (4.0 - z3);
+      const hd = [0,1,1,2,1,2,2,3,1,2,2,3,2,3,3,4][idx ^ 15];
+      return { sx: cx + x3 * p3 * scale, sy: cy + y3 * p3 * scale, z: z3, hd, idx };
+    });
+    edges4D.forEach(([i, j]) => {
+      const a = proj[i], b = proj[j], touches = (a.hd === 0 || b.hd === 0);
+      ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy);
+      ctx.strokeStyle = touches ? th.warning : th.border; ctx.lineWidth = touches ? 2.2 : 1.1; ctx.globalAlpha = touches ? 0.9 : 0.45; ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+    const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.006);
+    [...proj].sort((a, b) => a.z - b.z).forEach(p => {
+      const isTarget = p.hd === 0, isNb = p.hd === 1, r = isTarget ? 9 + pulse * 2.5 : isNb ? 6.5 : 4.5;
+      if (isTarget) { ctx.beginPath(); ctx.arc(p.sx, p.sy, r + 9, 0, Math.PI * 2); ctx.fillStyle = th.success; ctx.globalAlpha = 0.2 + pulse * 0.12; ctx.fill(); ctx.globalAlpha = 1; }
+      ctx.beginPath(); ctx.arc(p.sx, p.sy, r, 0, Math.PI * 2);
+      ctx.fillStyle = isTarget ? th.success : isNb ? th.warning : th.muted; ctx.fill();
+      if (dH > 0 && p.idx === (15 ^ ((1 << Math.min(4, dH)) - 1))) {
+        ctx.strokeStyle = th.error; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.sx, p.sy, r + 6, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = th.error; ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, monospace'; ctx.fillText(`Flipped q (d_H=${dH})`, p.sx + 12, p.sy - 8);
+      }
+      if (isTarget) { ctx.fillStyle = th.fg; ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, monospace'; ctx.fillText('Exact Key (d_H=0)', p.sx + 14, p.sy + 4); }
+    });
+    ctx.fillStyle = th.muted; ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillText('4D slice of {-1,+1}^48 · Every edge = 1 bit flip (Δdot = -2)', 12, h - 12);
+  }
+
+  function drawSoftmax() {
+    const beta = parseFloat(document.getElementById('sl-beta').value);
+    const decoys = parseInt(document.getElementById('sl-decoys').value, 10);
+    const nInfo = NS_CHOICES[parseInt(document.getElementById('sl-nslots').value, 10)];
+    const dH = flippedBits.size;
+    document.getElementById('val-beta').textContent = beta.toFixed(2);
+    document.getElementById('val-decoys').textContent = decoys;
+    document.getElementById('val-nslots').textContent = nInfo.label;
+
+    const dot = 48 - 2 * dH, supp = Math.exp(2 * beta);
+    const sTarget = beta * dot, s1bit = beta * 46, maxS = Math.max(sTarget, s1bit);
+    const wTarget = Math.exp(sTarget - maxS), w1bitAll = decoys * Math.exp(s1bit - maxS);
+    const wRest = 200 * Math.exp(beta * 44 - maxS) + Math.max(0, nInfo.n - decoys - 201) * Math.exp(-maxS);
+    const Z = wTarget + w1bitAll + wRest, pTarget = wTarget / Z, p1bit = w1bitAll / Z, pRest = wRest / Z;
+
+    document.getElementById('geo-dh').textContent = `${dH} bit${dH === 1 ? '' : 's'}`;
+    document.getElementById('geo-dot').textContent = (dot >= 0 ? '+' : '') + dot;
+    document.getElementById('geo-supp').textContent = supp > 1e6 ? supp.toExponential(1) + '×' : Math.round(supp).toLocaleString() + '×';
+    document.getElementById('geo-peak').textContent = pTarget.toFixed(4);
+    const keyMB = (nInfo.n * 6) / (1024 * 1024);
+    document.getElementById('geo-note').textContent = dH === 0
+      ? `At β=${beta.toFixed(1)} with ${decoys} adversarial 1-bit neighbors across ${nInfo.label} slots (1-bit key bank = ${keyMB.toFixed(2)} MB), exact match captures ${(pTarget * 100).toFixed(2)}% of softmax mass.`
+      : `Notice why trained neural Q_proj -> hash (Arm 2) collapsed! Flipping ${dH} bit(s) drops target attention to ${(pTarget * 100).toFixed(2)}% because 1-bit neighbors outscore the corrupted query.`;
+
+    const canvas = document.getElementById('canvas-softmax');
+    const { ctx, w, h } = setupHiDPI(canvas, 150);
+    const th = getTheme(); ctx.clearRect(0, 0, w, h);
+    const bars = [
+      { label: `Target (d_H=${dH})`, val: pTarget, color: dH === 0 ? th.success : th.error },
+      { label: `${decoys}× 1-Bit Decoys`, val: p1bit, color: th.warning },
+      { label: `Rest of ${nInfo.label.split(' ')[0]}`, val: pRest, color: th.muted },
+    ];
+    const barH = 26, gap = 16, left = 132, right = 64, top = 16, maxW = Math.max(40, w - left - right);
+    bars.forEach((b, i) => {
+      const y = top + i * (barH + gap);
+      ctx.fillStyle = th.muted; ctx.font = '12px system-ui, -apple-system, sans-serif'; ctx.fillText(b.label, 6, y + 17);
+      roundRect(ctx, left, y, maxW, barH, 6); ctx.fillStyle = th.content; ctx.fill();
+      roundRect(ctx, left, y, Math.max(2, b.val * maxW), barH, 6); ctx.fillStyle = b.color; ctx.fill();
+      ctx.fillStyle = th.fg; ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, monospace'; ctx.fillText((b.val * 100).toFixed(2) + '%', left + maxW + 8, y + 17);
+    });
+  }
+
+  // TAB 3
+  const MODELS = {
+    inkling: { name: 'Inkling-2-Mini', resNorm: 42.5, softcap: 0, cos: 0.813, mode: 'L23 in_oproj (12 ZSD heads)', note: 'No logit softcap -> alpha=2.5..8.0 yields clean +5.1 margin and 100% verbatim emission on all routed messy & chained queries.' },
+    gemma4:  { name: 'Gemma 4 E4B', resNorm: 64.6, softcap: 30.0, cos: 1.000, mode: 'L41 post_pan_additive (bypasses PAN clamp)', note: 'Gemma 4 applies final_logit_softcapping = 30.0 (30·tanh(x/30)). Notice how POST-softcap margin collapses at high alpha even as PRE-softcap margin climbs! Always calibrate on PRE-softcap logits.' },
+    qwen38:  { name: 'Qwen3.8-27B', resNorm: 612.0, softcap: 0, cos: 0.901, mode: 'L63 post-gate in_oproj (16 ZSD heads)', note: 'Residual norm is ~15× larger than 0.8B. Fixed g=120 fails (12.5% EM), while alpha=4.5..8.0 hits 100.0% strict EM!' },
+    gptoss:  { name: 'GPT-OSS-20B', resNorm: 65310.0, softcap: 0, cos: 0.78, mode: 'L23 in_oproj (24 ZSD heads)', note: 'Residual norm reaches 65,310! Switch to "Fixed g=120" to see why hardcoded gain produced 0.0% EM (0.1° deflection), then switch back to α·||h_res|| to watch it snap to 100.0%!' },
+  };
+  let curModel = 'inkling', gainMode = 'scaled';
+  document.querySelectorAll('#model-buttons .preset-btn').forEach(btn => btn.addEventListener('click', () => {
+    curModel = btn.dataset.model;
+    document.querySelectorAll('#model-buttons .preset-btn').forEach(b => b.dataset.active = (b === btn) ? 'true' : 'false');
+    drawSteer();
+  }));
+  document.getElementById('mode-scaled').addEventListener('click', () => { gainMode = 'scaled'; document.getElementById('mode-scaled').dataset.active = 'true'; document.getElementById('mode-fixed').dataset.active = 'false'; drawSteer(); });
+  document.getElementById('mode-fixed').addEventListener('click', () => { gainMode = 'fixed'; document.getElementById('mode-scaled').dataset.active = 'false'; document.getElementById('mode-fixed').dataset.active = 'true'; drawSteer(); });
+  document.getElementById('sl-alpha').addEventListener('input', drawSteer);
+
+  function drawSteer() {
+    const m = MODELS[curModel], alphaSlider = parseFloat(document.getElementById('sl-alpha').value);
+    document.getElementById('val-alpha').textContent = alphaSlider.toFixed(2);
+    const effGain = (gainMode === 'scaled') ? alphaSlider * m.resNorm : 120.0, effAlpha = effGain / m.resNorm;
+    const sx = 1.0 + effAlpha * m.cos * 0.05, sy = -effAlpha * m.cos, sn = Math.hypot(sx, sy);
+    const nx = sx / sn, ny = sy / sn, align = Math.max(0, -ny);
+    const rawTarget = 6.0 + 38.0 * align + 2.5 * effAlpha;
+    const rawRunner = 24.0 * Math.max(0.15, nx) + 18.0 * (1 - align) + 2.2 * effAlpha;
+    const rawMargin = rawTarget - rawRunner;
+    const capMargin = m.softcap > 0 ? m.softcap * (Math.tanh(rawTarget / m.softcap) - Math.tanh(rawRunner / m.softcap)) : rawMargin;
+
+    document.getElementById('st-gain').textContent = effGain >= 1000 ? Math.round(effGain).toLocaleString() : effGain.toFixed(1);
+    document.getElementById('st-cos').textContent = align.toFixed(3);
+    document.getElementById('st-cos').style.color = align > 0.72 ? 'var(--success)' : align > 0.4 ? 'var(--warning)' : 'var(--error)';
+    document.getElementById('st-raw').textContent = (rawMargin >= 0 ? '+' : '') + rawMargin.toFixed(2);
+    document.getElementById('st-cap').textContent = (capMargin >= 0 ? '+' : '') + capMargin.toFixed(2);
+    document.getElementById('st-cap').style.color = (m.softcap > 0 && rawMargin > 10 && capMargin < 1.5) ? 'var(--warning)' : 'var(--foreground)';
+    document.getElementById('st-note').textContent = `${m.mode} · ${m.note}`;
+
+    const canvas = document.getElementById('canvas-steer');
+    const { ctx, w, h } = setupHiDPI(canvas, 360);
+    const th = getTheme(); ctx.clearRect(0, 0, w, h);
+    const cx = w * 0.34, cy = h * 0.68, R = Math.min(w * 0.32, h * 0.52);
+
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.strokeStyle = th.border; ctx.lineWidth = 1.5; ctx.setLineDash([5, 5]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = th.muted; ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace'; ctx.fillText('RMSNorm Unit Sphere', cx - 64, cy + R + 20);
+
+    function arrow(x1, y1, x2, y2, color, width, label, lx, ly) {
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      ctx.beginPath(); ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - 10 * Math.cos(ang - 0.35), y2 - 10 * Math.sin(ang - 0.35));
+      ctx.lineTo(x2 - 10 * Math.cos(ang + 0.35), y2 - 10 * Math.sin(ang + 0.35));
+      ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+      if (label) { ctx.fillStyle = color; ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, monospace'; ctx.fillText(label, lx, ly); }
+    }
+    arrow(cx, cy, cx, cy - R, th.c2, 2, 'Target u_eff(t)', cx - 44, cy - R - 12);
+    arrow(cx, cy, cx + R, cy, th.muted, 2, 'Base h_res', cx + R + 8, cy + 4);
+    const visPush = Math.min(1.6, effAlpha * m.cos) * R;
+    if (visPush > 2) arrow(cx + R, cy, cx + R, cy - visPush, th.c3, 2.5, `g·W_o v (α=${effAlpha.toFixed(2)})`, cx + R + 10, cy - visPush / 2);
+    const rx = cx + nx * R, ry = cy + ny * R;
+    arrow(cx, cy, rx, ry, align > 0.72 ? th.primary : th.error, 3.5, 'RMSNorm(h + g·v)', rx + 10, ry - 6);
+
+    const gx = w * 0.66, gy = 36, gw = w * 0.30, gh = h - 76;
+    roundRect(ctx, gx - 10, gy - 14, gw + 20, gh + 44, 10); ctx.fillStyle = th.content; ctx.fill(); ctx.strokeStyle = th.border; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = th.fg; ctx.font = '600 12px system-ui, -apple-system, sans-serif'; ctx.fillText(m.softcap > 0 ? 'Gemma Softcap Trap' : 'Alignment vs α', gx, gy + 4);
+    ctx.beginPath();
+    for (let i = 0; i <= 40; i++) {
+      const a = (i / 40) * 8.0, al = (a * m.cos) / Math.hypot(1, a * m.cos);
+      let yNorm = al;
+      if (m.softcap > 0) {
+        const rT = 6 + 38 * al + 2.5 * a, rR = 24 * (1 / Math.hypot(1, a * m.cos)) + 18 * (1 - al) + 2.2 * a;
+        yNorm = Math.max(0, Math.min(1, m.softcap * (Math.tanh(rT / m.softcap) - Math.tanh(rR / m.softcap)) / 10));
+      }
+      const px = gx + (i / 40) * gw, py = gy + gh - yNorm * (gh - 28);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.strokeStyle = m.softcap > 0 ? th.warning : th.primary; ctx.lineWidth = 2.5; ctx.stroke();
+    const aC = Math.min(8.0, effAlpha), alNow = (aC * m.cos) / Math.hypot(1, aC * m.cos);
+    let yDot = alNow;
+    if (m.softcap > 0) {
+      const rT = 6 + 38 * alNow + 2.5 * aC, rR = 24 * (1 / Math.hypot(1, aC * m.cos)) + 18 * (1 - alNow) + 2.2 * aC;
+      yDot = Math.max(0, Math.min(1, m.softcap * (Math.tanh(rT / m.softcap) - Math.tanh(rR / m.softcap)) / 10));
+    }
+    ctx.beginPath(); ctx.arc(gx + (aC / 8.0) * gw, gy + gh - yDot * (gh - 28), 5.5, 0, Math.PI * 2); ctx.fillStyle = th.fg; ctx.fill();
+    ctx.fillStyle = th.muted; ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace'; ctx.fillText('α=0', gx, gy + gh + 18); ctx.fillText('α=8', gx + gw - 24, gy + gh + 18);
+  }
+
+  // TAB 4
+  const CTX_STEPS = [
+    { t: 4096, label: '4,096 (4K)' }, { t: 16384, label: '16,384 (16K)' }, { t: 65536, label: '65,536 (64K)' },
+    { t: 262144, label: '262,144 (256K)' }, { t: 524288, label: '524,288 (512K)' }, { t: 1000000, label: '1,000,000 (1M)' }, { t: 10000000, label: '10,000,000 (10M)' }
+  ];
+  const WIN_STEPS = [
+    { lo: 512, hi: 1024, batch: 512, label: '512 → 1,024 (SW-512)' },
+    { lo: 2048, hi: 4096, batch: 2048, label: '2,048 → 4,096 (Peak Sweet Spot)' },
+    { lo: 4096, hi: 8192, batch: 2048, label: '4,096 → 8,192 (Wide Active)' }
+  ];
+  const KEY_STEPS = [
+    { bits: 48, idBits: 40, bytesPerSlot: 10, label: '48-bit (20+20+8)' },
+    { bits: 64, idBits: 56, bytesPerSlot: 12, label: '64-bit (28+28+8)' },
+    { bits: 128, idBits: 120, bytesPerSlot: 20, label: '128-bit (60+60+8)' }
+  ];
+  let infAnimPhase = 0;
+  ['sl-ctx', 'sl-win', 'sl-keybits'].forEach(id => document.getElementById(id).addEventListener('input', updateScaling));
+  const fmtBytes = mb => mb >= 1024 ? (mb / 1024).toFixed(1) + ' GB' : mb.toFixed(1) + ' MB';
+  const fmtMs = ms => ms >= 1000 ? (ms / 1000).toFixed(2) + ' s' : ms.toFixed(1) + ' ms';
+
+  function updateScaling() {
+    const c = CTX_STEPS[parseInt(document.getElementById('sl-ctx').value, 10)];
+    const win = WIN_STEPS[parseInt(document.getElementById('sl-win').value, 10)];
+    const kb = KEY_STEPS[parseInt(document.getElementById('sl-keybits').value, 10)];
+    document.getElementById('sc-t-label').textContent = c.label;
+    document.getElementById('sc-w-label').textContent = win.label;
+    document.getElementById('sc-key-label').textContent = kb.label;
+
+    const kv08_mb = (c.t / 262144) * 3072, kv27_mb = kv08_mb * 12.5, activeKV08_mb = (win.hi / 262144) * 3072;
+    const estFacts = Math.max(32, Math.round(c.t / 250)), estSlots = estFacts * 8, estChunks = Math.max(16, Math.round(c.t / 150));
+    const hcubeMB = (estSlots * kb.bytesPerSlot + estChunks * 48) / (1024 * 1024);
+    const ingestPyMs = (c.t / 262144) * 93.0, ingestRustMs = ingestPyMs / 5.5, neonScanMs = (estChunks / 100000) * 0.667;
+    const pColl = 1 - Math.exp(-Math.min((estFacts * estFacts) / (2 * Math.pow(2, kb.idBits)), 50));
+
+    document.getElementById('sc-fullkv').textContent = `${fmtBytes(kv08_mb)} / ${fmtBytes(kv27_mb)}`;
+    document.getElementById('sc-hcube').textContent = `${fmtBytes(activeKV08_mb)} + ${fmtBytes(hcubeMB)}`;
+    const ratio = kv08_mb / (activeKV08_mb + hcubeMB);
+    document.getElementById('sc-compress').textContent = ratio >= 1 ? `${Math.round(ratio).toLocaleString()}× smaller (0.8B)` : 'Fits natively in W';
+    document.getElementById('sc-ingest').textContent = `${fmtMs(ingestPyMs)} / ${fmtMs(ingestRustMs)}`;
+    document.getElementById('sc-prefill').textContent = `+ 1×${win.batch} peak GPU batch`;
+
+    const collEl = document.getElementById('sc-coll');
+    if (pColl < 1e-6) { collEl.textContent = '< 10⁻⁶ (Safe)'; collEl.style.color = 'var(--success)'; }
+    else if (pColl < 0.01) { collEl.textContent = (pColl * 100).toFixed(3) + '% (OK)'; collEl.style.color = 'var(--warning)'; }
+    else { collEl.textContent = (pColl * 100).toFixed(1) + '% (Upgrade key!)'; collEl.style.color = 'var(--error)'; }
+    document.getElementById('sc-semscan').textContent = `1-bit NEON (${estChunks.toLocaleString()} chunks): ${neonScanMs.toFixed(2)} ms`;
+
+    let verdict = `At ${c.label} tokens, the frozen LLM NEVER sees position ${c.t.toLocaleString()}: its GPU KV cache oscillates strictly inside [${win.lo.toLocaleString()}, ${win.hi.toLocaleString()}] tokens — locked inside the peak decode speed band! Every time the buffer reaches ${win.hi.toLocaleString()}, the oldest ${(win.hi - win.lo).toLocaleString()} tokens evict to .hcube on CPU/ANE, and a single hardware-optimal ${win.batch}-token prefill stride refreshes exact RoPE positions (and resets GDN recurrent state on Qwen3.5/3.8/4).`;
+    if (pColl >= 0.01) verdict += ` WARNING: At ~${estFacts.toLocaleString()} unique facts, 48-bit keys hit ${(pColl * 100).toFixed(1)}% birthday-paradox collision risk — slide Key Width to 64-bit or 128-bit!`;
+    document.getElementById('sc-verdict').textContent = verdict;
+  }
+
+  function drawInfinite(dt) {
+    if (activeTab !== 'scaling') return;
+    infAnimPhase = (infAnimPhase + dt * 0.35) % 1.0;
+    const canvas = document.getElementById('canvas-infinite');
+    const { ctx, w, h } = setupHiDPI(canvas, 230);
+    const th = getTheme(); ctx.clearRect(0, 0, w, h);
+    const c = CTX_STEPS[parseInt(document.getElementById('sl-ctx').value, 10)];
+    const win = WIN_STEPS[parseInt(document.getElementById('sl-win').value, 10)];
+    const pad = 20, barW = w - pad * 2, yStream = 36, hStream = 44;
+    const evictW = barW * 0.72, activeW = barW * 0.28;
+
+    ctx.fillStyle = th.muted; ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillText(`TOTAL ARBITRARY CONTEXT STREAM: 0 → ${c.label} TOKENS (Evicted History Never Prefilled on GPU)`, pad, 24);
+
+    roundRect(ctx, pad, yStream, evictW - 6, hStream, 8); ctx.fillStyle = th.content; ctx.fill(); ctx.strokeStyle = th.c1; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.save(); ctx.beginPath(); ctx.rect(pad + 2, yStream + 2, evictW - 10, hStream - 4); ctx.clip();
+    const chunkW = 46, offset = infAnimPhase * chunkW;
+    for (let x = pad - chunkW; x < pad + evictW; x += chunkW) { ctx.strokeStyle = th.border; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - offset, yStream); ctx.lineTo(x - offset, yStream + hStream); ctx.stroke(); }
+    ctx.restore();
+    ctx.fillStyle = th.fg; ctx.font = '600 12px system-ui, -apple-system, sans-serif';
+    ctx.fillText(`Evicted Stream → CPU Monoid + 1-bit .hcube (${Math.max(0, c.t - win.hi).toLocaleString()} tok)`, pad + 12, yStream + 26);
+
+    roundRect(ctx, pad + evictW, yStream, activeW, hStream, 8); ctx.fillStyle = th.content; ctx.fill(); ctx.strokeStyle = th.c2; ctx.lineWidth = 2; ctx.stroke();
+    roundRect(ctx, pad + evictW + 2, yStream + 2, activeW * (0.55 + 0.45 * infAnimPhase) - 4, hStream - 4, 6);
+    ctx.fillStyle = th.c2; ctx.globalAlpha = 0.25; ctx.fill(); ctx.globalAlpha = 1;
+    ctx.fillStyle = th.fg; ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, monospace'; ctx.fillText(`GPU Window ${win.lo}..${win.hi}`, pad + evictW + 10, yStream + 26);
+
+    const yBot = 128, hBot = 84, leftW = evictW - 6;
+    roundRect(ctx, pad, yBot, leftW, hBot, 10); ctx.fillStyle = th.card; ctx.fill(); ctx.strokeStyle = th.c1; ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.fillStyle = th.c1; ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, monospace'; ctx.fillText('.hcube MEMORY CARTRIDGE (CPU NEON + ANE)', pad + 14, yBot + 24);
+    ctx.fillStyle = th.muted; ctx.font = '12px system-ui, -apple-system, sans-serif';
+    ctx.fillText('• Exact State / AST / Chained Links: O(1) lookup, 0.0% decoy', pad + 14, yBot + 46);
+    ctx.fillText('• 1-bit 384D Doc Bank (48 B/chunk): Hierarchical NEON scan', pad + 14, yBot + 66);
+
+    roundRect(ctx, pad + evictW, yBot, activeW, hBot, 10); ctx.fillStyle = th.card; ctx.fill(); ctx.strokeStyle = th.c2; ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.fillStyle = th.c2; ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, monospace'; ctx.fillText('PEAK-SPEED GPU DECODE', pad + evictW + 12, yBot + 24);
+    ctx.fillStyle = th.muted; ctx.font = '12px system-ui, -apple-system, sans-serif';
+    ctx.fillText(`• Prefill batch: ${win.batch} tok`, pad + evictW + 12, yBot + 46);
+    ctx.fillText('• Flat KV + ZSD (<15 µs)', pad + evictW + 12, yBot + 66);
+
+    const ax = pad + leftW * 0.5;
+    ctx.beginPath(); ctx.moveTo(ax, yStream + hStream + 2); ctx.lineTo(ax, yBot - 4); ctx.strokeStyle = th.c1; ctx.lineWidth = 2; ctx.stroke();
+    ctx.beginPath(); ctx.arc(ax, yStream + hStream + 4 + infAnimPhase * (yBot - yStream - hStream - 10), 5, 0, Math.PI * 2); ctx.fillStyle = th.c1; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(pad + leftW - 22, yBot + hBot / 2); ctx.lineTo(pad + evictW + 22, yBot + hBot / 2); ctx.strokeStyle = th.c3; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.fillStyle = th.c3; ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, monospace'; ctx.fillText('q_u64 -> ZSD', pad + leftW - 36, yBot - 10);
+  }
+
+  let lastTs = performance.now();
+  function loop(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    drawPipeline(dt); drawHypercube(dt); drawInfinite(dt);
+    requestAnimationFrame(loop);
+  }
+  function redrawAll() { drawSoftmax(); drawSteer(); updateScaling(); }
+  window.addEventListener('resize', redrawAll);
+  selectScenario('state'); redrawAll(); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

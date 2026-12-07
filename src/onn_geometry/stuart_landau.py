@@ -471,14 +471,25 @@ class RealWidelyLinearStuartLandau(nn.Module):
     @torch.no_grad()
     def estimate_sym_log_norm(self, n_power_iters: int = 8) -> float:
         """
-        Exact lambda_max((W + W^T)/2) via float64 eigvalsh on CPU — certified sufficient
-        bound for global contractivity (replaces biased shifted power iteration).
+        Exact lambda_max((W + W^T)/2) via float64 eigvalsh on CPU.
+        NOTE (2026-12-07 Lean self-audit): certifies LOCAL s=0 stability where D_phi(0) = I.
+        For GLOBAL contractivity with nonlinear phi(s), W and D_phi(s) need not commute
+        (e.g. skew W with sym(W)=0 can yield positive Rayleigh quotient on W D_phi), so
+        global contractivity requires ||W||_op < m_0 (use `estimate_exact_op_norm`).
         """
         W_cpu = self.effective_W.detach().cpu().to(torch.float64)
         if float(W_cpu.norm().item()) < 1e-12:
             return 0.0
         W_sym = 0.5 * (W_cpu + W_cpu.T)
         return float(torch.linalg.eigvalsh(W_sym).max().item())
+
+    @torch.no_grad()
+    def estimate_exact_op_norm(self) -> float:
+        """Exact spectral norm ||W||_2 via float64 SVD on CPU — certified sufficient global contractivity bound (||W||_op < m_0)."""
+        W_cpu = self.effective_W.detach().cpu().to(torch.float64)
+        if float(W_cpu.norm().item()) < 1e-12:
+            return 0.0
+        return float(torch.linalg.matrix_norm(W_cpu, ord=2).item())
 
     @staticmethod
     @torch.no_grad()
@@ -637,12 +648,16 @@ class RealWidelyLinearStuartLandau(nn.Module):
         rls_eps: float = 1.0,
         max_sym_log_norm: Optional[float] = None,
         max_crouzeix_radius: Optional[float] = None,
+        max_op_norm: Optional[float] = None,
     ) -> float:
         """
         RLS-normalized, norm-clipped, leak-anchored fast-weight update (Lean Theorem 21):
             W_{t+1} = (1 - decay) W_t + decay W_0 + clip(-eta / (mean ||phi||^2 + eps) * grad_W, delta_max)
         Guarantees ||W_t||_op <= ||W_0||_op + delta_max / decay for all t >= 0.
-        Optionally enforces Family 325 Complete Crouzeix numerical radius w(W) <= max_crouzeix_radius.
+        Optionally enforces:
+          - Global contractivity (Lean `coupled_dissipative_of_op_norm_lt_leak`): ||W||_op <= max_op_norm < m_0
+          - Local s=0 log-norm clamp: lambda_max((W + W^T)/2) <= max_sym_log_norm
+          - Crouzeix numerical radius: w(W) <= max_crouzeix_radius
         """
         phi_sq = self.phi(s_star.reshape(-1, self.D)).pow(2).sum(dim=-1).mean().item()
         # Apply coupling mask BEFORE exact spectral-norm clipping so masking never increases ||step||_2!
@@ -654,8 +669,12 @@ class RealWidelyLinearStuartLandau(nn.Module):
         self.W_real.mul_(1.0 - decay).add_(decay * self.W0).add_(step)
         self.W_real.mul_(self.coupling_mask)
 
-        # Strictly enforce Lean Theorem 8 (sym_log_norm <= max_sym_log_norm) and Family 325 Crouzeix
-        # (w(W) <= max_crouzeix_radius) by contracting toward 0 (never toward an unconstrained W0!).
+        # Enforce certified global contractivity ||W||_op <= max_op_norm (Lean Theorem 8b),
+        # local s=0 log-norm clamp, and optional Crouzeix radius by contracting toward 0.
+        if max_op_norm is not None:
+            op_n = self.estimate_exact_op_norm()
+            if op_n > max_op_norm:
+                self.W_real.mul_(max_op_norm / (op_n + 1e-12))
         sym_ln = self.estimate_sym_log_norm()
         if max_sym_log_norm is not None and sym_ln > max_sym_log_norm:
             self.W_real.mul_(max_sym_log_norm / (sym_ln + 1e-12))

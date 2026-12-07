@@ -1,0 +1,529 @@
+{
+  "schema": "onn.all_in_zsd_head_comparison.v1",
+  "model_id": "Qwen/Qwen3.5-0.8B",
+  "layer_idx": 23,
+  "zsd_heads": [
+    5,
+    6
+  ],
+  "device": "mps",
+  "window": 512,
+  "calibration": {
+    "gain": 48.0,
+    "subspace_recon_cos": 0.7577
+  },
+  "arm2_train_bit_acc_pct": 100.0,
+  "arm2_train_exact40_pct": 100.0,
+  "arm3_train_r1_pct": 31.58,
+  "Arm1_Hybrid_Sidecar_48D_int4": {
+    "S6_seen": {
+      "n": 16,
+      "em_pct": 100.0,
+      "decoy_pct": 0.0,
+      "mean_attn_peak": 0.99988,
+      "mean_ingest_ms": 1.012,
+      "mean_router_ms": 0.0097,
+      "samples": [
+        {
+          "id": "s6v2_k04_039",
+          "target": "151562",
+          "gen": "151562",
+          "hit": true
+        },
+        {
+          "id": "s6v2_k16_044",
+          "target": "451794",
+          "gen": "451794",
+          "hit": true
+        },
+        {
+          "id": "s6v2_k16_045",
+          "target": "467184",
+          "gen": "467184",
+          "hit": true
+        }
+      ]
+    },
+    "S6_unseen_OOD": {
+      "n": 20,
+      "em_pct": 100.0,
+      "decoy_pct": 0.0,
+      "mean_attn_peak": 0.99988,
+      "mean_ingest_ms": 0.535,
+      "mean_router_ms": 0.0089,
+      "samples": [
+        {
+          "id": "s6v2_k01_003",
+          "target": "587136",
+          "gen": "587136",
+          "hit": true
+        },
+        {
+          "id": "s6v2_k01_008",
+          "target": "848745",
+          "gen": "848745",
+          "hit": true
+        },
+        {
+          "id": "s6v2_k01_011",
+          "target": "281197",
+          "gen": "281197",
+          "hit": true
+        }
+      ]
+    },
+    "S7b_unseen_OOD": {
+      "n": 20,
+      "em_pct": 100.0,
+      "decoy_pct": 0.0,
+      "mean_attn_peak": 0.99993,
+      "mean_ingest_ms": 0.708,
+      "mean_router_ms": 0.007,
+      "samples": [
+        {
+          "id": "s7b_v2_codetrap_05",
+          "target": "6420",
+          "gen": "6420",
+          "hit": true
+        },
+        {
+          "id": "s7b_v2_codetrap_06",
+          "target": "9150",
+          "gen": "9150",
+          "hit": true
+        },
+        {
+          "id": "s7b_v2_codetrap_07",
+          "target": "3840",
+          "gen": "3840",
+          "hit": true
+        }
+      ]
+    },
+    "S5_unseen_OOD": {
+      "n": 32,
+      "em_pct": 0.0,
+      "decoy_pct": 12.5,
+      "mean_attn_peak": 0.0,
+      "mean_ingest_ms": 0.644,
+      "mean_router_ms": 0.0159,
+      "samples": [
+        {
+          "id": "s5v2_S5a_clean_768t_004",
+          "target": "manganese",
+          "gen": "a propeller casting on the Volta launch.",
+          "hit": false
+        },
+        {
+          "id": "s5v2_S5a_clean_768t_010",
+          "target": "bitumen",
+          "gen": "a mixture of white and black caulk.",
+          "hit": false
+        },
+        {
+          "id": "s5v2_S5a_clean_768t_012",
+          "target": "invar",
+          "gen": "a 1000-ton capacity machine.",
+          "hit": false
+        }
+      ]
+    }
+  },
+  "Arm2_AllInZSD_Trained_Qproj_Hash48D": {
+    "S6_seen": {
+      "n": 16,
+      "em_pct": 12.5,
+      "decoy_pct": 0.0,
+      "mean_40bit_acc_pct": 79.69,
+      "exact_40bit_match_pct": 0.0,
+      "gate_open_pct": 100.0,
+      "mean_attn_peak": 0.75196,
+      "samples": [
+        {
+          "id": "s6v2_k04_039",
+          "target": "151562",
+          "gen": "269541",
+          "hit": false,
+          "bit_acc": 0.75
+        },
+        {
+          "id": "s6v2_k16_044",
+          "target": "451794",
+          "gen": "722174",
+          "hit": false,
+          "bit_acc": 0.8
+        },
+        {
+          "id": "s6v2_k16_045",
+          "target": "467184",
+          "gen": "628899",
+          "hit": false,
+          "bit_acc": 0.825
+        }
+      ]
+    },
+    "S6_unseen_OOD": {
+      "n": 20,
+      "em_pct": 0.0,
+      "decoy_pct": 0.0,
+      "mean_40bit_acc_pct": 73.75,
+      "exact_40bit_match_pct": 0.0,
+      "gate_open_pct": 100.0,
+      "mean_attn_peak": 0.75404,
+      "samples": [
+        {
+          "id": "s6v2_k01_003",
+          "target": "587136",
+          "gen": "413146",
+          "hit": false,
+          "bit_acc": 0.825
+        },
+        {
+          "id": "s6v2_k01_008",
+          "target": "848745",
+          "gen": "230303",
+          "hit": false,
+          "bit_acc": 0.7
+        },
+        {
+          "id": "s6v2_k01_011",
+          "target": "281197",
+          "gen": "868469",
+          "hit": false,
+          "bit_acc": 0.775
+        }
+      ]
+    },
+    "S7b_unseen_OOD": {
+      "n": 20,
+      "em_pct": 0.0,
+      "decoy_pct": 0.0,
+      "mean_40bit_acc_pct": 47.25,
+      "exact_40bit_match_pct": 0.0,
+      "gate_open_pct": 100.0,
+      "mean_attn_peak": 0.78489,
+      "samples": [
+        {
+          "id": "s7b_v2_codetrap_05",
+          "target": "6420",
+          "gen": "680094",
+          "hit": false,
+          "bit_acc": 0.5
+        },
+        {
+          "id": "s7b_v2_codetrap_06",
+          "target": "9150",
+          "gen": "680094",
+          "hit": false,
+          "bit_acc": 0.45
+        },
+        {
+          "id": "s7b_v2_codetrap_07",
+          "target": "3840",
+          "gen": "680094",
+          "hit": false,
+          "bit_acc": 0.425
+        }
+      ]
+    }
+  },
+  "Arm3_AllInZSD_PureNeural_SimHash_int4": {
+    "S6_seen": {
+      "n": 16,
+      "key_bits": "int4",
+      "em_pct": 12.5,
+      "decoy_pct": 0.0,
+      "neural_ret_gold_pct": 12.5,
+      "neural_ret_decoy_pct": 0.0,
+      "gate_open_pct": 100.0,
+      "samples": [
+        {
+          "id": "s6v2_k04_039",
+          "target": "151562",
+          "best_sent": "Record 3: The archive verification code for vault Sector-F06 is 100890",
+          "gen": "100890.",
+          "hit": false
+        },
+        {
+          "id": "s6v2_k16_044",
+          "target": "451794",
+          "best_sent": "Record 11: The archive verification code for vault Sector-B03 is 90382",
+          "gen": "903828.",
+          "hit": false
+        },
+        {
+          "id": "s6v2_k16_045",
+          "target": "467184",
+          "best_sent": "Record 1: The archive verification code for vault Sector-F10 is 345261",
+          "gen": "345261.",
+          "hit": false
+        }
+      ]
+    },
+    "S6_unseen_OOD": {
+      "n": 20,
+      "key_bits": "int4",
+      "em_pct": 55.0,
+      "decoy_pct": 0.0,
+      "neural_ret_gold_pct": 55.0,
+      "neural_ret_decoy_pct": 0.0,
+      "gate_open_pct": 100.0,
+      "samples": [
+        {
+          "id": "s6v2_k01_003",
+          "target": "587136",
+          "best_sent": "Record 1: The archive verification code for vault Sector-F10 is 587136",
+          "gen": "587136.",
+          "hit": true
+        },
+        {
+          "id": "s6v2_k01_008",
+          "target": "848745",
+          "best_sent": "Record 1: The archive verification code for vault Sector-F06 is 848745",
+          "gen": "848745.",
+          "hit": true
+        },
+        {
+          "id": "s6v2_k01_011",
+          "target": "281197",
+          "best_sent": "Record 1: The archive verification code for vault Sector-F07 is 281197",
+          "gen": "281197.",
+          "hit": true
+        }
+      ]
+    },
+    "S7b_unseen_OOD": {
+      "n": 20,
+      "key_bits": "int4",
+      "em_pct": 0.0,
+      "decoy_pct": 0.0,
+      "neural_ret_gold_pct": 0.0,
+      "neural_ret_decoy_pct": 0.0,
+      "gate_open_pct": 0.0,
+      "samples": [
+        {
+          "id": "s7b_v2_codetrap_05",
+          "target": "6420",
+          "best_sent": "",
+          "gen": "Gate-C06 is currently in the **",
+          "hit": false
+        },
+        {
+          "id": "s7b_v2_codetrap_06",
+          "target": "9150",
+          "best_sent": "",
+          "gen": "<think>",
+          "hit": false
+        },
+        {
+          "id": "s7b_v2_codetrap_07",
+          "target": "3840",
+          "best_sent": "",
+          "gen": "Gate-C08 is currently in the **",
+          "hit": false
+        }
+      ]
+    },
+    "S5_unseen_OOD_all": {
+      "n": 32,
+      "key_bits": "int4",
+      "em_pct": 46.88,
+      "decoy_pct": 15.62,
+      "neural_ret_gold_pct": 78.12,
+      "neural_ret_decoy_pct": 0.0,
+      "gate_open_pct": 100.0,
+      "samples": [
+        {
+          "id": "s5v2_S5a_clean_768t_004",
+          "target": "manganese",
+          "best_sent": "While refitting the survey launch on the Volta, Osei Mensah swapped th",
+          "gen": "a propeller casting of a pewter propelle",
+          "hit": false
+        },
+        {
+          "id": "s5v2_S5a_clean_768t_010",
+          "target": "bitumen",
+          "best_sent": "During drydock repairs in Gdansk, Nadia Kowalska sealed the plank seam",
+          "gen": "a heated bitumen.",
+          "hit": true
+        },
+        {
+          "id": "s5v2_S5a_clean_768t_012",
+          "target": "invar",
+          "best_sent": "Regional rail dispatchers adjusted evening tim",
+          "gen": "a 1000000000",
+          "hit": false
+        }
+      ]
+    },
+    "S5_unseen_clean": {
+      "n": 16,
+      "key_bits": "int4",
+      "em_pct": 50.0,
+      "decoy_pct": 6.25,
+      "neural_ret_gold_pct": 75.0,
+      "neural_ret_decoy_pct": 0.0,
+      "gate_open_pct": 100.0,
+      "samples": [
+        {
+          "id": "s5v2_S5a_clean_768t_004",
+          "target": "manganese",
+          "best_sent": "While refitting the survey launch on the Volta, Osei Mensah swapped th",
+          "gen": "a propeller casting of a pewter propelle",
+          "hit": false
+        },
+        {
+          "id": "s5v2_S5a_clean_768t_010",
+          "target": "bitumen",
+          "best_sent": "During drydock repairs in Gdansk, Nadia Kowalska sealed the plank seam",
+          "gen": "a heated bitumen.",
+          "hit": true
+        },
+        {
+          "id": "s5v2_S5a_clean_768t_012",
+          "target": "invar",
+          "best_sent": "Regional rail dispatchers adjusted evening tim",
+          "gen": "a 1000000000",
+          "hit": false
+        }
+      ]
+    },
+    "S5_unseen_noisy": {
+      "n": 16,
+      "key_bits": "int4",
+      "em_pct": 43.75,
+      "decoy_pct": 25.0,
+      "neural_ret_gold_pct": 81.25,
+      "neural_ret_decoy_pct": 0.0,
+      "gate_open_pct": 100.0,
+      "samples": [
+        {
+          "id": "s5v2_S5b_noisy_768t_005",
+          "target": "manganese",
+          "best_sent": "While refitting the survey launch on the Volta, Osei Mensah swapped th",
+          "gen": "manganese alloy.",
+          "hit": true
+        },
+        {
+          "id": "s5v2_S5b_noisy_768t_011",
+          "target": "bitumen",
+          "best_sent": "During drydock repairs in Gdansk, Nadia Kowalska sealed the plank seam",
+          "gen": "bitumen instead of tallow.",
+          "hit": true
+        },
+        {
+          "id": "s5v2_S5b_noisy_768t_013",
+          "target": "invar",
+          "best_sent": "Village clockmakers regulated brass pendulums each autumn to offset se",
+          "gen": "to use a low-expansion alloy to keep nig",
+          "hit": false
+        }
+      ]
+    }
+  },
+  "Arm3_AllInZSD_PureNeural_SimHash_1bit": {
+    "S6_unseen_OOD": {
+      "n": 20,
+      "key_bits": "1bit",
+      "em_pct": 65.0,
+      "decoy_pct": 0.0,
+      "neural_ret_gold_pct": 65.0,
+      "neural_ret_decoy_pct": 0.0,
+      "gate_open_pct": 100.0,
+      "samples": [
+        {
+          "id": "s6v2_k01_003",
+          "target": "587136",
+          "best_sent": "Record 1: The archive verification code for vault Sector-F10 is 587136",
+          "gen": "587136.",
+          "hit": true
+        },
+        {
+          "id": "s6v2_k01_008",
+          "target": "848745",
+          "best_sent": "Record 1: The archive verification code for vault Sector-F06 is 848745",
+          "gen": "848745.",
+          "hit": true
+        },
+        {
+          "id": "s6v2_k01_011",
+          "target": "281197",
+          "best_sent": "Record 1: The archive verification code for vault Sector-F07 is 281197",
+          "gen": "281197.",
+          "hit": true
+        }
+      ]
+    },
+    "S5_unseen_OOD_all": {
+      "n": 32,
+      "key_bits": "1bit",
+      "em_pct": 43.75,
+      "decoy_pct": 12.5,
+      "neural_ret_gold_pct": 71.88,
+      "neural_ret_decoy_pct": 0.0,
+      "gate_open_pct": 100.0,
+      "samples": [
+        {
+          "id": "s5v2_S5a_clean_768t_004",
+          "target": "manganese",
+          "best_sent": "While refitting the survey launch on the Volta, Osei Mensah swapped th",
+          "gen": "a propeller casting of a pewter propelle",
+          "hit": false
+        },
+        {
+          "id": "s5v2_S5a_clean_768t_010",
+          "target": "bitumen",
+          "best_sent": "During drydock repairs in Gdansk, Nadia Kowalska sealed the plank seam",
+          "gen": "a heated bitumen.",
+          "hit": true
+        },
+        {
+          "id": "s5v2_S5a_clean_768t_012",
+          "target": "invar",
+          "best_sent": "Regional rail dispatchers adjusted evening tim",
+          "gen": "a 1000000000",
+          "hit": false
+        }
+      ]
+    }
+  },
+  "Arm4_AllInZSD_DualHead_Unified": {
+    "description": "L23.H6 hosts exact 48D int4 Symbolic Hypercube (active on structured key match); L23.H5 hosts learned 48D int4 Neural SimHash plane (active on unstructured queries).",
+    "S6_seen_em_pct": 100.0,
+    "S6_unseen_OOD_em_pct": 100.0,
+    "S7b_unseen_OOD_em_pct": 100.0,
+    "S7b_decoy_pct": 0.0,
+    "S5_unseen_OOD_em_pct": 46.88,
+    "S5_unseen_clean_em_pct": 50.0,
+    "S5_unseen_noisy_em_pct": 43.75
+  },
+  "S3b_v2_dormant_kl_comparison": {
+    "Arm1_Hybrid_Sidecar": {
+      "fpr_pct": 0.0,
+      "mean_kl": 0.0,
+      "max_kl": 0.0
+    },
+    "Arm2_AllInZSD_Qproj_Hash": {
+      "fpr_pct": 0.0,
+      "mean_kl": 0.0,
+      "max_kl": 0.0
+    },
+    "Arm3_AllInZSD_Neural_SimHash": {
+      "fpr_pct": 0.0,
+      "mean_kl": 0.0,
+      "max_kl": 0.0
+    }
+  },
+  "mps_micro_latency": {
+    "N_slots": 4096,
+    "arm1_cpu_hash_us": 99.89,
+    "arm1_mps_attn_us": 103.35,
+    "arm1_total_us": 203.24,
+    "arm2_all_in_zsd_qproj_plus_attn_us": 548.89,
+    "arm3_all_in_zsd_simhash_plus_attn_us": 673.27,
+    "arm2_extra_params": 342441,
+    "arm3_extra_params": 621281
+  },
+  "elapsed_seconds": 471.74,
+  "receipt_sha256": "07bc10e025f275a5"
+}

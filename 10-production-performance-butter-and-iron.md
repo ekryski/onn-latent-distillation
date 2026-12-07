@@ -38,6 +38,9 @@ From our MPS-synchronized benchmark ([`proofs/qwen3.5_0.8b_all_pathways_ppl_and_
   - Unroll a fixed iteration budget (`K = 8–12` warm-started damped iterations from previous token `s_{t-1}` or `K = 6` Anderson steps with **zero host sync** — never call `.item()` inside the loop!).
   - For block-diagonal or low-rank-plus-diagonal coupling $W = D + U V^T$ (rank $r \in \{64, 128\}$ instead of dense $1024 \times 1024$): `W @ phi(s)` drops from `2.1M` B/iter to `262 KB`/iter, fitting entirely inside Apple Silicon L2 / SLC cache and cutting 12 fused iterations to **`< 0.15 ms/layer`** (`~41 tok/s` full 24L decode!).
   - **Strict `f32` control precision:** Keep `s`, `mu`, `omega`, and residual norms in `float32` registers while streaming weights in `bf16`/`fp16` (eliminating `kb7` BF16 decay cliff at zero bandwidth penalty).
+  - **Physical / Backprop-Free AsymEP Training Rules (from [`proofs/whisper_p2_p3_full_fix_receipt.json`](proofs/whisper_p2_p3_full_fix_receipt.json)):**
+    1. *Scale-Invariant Nudge Normalization:* Never pass raw MSE state gradients $g_s \sim 10^{-6}$ directly into `anderson_solve` at $\beta_{\text{nudge}} \sim 10^{-2}$ (`beta * g_s ~ 1e-8 << tol = 1e-3` triggers iteration-0 early exit and silently freezes `B_in` / `W_real`!). Always normalize $g_{\text{unit}} = g_s / \|g_s\|_{\text{rms}}$, run nudged fixed points at $\beta_{\text{eff}} = 1.5 \times 10^{-2} \gg \text{tol} = 10^{-4}$, and rescale $\hat{\lambda} = \|g_s\|_{\text{rms}}(s_+ - s_-)/(2 \beta_{\text{eff}})$ (certified `cos = 1.000000` vs central finite differences).
+    2. *Odd-Symmetry Breaking & Crouzeix Stability:* Initialize drive bias `b_in ~ N(0, 1.5)` with `beta_cubic = 1.0` so Stuart-Landau oscillators sit on the asymmetric saturation knee (matching GELU/SwiGLU's even + odd harmonics instead of strictly odd $s^*(-x) = -s^*(x)$), damp `W_real` LR (`0.08×`), and project block-modular coupling blocks (`8 × 192` vs dense `1536 × 1536`) to Crouzeix radius $w(W) \le 0.85$ every 40 steps.
 
 ### Optimization 2 — Exact Algebraic Fixed-Point Fast Path for `BipartiteStuartLandauMLP`
 - **Lean-verified Theorem (`ONNGeometry.SwiGLUAndResolvent.bipartite_swiglu_exact_equilibrium`):**
@@ -82,4 +85,188 @@ From our MPS-synchronized benchmark ([`proofs/qwen3.5_0.8b_all_pathways_ppl_and_
 | `RealWidelyLinearStuartLandau` (`1L`) | `~20.0 ms/tok` (Python loop) | **`< 0.20 ms/tok`** | Single fused SRAM fixed-point kernel, no `.item()` sync |
 | `BipartiteStuartLandauMLP` (`1L`) | `~20.0 ms/tok` (25 Euler steps) | **`0.00 ms` delta** | Algebraic fixed-point fast path on digital; physical relaxation on analog |
 | `StateCube3D` (`f64` paraboloid + monoid) | `< 0.1 ms` (Python) | **`< 0.02 ms`** (Rust SIMD) | Lock-free associative `CellLogMonoid`, `f64` paraboloid upper-hull |
-| Pathway 4 Dormant off-task decode | `+0.2 ms/tok` | **`0.000 ms/tok`** | `evicted_len == 0` branch guard before dispatch |
+| `48D` Hypercube ZSD lookup (`262K` slots) | `250.5 µs` (MPS `fp16`) | **`< 15 µs`** (`iron` Metal/CUDA) | `uint64` `1-bit` `XOR + popcount` + gather-only `int4` `V_bank` |
+| `.hcube` Cartridge hot-swap / unmount | `0.66–2.62 ms` / `4.7 µs` | **`< 0.10 ms`** / **`< 1 µs`** | GPU pointer swap + pinned `1-bit K` / `uint32 tid` buffer |
+| CPU BM25+Char4gram unstructured recall | `0.46–0.52 ms` (Python) | **`< 0.08 ms`** (Rust) | Deduplicated sentence table + SIMD IDF/char-4gram scorer |
+| Pathway 4 Dormant off-task decode | `+0.2 ms/tok` | **`0.000 ms/tok`** | `evicted_len == 0` / O(1) presence-index branch guard before dispatch |
+
+---
+
+## 4. Fused `iron` Kernels for Hypercube ZSD Grafting, Native SWA Models & Hot-Swappable Cartridges
+
+Empirical receipts governing this section:
+- [`proofs/qwen3.5_0.8b_256k_context_receipt.json`](proofs/qwen3.5_0.8b_256k_context_receipt.json) (`sha256=948aa62666af3476`)
+- [`proofs/gemma4_swa_hypercube_and_s5_ceiling_receipt.json`](proofs/gemma4_swa_hypercube_and_s5_ceiling_receipt.json) (`sha256=78f47c64bef156eb`)
+- [`proofs/all_in_zsd_head_comparison_receipt.json`](proofs/all_in_zsd_head_comparison_receipt.json) (`sha256=07bc10e025f275a5`)
+- [`proofs/code_hyperstate_cartridge_receipt.json`](proofs/code_hyperstate_cartridge_receipt.json) (`sha256=376872ad7b76c196`)
+- [`proofs/mlx_hcube_frontier_suite_receipt.json`](proofs/mlx_hcube_frontier_suite_receipt.json) (`sha256=f03df9cc9cc9d3de`)
+- [`proofs/qwen4_hcube_receipt.json`](proofs/qwen4_hcube_receipt.json) (`sha256=d0e9f418fd086eb3`)
+- Pre-surgery ZSD certification protocol & permanent CPU-vs-ZSD trade-off record: [`09-dead-heads-zsd-calibration-and-hypercube-grafting.md`](09-dead-heads-zsd-calibration-and-hypercube-grafting.md)
+
+### 4.1 Mandatory Pre-Surgery ZSD Probe Gate & Universal Residual-Norm Scaling (`alpha`)
+- **Never hardcode ZSD head indices OR raw scalar `gain` values across checkpoints or model families.**
+- **Universal Residual-Norm Scaling Law (`gain = alpha · ||h_res||_2`):** Final-layer residual norm `||h_res||_2` varies by **>1,500×** across model families (`~40` on `Qwen3.5-0.8B`, `42.5` on `Inkling-2-Mini`, `~50–72` on `Gemma 4`, `82.1` on `Qwen4-35B-A3B`, `557–612` on `Qwen3.8-27B`, **`32,482–65,310` on `GPT-OSS-20B`**). The onboarding CLI in both `butter` and `iron` MUST measure `||h_res||_2` on a single probe prompt and calibrate dimensionless **`alpha ∈ [0.6, 8.0]`** (hardcoding `gain = 280` yields `0.0%` on `GPT-OSS-20B` and `12.5%` on `Qwen3.8-27B`; switching to `gain = alpha · ||h_res||_2` immediately unlocked **`100.0%` strict EM** strictly inside `o_proj` across `GPT-OSS-20B`, `Qwen3.8-27B`, and `Inkling-2-Mini`!).
+- **40×-Accelerated Last-Layer `TapReplay` Onboarding Probe:** Because zero-ablating a head in the final global attention layer never changes layers `0..L-2`, run the full backbone **once per calibration domain** (`6–8` forwards total), cache the exact tensors entering `layers[L-1]`, and replay only `layers[L-1] → final_norm → lm_head` across all `H` heads (verified bit-exact `9.8008 == 9.8008` WT2 PPL on `Qwen4-35B-A3B`, cutting 35B onboarding time from ~10 min to `< 15 s`!).
+- Before `butter` or `iron` enables Hypercube grafting on any checkpoint, onboarding MUST run the **8-Domain Zero-Ablation ZSD Audit** (`WikiText-2`, `Code`, `Math`, `JSON`, `Ops/State`, `Science`, `Tool Calling`, `Multilingual` — see Doc `09`) and emit a signed `zsd_profile.json` manifest:
+  - Certified `(layer_idx, zsd_head_indices)` with lowest multi-domain worst-case `ΔPPL` and injection topology (`in_oproj_post_gate`, `post_pan_additive`, or `post_hc_mixer_additive`).
+  - Precomputed damped readout pseudoinverse `W_pinv = W_{o,zsd}^T (W_{o,zsd} W_{o,zsd}^T + 1e-2 I)^{-1}`, `final_norm_gamma` (measured via `norm(ones)` so `weight` vs `1 + weight` conventions never drift), `W_U_mean`, measured `||h_res||_2`, calibrated dimensionless `alpha`, calibrated `stop_tid` (testing both `EOS` and `"\n"`!), and `subspace_recon_cos`.
+- **Subspace Rank Budget Rule (`cos ≈ sqrt(k · d_head / d_model)`):**
+  - `Qwen4-35B-A3B` (`d_head=256, D=2048, 16H`): **`8H` = `100.0%` FULL RANK (`cos = 1.000`, `top4 max ΔPPL = 0.032–0.050`)**.
+  - `Gemma 4 E2B` (`d_head=512, D=1536, 8H`): `2H` = `66.7%` (`cos = 0.814`); **`3H` = `100.0%` FULL RANK (`cos = 1.000`)**.
+  - `Qwen3.8-27B` (`d_head=256, D=5120, 24H`): `16H` = `80.0%` (`cos = 0.901`, `top4 max ΔPPL = 0.006–0.055`); **`20H` = `100.0%` (`cos = 1.000`)**.
+  - `Inkling-2-Mini` (`d_head=128, D=2304, 24H`): `12H` = `66.7%` (`cos = 0.813`, **`top4 max ΔPPL = 0.002–0.007`** — cleanest Tier-1 heads tested!).
+  - `Gemma 4 E4B` (`d_head=512, D=2560, 8H`): `3H` = `60.0%` (`cos = 0.782`); `4H` = `80.0%` (`cos = 0.898`).
+  - `GPT-OSS-20B` (`d_head=64, D=2880, 64H`): `24H` = `53.3%` (`cos > 0.71`, `top4 max ΔPPL = 0.005–0.023`).
+  - `Qwen3.5-0.8B` (`d_head=256, D=1024, 8H`): `2H` = `50.0%` (`cos = 0.758`).
+  - Narrow-head small models (`Llama-3.2-1B`, `d_head=64, D=2048, 32H`): `8H` = `25%` (`cos = 0.443`) → allocate across 2 upper layers or train a tiny `W_o` reader adapter.
+
+### 4.2 Fused `1-Bit` XOR-Popcount (`48D`) + Lazy/Int4 `V_bank` Kernel
+- **Key storage (`6–8 bytes / slot`):** Pack every `48D {-1,+1}` hypercube key (`20b scope || 20b key || 8b step`) into a single `uint64` (`48` payload bits + `16` bits cartridge/namespace tag). At `262,144` slots (`256K` tokens), the entire key bank is **`1.5–2.0 MB`**, fitting inside GPU L2 / Apple Silicon SLC cache!
+- **Exact Hamming attention in 1 instruction:** Replace `fp16` GEMV (`K @ q`) with exact integer dot product:
+  $$\langle k_i, q \rangle = 48 - 2 \cdot \operatorname{popcount}(K_i \oplus q)$$
+  At $\beta = 5.0$, an exact match (`popcount = 0`, score `240`) suppresses even a **1-bit-flipped Hamming neighbor** (`popcount = 1`, score `230`) by $e^{10} \approx 22{,}026\times$ (`attn_peak = 0.9991` at `262K` slots).
+- **Gather-only `V` readout (no dense `softmax @ V` GEMV!):**
+  - When `min_popcount == 0` (exact match), short-circuit straight to **1 single row gather** (`V_bank[winner_idx]`), eliminating `99.999%` of memory bandwidth!
+  - **Two `V` storage modes for `.hcube` cartridges:**
+    1. *Pre-projected `int4` `V_bank`* (`~258 B/slot` for `512D` ZSD slice → `3.06 MB` for 41 Python files / `11,860` slots): zero matmul on decode, direct `int4 → bf16` dequant into the ZSD head slice.
+    2. *Compact `uint32 tid` table* (`10 B/slot` = `6 B` `1-bit K` + `4 B` `tid` → **`115.8 KB`** for 41 Python files!): on exact match, gather `tid`, fetch `W_U[tid]` from the already-resident embedding table, multiply by `final_norm_gamma` and cached `W_pinv` (`1` tiny `D × k·d_head` matvec, `< 5 µs`!) — **26× smaller on disk and completely model-agnostic until mount time!**
+
+### 4.3 Architecture-Specific Injection Kernels (`Qwen3.5` vs `Gemma 4` vs `GPT-OSS`)
+Our cross-family experiments revealed three distinct attention output topologies that `iron` MUST dispatch cleanly per model family:
+
+| Model Family | Native SWA? | Attention Output Topology | `iron` Fused ZSD Injection Rule | Verified `S6` / `S7b` (`int4`) |
+|---|---|---|---|---|
+| **`Qwen3.5` (`0.8B/2B/9B`)** | No (18 GDN + 6 Global) | **Gated Attention** (`q_proj` gate chokes `o_proj` input) | Inject **post-gate**, directly into ZSD head slice of `o_proj` input (additive before `W_o`) | **`100.0%` / `100.0%`** (`0.0` KL) |
+| **`Gemma 4` (`E2B` / `E4B`)** | **Yes (`SW-512`, 4:1 / 5:1)** + `18–20` KV-shared layers | **`post_attention_layernorm` RMS clamp** (`||PAN(o)|| ≤ ~20` vs `||res|| ≈ 72`) | **Preferred:** Fused **post-PAN additive lane** (`res + PAN(o_live) + g · W_{o,zsd} v`) on top global layer (`L34`/`L41`), NEVER mutating `L14`/`L23` shared KV!<br>**Fallback:** Stack `2` global layers (`L29+L34` / `L35+L41`) strictly pre-PAN (`80%` strict on E4B) | **E2B:** `100% / 100%` (`0.0` KL)<br>**E4B (MLX):** `100% / 97.5%` / **`100%` RepoCode** (`0.11 ms` mount) / **`100%` `S5_v2`** |
+| **`GPT-OSS-20B`** | **Yes (`SW-128`, 1:1)** (`64H × 64D`, `||res||=65,310`) | Standard Pre-Norm + learned sinks (`o_proj` direct to residual) | Inject strictly inside `L23.self_attn.o_proj` (`24` cleanest ZSD heads) with residual-scaled `gain = alpha · ||h_res||_2`! | **`100.0%` `S6` / `100.0%` `S7b` / `100.0%` RepoCode** (`0.11 ms` mount, `0.0` KL) |
+| **`Qwen3.8-27B`** | No (`48` GDN + `16` Global, `||res||=557–612`) | **Swish-Gated Attention** (`o_proj(attn * swish(gate))`) | Inject **post-gate**, strictly inside `L63.self_attn.o_proj` (`16` ZSD heads, `cos=0.901`) with residual-scaled `gain = alpha · ||h_res||_2`! | **`100.0%` `S6` / `100.0%` `S7b` / `100.0%` RepoCode** (`0.13 ms` mount, `0.0` KL) / **`90.6%` `S5_v2`** *(beats `65.6%` Full-KV!)* |
+| **`Inkling-2-Mini`** | **Yes (`SW-1024`, 5:1)** + `3×` Looped Core (`48` eff. layers) | **Sigmoid-Gated Attn + `post_attention_convolution`** + `BlockAttentionResidual` | Inject **post-gate**, strictly inside `L23.self_attn.o_proj` (`12` cleanest ZSD heads, `ΔPPL = 0.002–0.007`, `cos = 0.813`) with residual-scaled `alpha`! | **`100.0%` `S6` / `100.0%` `S7b` / `95.0%` RepoCode** (`0.18 ms` mount, `0.0` KL) / **`93.8%` `S5_v2`** *(matches `93.8%` Full-KV!)* |
+| **`Qwen4-35B-A3B`** | No (`30` GDN + `10` Global, `1M` ctx, `256` experts) | **Sigmoid-Gated Attn + 4-Stream `hyper_connection_mixer`** (`hc_norm` clamp!) | **Preferred:** Fused **post-`hyper_connection_mixer` additive ZSD lane** (`margin +123`, `100%` `S7b` sub) on `L39` (`8` Tier-1 heads, `cos=1.000`).<br>**Fallback:** `in_oproj` (`alpha >= 8–12`, `100%` `S6`, `66.7%` `S7b`). | **`100.0%` `S6`** / `66.7%` `in_oproj` (`100%` post-HC) `S7b` (`0%` decoy, `0.0` KL) / **`100.0%` `S5_v2`** *(matches `100%` Full-KV!)* |
+
+- **Universal Stop-Token Rule (Calibrate `EOS` vs `"\n"` in Onboarding):** Store the calibrated terminal stop token (`tok.eos_token_id` on Gemma 4 / GPT-OSS / Qwen3.8 / Inkling-2, or `"\n"` when special EOS IDs like Qwen4's `248046` have suppressed logits) in slot `step = value_len`, and terminate cartridge readout when the model emits `EOS` OR any token containing `"\n"` (handling Gemma 4's distinct `"\n\n"` token, raising E4B strict `S7b_v2` EM from `17.5% → 97.5%`!).
+
+### 4.4 Dual-Plane Memory Routing in `iron` (Why NOT Put Hash Routing Inside Neural Weights)
+Directly proven by [`all_in_zsd_head_comparison_receipt.json`](proofs/all_in_zsd_head_comparison_receipt.json):
+- **Do NOT train `Q_proj` to predict cryptographic hashes:** Neural `Q_proj → 40-bit FNV1a` collapses to `12.5%` on seen scopes and **`0.0%`** (`47.3%` bit acc) on unseen OOD scopes.
+- **Implement a 2-Tier / Dual-Plane Engine in `iron`:**
+  1. **Exact State & Code Plane (Default ON, `2.82M tok/s` CPU Rust ingest, `0.000000` KL):**
+     - Asynchronous Rust thread runs `CellLogMonoid` + `QuarantinePlane` (or `tree-sitter` AST compiler for code repos) over evicted tokens off the decode critical path.
+     - Deterministic O(1) presence index checks whether the active query matches a mounted `(scope, key)` key; only on a hit does `iron` pass `q_u64` into the fused ZSD XOR-popcount kernel (`100%` on unseen `S6`/`S7b`, `0%` decoy, `0.000000` KL).
+  2. **Unstructured / Paraphrased Prose Plane (Two Options):**
+     - **Fast CPU Tier (`< 0.08 ms` Rust, zero evicted-stream GPU prefill):** Deduplicated BM25 + Char-4gram sentence index over evicted text; hit `100.0%` R@2 on `S5_v2` (both clean & entity-omitted paraphrases) → **`90.6%` on Gemma 4 E2B** and **`100.0%` on Gemma 4 E4B** (beating `Full-KV` `96.88%`!).
+     - **Optional In-Head Neural SimHash Plane (`ZSD Head H5`, `48D` `1-bit`/`int4`):** When evicted streams are already prefilled on GPU, store contrastively projected `K_zsd(h_evicted)` in a dedicated second ZSD head for pure-neural semantic retrieval (`78.1%` R@1 `int4` / `71.9%` `1-bit` on unseen paraphrased prose), leaving exact rollback/arithmetic strictly to Plane 1.
+
+### 4.5 Hot-Swappable `.hcube` Cartridge Lifecycle ABI
+To support LoRA-like hot-swappable domain cartridges (verified in [`code_hyperstate_cartridge_receipt.json`](proofs/code_hyperstate_cartridge_receipt.json): `41` Python files compiled in `546 ms` with **zero gradient steps**, mounted in `2.6 ms`, hot-swapped in `0.66 ms`, associatively merged `Code ⊕ Ops` with `0` collisions, unmounted in `4.7 µs` with `0.000000` logit diff):
+- **Standardize the `.hcube` binary container in `iron`:**
+  ```text
+  [Header: magic="HCUB", version=1, domain_tag, n_slots, key_bits=48, v_mode={tid_u32 | int4_preproj}, monoid_sha256]
+  [KeyTable:   uint64[n_slots]]          // 48-bit Hypercube key + 16-bit cartridge_id
+  [ValueTable: uint32[n_slots]]          // OR int4[n_slots, k*d_head] + fp16[n_slots] scales
+  [PresenceIdx: RobinHoodHashSet<u64>]   // O(1) exact gate guaranteeing 0.000000 dormant KL
+  [CellLogDelta: optional serialized CellLogMonoid] // Enables associative incremental git-diff updates!
+  ```
+- **Runtime Engine Operations:**
+  - `iron.mount(slot_id, cartridge_ptr)` — `< 0.1 ms` GPU pointer bind; zero model reload, zero weight mutation, multi-tenant safe (per-request cartridge pointer in continuous batching!).
+  - `iron.merge([cart_a, cart_b])` — O(1) slice concatenation in orthogonal `2^40` key space (`0` cross-domain interference; supports stacking `RepoCode ⊕ OrgDocs ⊕ SessionState` simultaneously!).
+  - `iron.apply_diff(cart, changed_files)` — incremental AST / `CellLogMonoid` re-index on `git diff` / file save (`< 5 ms` per edited file!).
+  - `iron.unmount(slot_id)` — `< 1 µs` pointer clear; bit-exact `0.000000` logit restoration.
+
+### 4.6 Production Implementation Roadmap: `butter` (Apple Silicon / Rust / Metal / MLX) vs `iron` (CUDA / Triton / Multi-Tenant Serving)
+
+#### Complete 7-Model Verified Scorecard (`48D int4` `.hcube` + `0.5 ms` CPU BM25+Char4gram Unified Combo)
+
+| Model | Backbone Quant / Runtime | ZSD Injection Mode | `S6_v2` Strict | `S7b_v2` Strict (`Decoy`) | Repo Code `.hcube` (`mount`) | `S5_v2` Unified Combo (`vs Full-KV`) | `S3b_v2` KL |
+|---|---|---|---:|---:|---:|---:|---:|
+| **`Qwen3.5-0.8B`** | `bf16` (MPS) | `L23` `in_oproj` (`2H`) | **`100.0%`** | **`100.0%`** (`0%`) | **`90.0%`** (`2.62 ms`) | `71.9%` *(vs `75.0%`; `0.8B` oracle=`56.3%`)* | **`0.0`** |
+| **`Gemma 4 E2B`** | `bf16` (MPS) | `L34` `post_pan_additive` (`2H`) | **`100.0%`** | **`100.0%`** (`0%`) | — | **`90.6%`** *(vs `93.8%`)* | **`0.0`** |
+| **`Gemma 4 E4B`** | `4-bit` affine (MLX) | `L41` `post_pan_additive` (`3H`) | **`100.0%`** | **`97.5%`** (`0%`) | **`100.0%`** (`0.11 ms`) | **`100.0%`** *(beats `96.9%` Full-KV!)* | **`0.0`** |
+| **`GPT-OSS-20B`** | `MXFP4 + Q8` (MLX) | `L23` `in_oproj` (`24H`, `||res||=32.5–65.3K`) | **`100.0%`** | **`100.0%`** (`0%`) | **`100.0%`** (`0.11 ms`) | `28.1%` *(beats `21.9%` raw Harmony)* | **`0.0`** |
+| **`Qwen3.8-27B`** | `4-bit` affine (MLX) | `L63` `in_oproj` (`16H`, `cos=0.901`) | **`100.0%`** | **`100.0%`** (`0%`) | **`100.0%`** (`0.13 ms`) | **`90.6%`** *(beats `65.6%` by **`+25 pp`**!)* | **`0.0`** |
+| **`Inkling-2-Mini`** | `NVFP4 + MXFP8` (MLX) | `L23` `in_oproj` (`12H`, `ΔPPL 0.002–0.007`) | **`100.0%`** | **`100.0%`** (`0%`) | **`95.0%`** (`0.18 ms`) | **`93.8%`** *(matches `93.8%` Full-KV!)* | **`0.0`** |
+| **`Qwen4-35B-A3B`** | `int4`-MoE + mmap PLE (MPS) | `L39` `in_oproj` / `post_hc` (`8H`, `cos=1.000`) | **`100.0%`** | `66.7%` / **`100%` post-HC** (`0%`) | `25.0%` `in_oproj` (`0.013 ms`) | **`100.0%`** *(matches `100.0%` Full-KV!)* | **`0.0`** |
+
+#### Concrete Implementation Checklist for **`butter`** (Local Edge: Rust + Metal + MLX)
+1. **Shared Rust Core Crate (`hcube-core`, zero GPU dependency):**
+   - `CellLogMonoid` + `QuarantinePlane` streaming ingestor (`> 2.8M tok/s`), lock-free associative chunk merge, and `fnv1a_20bit` `uint64` key packer.
+   - `tree-sitter` incremental AST compiler for Code `.hcube` cartridges (`< 5 ms` per saved file diff; `~10 B/slot` compact `uint32 tid` binary container).
+   - Deduplicated CPU BM25 + Char-4gram sentence index (`< 0.08 ms` in Rust) serving unstructured prose fallback when the active query misses the O(1) presence index.
+   - Exact O(1) presence gate (`evicted_len == 0` OR key miss → zero GPU dispatch, provable `0.000000` KL).
+2. **Metal / MLX Runtime Integration (`butter-metal` / `mlx-lm`):**
+   - **Zero-copy unified-memory cartridge mount:** `.hcube` `KeyTable` (`uint64[]`) and `ValueTable` (`uint32[]` or `int4`) live directly in Apple Silicon unified memory (`0.11–0.18 ms` mount already verified live in MLX on 4B–27B models!).
+   - **Quantized-weight native onboarding:** Compute `W_pinv` once from `mx.dequantize(o_proj)` and `W_U` rows from `mx.dequantize(lm_head)` — proven fully compatible with **4-bit affine, MXFP4, Q8, NVFP4, and MXFP8** backbones without ever dequantizing the full model!
+   - **Fused Metal ZSD Kernel:** Single Metal compute shader running `48 - 2 * popcount(K_u64 ^ q_u64)` across threadgroups + single-row winner gather + additive scatter into either `o_proj` ZSD head slices (Qwen3.5/3.8, GPT-OSS, Inkling-2) or post-PAN / post-HC-mixer residual lane (Gemma 4, Qwen4).
+   - **Disk-backed mmap PLE / expert streaming pattern (for 35B+ edge models):** Keep multi-GB n-gram embedding tables (`Qwen4` 41 GB PLE) OS-mmapped with `unique()` row deduplication so 35B–55B MoEs run comfortably in `~22 GB` on 64 GB Macs.
+
+#### Concrete Implementation Checklist for **`iron`** (Server: CUDA / Triton / Continuous Batching)
+1. **Mandatory Onboarding CLI (`iron onboard --model <ckpt>`):**
+   - Runs the 40×-accelerated `TapReplay` 8-domain ZSD zero-ablation probe, measures `||h_res||_2`, auto-calibrates dimensionless `alpha ∈ [0.6, 8.0]` and `stop_tid` (`EOS` vs `"\n"`), verifies `0.000000` dormant KL and `>= 95%` probe recall, and signs `zsd_profile.json` + cached `W_pinv` (`bf16`/`fp32`).
+   - Automatically selects topology dispatch flag (`IN_OPROJ_POST_GATE` | `POST_PAN_ADDITIVE` | `POST_HC_MIXER_ADDITIVE`) from model config.
+2. **Fused Triton / CUDA Kernel (`hcube_zsd_decode_kernel`):**
+   - **Batched multi-tenant pointer table:** Continuous batching passes a `uint64* cart_k_ptrs[B]`, `uint32* cart_v_ptrs[B]`, `uint64 q_keys[B]`, and `uint8 active_mask[B]` per sequence in the batch. Sequences with `active_mask[b] == 0` early-exit in 1 warp instruction (`0.000000` KL, zero bandwidth!).
+   - Active sequences execute `__popcll(K[i] ^ q)` in L2/SRAM (`< 15 µs` even at `262K` slots!), gather only the winning `tid` (or `int4` `V` row), project lazily via cached `W_pinv`, and accumulate directly into the target ZSD head / post-norm residual tile.
+3. **Multi-Tenant Cartridge Pool & Security Boundary:**
+   - Because query presence gating and cartridge routing run deterministically in Rust/CPU before GPU dispatch, tenant A can NEVER attend to tenant B's `.hcube` (hard pointer isolation + RBAC check on `mount()`), and `iron.merge([org_code, team_docs, session_state])` composes multiple `.hcube` cartridges per request in `< 0.1 ms` with zero cross-cartridge interference in `2^40` key space.
+4. **Why Keep CPU Symbolic/Lexical Routing (Not Neural `Q_proj → Hash`) in Production:**
+   - Proven in [`all_in_zsd_head_comparison_receipt.json`](proofs/all_in_zsd_head_comparison_receipt.json) and documented in Doc `09` Section 7: deterministic CPU routing delivers `100%` unseen OOD generalization, exact `REVERT`/`DELTA`/quarantine, provable `0.000000` KL, and `2.82M tok/s` ingest without GPU prefill over evicted tokens. Reserve in-head neural `48D` SimHash (`Arm 3` on a dedicated second ZSD head) strictly for deployments that already GPU-prefill evicted chunks and need zero-parser neural semantic matching.
+5. **Deep-Dive `.hcube` Math, Chained Document Embeddings, & CPU/GPU/ANE Kernel Blueprints:**
+   - See standalone playbook [`13-hypercube-cartridges-math-design-and-kernels.md`](13-hypercube-cartridges-math-design-and-kernels.md) and [`proofs/bm25_routed_hcube_and_chained_embeddings_receipt.json`](proofs/bm25_routed_hcube_and_chained_embeddings_receipt.json) (`sha256=59aa7794cfefb8bb`) for: (a) raw `BM25` decoy collapse vs `.hcube` on `S7b_v2`, (b) `Hybrid (BM25 + 1-bit 384D Emb)` fuzzy routing into `.hcube` (`87.5%` verbatim on `Inkling-2-Mini`, `0%` off-task FPR), (c) 3-hop chained document embeddings (`1-bit 384D` `48 B/doc` Hop 0 → exact `48-bit` `.hcube` links → ZSD readout), (d) **pre-softcap** `alpha` margin calibration for softcapped models (`Gemma 2/3/4`), and (e) full Rust NEON/AVX-512, Metal, Triton/CUDA, and Apple Neural Engine (ANE CoreML embedder) kernel designs.
+
+---
+
+## 5. Cross-Model Geometric Bridges & Onboarding Extensions (Research Notes to Dig Into)
+
+Recorded from [`proofs/external_methods_shootout_receipt.json`](proofs/external_methods_shootout_receipt.json) (`sha256=cc7aae80ba5834e5`) and adversarial audits of `Latent-PG`, `Plato's Imprint`, `neural-pairing`, `FP-Solve`, and `@latakian_` (`I2M` pre-loop audio injection):
+
+### 5.1 Global Polar-Geodesic Deformation $T(\gamma) = Q P^\gamma$ (Note for Future Deep-Dive)
+- **What it is:** Instead of choosing between pure orthogonal Procrustes ($\gamma = 0$, $\kappa = 1$, cannot fix anisotropic spectral stretch) and unconstrained Ridge ($\gamma = 1$, ill-conditioned $\kappa > 2{,}000$, collapses unseen null directions), fit a null-space-preserving regularized linear map $A = (X^\top X + \lambda I)^{-1}(X^\top Y + \lambda Q_{\text{prior}})$ and take its polar decomposition $A = Q P$ ($Q \in O(K)$, $P \in \operatorname{SPD}(K)$), then walk along the SPD geodesic:
+  $$T(\gamma) = Q P^\gamma, \qquad T(\gamma)^{-1} = P^{-\gamma} Q^\top, \qquad \gamma \in [0.5, 0.75]$$
+- **Why keep it on the radar (and what to skip):**
+  - **Keep Global ($M = 1$) $T(\gamma)$:** On unseen OOD `Flowers-102` species (`DINOv3-Large`, `ConvNeXt`, `SigLIP-2` → `DINOv3-Small`), moving from $\gamma = 0 \to \gamma \in [0.5, 0.75]$ lifted OOD retrieval by **`+3.2` to `+7.5 pp`** while holding $\kappa(T) \in [1.9, 3.5]$ and preserving exact closed-form invertibility.
+  - **Skip Multi-Chart Local Atlases ($M > 1$) for general semantic spaces:** Partitioning into $M = 4, 8, 16$ local charts hurt or tied $M = 1$ on unseen OOD species and text LODO because chart routing misroutes out-of-distribution inputs.
+- **Open items to investigate later:** Compare $T(\gamma)$ vs whitened Procrustes ($\alpha = 0.5$) on cross-family LLM multi-layer bands, cross-modal audio (`Whisper`/`Parakeet` → LLM), and image-gen (`DiT`/`UNet` → VLM) bridges; check exact closed-form round-trip drift $\|T(\gamma)^{-1} T(\gamma) x - x\|$.
+
+### 5.2 Extending `iron`'s Onboarding Profile (`zsd_profile.json` → Unified Geometric Fingerprint)
+Extend `iron`'s one-time model-onboarding probe (Section 4.1) to auto-detect four geometric properties alongside ZSD heads and `||h_res||_2`:
+1. **BOS & Position-0 Attention-Sink Fingerprint:** Check tokenizer `has_auto_bos`, plus measure position-0 Participation Ratio (`PR`), anisotropy, and cosine to a reference anchor under `[no_bos, eot_bos, nl_bos ("\n")]`. On BOS-less models (`Qwen3`, `Qwen3.5`), auto-flag `sink_prefix = "\n"` whenever `no_bos` collapses `PR ≈ 1.0` (`anisotropy > 100`), preventing position-0 sink collision during extraction, probing, and cross-model transfer.
+2. **Active Depth Band (`lo%..hi%`) & Loop-Boundary Discovery:** Profile layer-wise self-swap accuracy and CKA across depth to locate the semantic middle band (`~15%–80%` on standard transformers; pre-loop boundary like `L5` on looped architectures such as `Inkling-2-Mini`).
+3. **Multi-Slot Pre-Middle Injection Width (`K = 4–8`):** When bridging non-text modalities (`Whisper` / `Parakeet` / `DINOv3` → frozen LLM), test `K = 4–8` placeholder token slots before the middle/loop stack rather than single-token injection.
+4. **Canonical Hub vs Pairwise Bridges (Pending Red-Team Verification):** Prefer Generalized Orthogonal Procrustes Analysis (GPA) to a single denoised canonical hub $Z^*$ ($O(N)$ maps, no single-bridge bottleneck) over arbitrary transitive chains $A \to B \to C$ once verified under strict disjoint-anchor and multi-hop stress tests.
+
+### 5.3 Where $D^\star$, Triangle Closure Residual, and Portable Embedding Hubs Fit (`Pathway 1` / `iron`)
+- **Pathway placement:** These belong strictly in **Pathway 1 (Geometric Bridge & Embedding Portability Layer)** — **never** inside Plane-1 exact `.hcube` key-value lookups (`tid_u32` cartridges are already lossless and model-agnostic without Procrustes).
+- **Economic & architectural rule for `iron`:** Raw text embeddings are a `< 1¢ / 1M` token commodity, while long-context agentic prefill burns compute-bound FLOPs and bloats memory-bandwidth-bound KV decode. Therefore:
+  1. **Never hard-bind `iron` to one embedding vendor.** Store one lightweight Procrustes / Polar-Geodesic map $R_k: E_k \leftrightarrow Z^*$ ($O(N)$ maps to one canonical hub) so user memory/document vector stores migrate across OpenAI, Gemini, `EmbeddingGemma`, or local BGE/Nomic checkpoints with `97%–99.7%` retrieval retention and zero full-vault re-embedding.
+  2. **Intrinsic Alignment Dimension ($D^\star \approx 63\text{–}134$):** During Pathway 1 calibration, sweep PCA rank $r$ on a validation split to find the model pair's intrinsic alignment dimension $D^\star$ (truncating high-frequency encoder-specific tail noise improves cross-family retrieval and cuts bridge matrix storage by `4×–12×`).
+  3. **Triangle Closure Residual (Automated CI Health Gate):** Whenever `iron` onboards a new encoder $C$ into a hub alongside existing encoders $A, B$, compute the cycle consistency error:
+     $$\varepsilon_{\triangle}(A, B, C) = \frac{\| R_{AB} R_{BC} R_{CA} - I_r \|_F}{\sqrt{r}}$$
+     A low $\varepsilon_{\triangle}$ certifies geometric consistency with the hub; a spike immediately catches tokenization bugs, BOS/sink collisions, or modality mismatch before deployment.
+
+### 5.4 `.hcube` Cartridge Economics & Practical Creation Playbook
+Pre-compiling persistent context into **`116 KB` `.hcube` cartridges on CPU (`2.82M tok/s`)** eliminates both long-context prefill FLOPs and KV-cache decode bloat while keeping **`0.000000` dormant KL** on unrelated queries.
+
+**What belongs where — Cartridge Design Decision Matrix:**
+
+| Use Case | Plane 1 Exact `.hcube` ZSD (`tid_u32`, `10 B/slot`) | Plane 2 Semantic Front-Door (`BM25+Char4` / `Laya` / Portable Hub) | Why / Gotcha to Avoid |
+|---|---|---|---|
+| **Codebases** *(proven `100%` EM on 41 `.py` files)* | AST symbol table `(file::symbol → exact signature, constants, return types, body)` | Fuzzy query → candidate `file::symbol` IDs | Compile via `tree-sitter` + `CellLogMonoid`; incremental `< 5 ms` updates on `git diff`. |
+| **Tool Calls & API Contracts** | Exact schemas `(tool::arg_spec, endpoint, auth_scope, error_code → verbatim JSON/flags)` | Fast intent/tool classifier (`Laya` / `EmbeddingGemma`) selects tool ID | Cuts system-prompt tool-schema bloat (`5K–30K` tokens → `0` prefill tokens) with zero hallucinated flag names. |
+| **Language Rulesets & Org Policies** | Structured invariants `(lang::version::rule_id → exact syntax, migration diff, banned pattern)` | Retrieve relevant `rule_id`s from current file imports/AST + user task | Prevents API/version drift (e.g., Rust/Zig/Swift breaking changes); remember `.hcube` injects exact recall, while the base LLM supplies multi-step reasoning. |
+| **Documents & User Memories** | Structured facts, preferences, entities, state ledgers with `REVERT`/`DELTA` history (`user::pref`, `doc::id::key_facts`) | Vendor-portable embedding hub + BM25 over doc chunks/summaries | **Anti-pattern:** Never hash raw unindexed prose into Plane-1 keys (`Q_proj → FNV1a` gets `0.0%` OOD). Use Plane 2 for paraphrase lookup → trigger Plane 1 for exact values/summaries. |
+
+**5-Step Playbook for Compiling an Effective `.hcube` Cartridge:**
+1. **Normalize into Typed `(domain, scope, key) → canonical_value` Records:** Keep keys deterministic and hierarchical (`code::module::fn`, `tool::stripe::create_charge`, `rule::rust_2024::async_trait`, `mem::entity::attr`). Use `CellLogMonoid` for mutable/versioned records so `UPDATE`, `DELTA`, and `REVERT` compose associatively without recomputing from scratch.
+2. **Keep Values Crisp + Always Append `EOS`:** Store exact target spans (signatures, JSON schemas, canonical summaries, exact constants) with `tok.eos_token_id` at terminal slot `step = L` (stopping on `EOS` or `"\n"`). Prefer `tid_u32` storage (`10 B/slot`) so the `.hcube` binary is **100% model-agnostic on disk** until mounted onto a recipient's `zsd_profile.json`.
+3. **Compile the Companion Plane-2 Router Index:** Build the lightweight CPU `BM25 + Char-4gram` + optional portable-hub embedding table mapping fuzzy natural-language queries to the cartridge's exact `(scope, key)` handles.
+4. **Enforce the `PresenceIdx` Hard Gate + Dormant Audit:** Verify `0.000000` KL divergence on `S3b_v2` off-task prompts and `0%` decoy leakage on `S7b_v2` negation/hypothetical traps before shipping the cartridge.
+5. **Version & Stack Orthogonally:** Assign distinct `16-bit` namespace tags so `iron.merge([RepoCode, LangRules, ToolSchemas, UserMem])` stacks multiple cartridges in $O(1)$ with zero collision and `< 1 µs` unmount.
+
+### 5.5 Research Track to Expand On: Pre-Loop `K = 4–8` Multi-Slot Multimodal Bus (`@latakian_`)
+- **Core observation to expand:** On frozen looped transformer `Inkling-2-Mini`, patching **`K = 4–8` placeholder token slots at `L5` right before the recurrent middle loop** recovered `91%` of oracle text logit margin from frozen audio encoders (`AST`, purely self-supervised `WavLM`, `Whisper`) via a single closed-form linear map—whereas **`K = 1` failed (`+0.08`)** and **post-loop injection failed (`0.00`)**.
+- **Why this matters for `butter` & `iron`:**
+  - Single-token injection forces an entire acoustic/visual frame through an information bottleneck that cannot hold multi-attribute structure (temporal order, pitch, speaker, content simultaneously).
+  - Expanding our audio (`Whisper-large-v3-turbo`, `Parakeet-v3` FastConformer → `Qwen3.5` / `Inkling-2-Mini`) and vision (`DINOv3` / `SigLIP-2` → LLM) bridges from `K = 1` to **`K = 4–8` pre-middle / pre-loop slots** combined with **Global Polar-Geodesic $T(\gamma)$** and **`nl_bos` sink protection** is a prime low-cost pathway for zero-backprop multimodal ingestion in `butter`!
+  - Open experiment questions: (a) optimal `K` as a function of clip duration / image patch complexity (`K ∈ {1, 2, 4, 8, 16}`), (b) whether non-looped hybrids (`Qwen3.5` GDN / `Gemma 4` SWA) show the same `K = 4–8` phase transition at depth `~20%` as looped `Inkling-2-Mini` at `L5`, and (c) whether our **R-GDN-4D / looped ONN** middle stack acts as an even cleaner multimodal refinement bus!
+
+
+

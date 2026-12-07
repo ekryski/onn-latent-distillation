@@ -181,12 +181,75 @@ theorem intrinsicSL_jacobian_transpose (μ γ_leak ω β : ℝ) (p v w : ℝ × 
   simp only [dIntrinsicSLApply]
   ring
 
-/-- Theorem 9 (Counterexample to F3): With `γ_leak = 0, μ = -0.05, ω = 0` and
-    coupling `0.70 * I`, linear radial growth at 0 is `+0.65 > 0` (supercritical, not subcritical). -/
-theorem bifurcation_counterexample_F3 :
-    let μ : ℝ := -0.05
-    let ρ : ℝ := 0.70
-    μ + ρ = 0.65 ∧ (0 : ℝ) < μ + ρ := by
+/-- Theorem 9 (Real Fréchet-Derivative Counterexample to F3):
+    For the coupled Stuart-Landau field `F(p) = intrinsicSL (-0.05) 0 0 β p + 0.70 • phi2 p`
+    at the origin `p = (0, 0)`, its exact Fréchet derivative equals `(+0.65) • I`
+    (strictly positive radial eigenvalue `+0.65 > 0`, proving the origin is supercritical/unstable
+    despite `μ = -0.05 < 0`!). -/
+theorem bifurcation_counterexample_F3 (β : ℝ) :
+    HasFDerivAt
+      (fun p : ℝ × ℝ => intrinsicSL (-0.05) 0 0 β p + (0.70 : ℝ) • phi2 p)
+      ((0.65 : ℝ) • ContinuousLinearMap.id ℝ (ℝ × ℝ))
+      (0, 0) ∧ (0 : ℝ) < 0.65 := by
+  refine ⟨?_, by norm_num⟩
+  have h1 := intrinsicSL_hasFDerivAt (-0.05) 0 0 β (0, 0)
+  have h2 := (phi2_hasFDerivAt (0, 0)).const_smul (0.70 : ℝ)
+  have hsum := h1.add h2
+  convert hsum using 1
+  apply ContinuousLinearMap.ext
+  intro v
+  apply Prod.ext <;>
+    simp [dIntrinsicSLCLM, dIntrinsicSLLinear, dIntrinsicSLApply, dphi2CLM, dphi2Linear, dphi2Apply] <;>
+    ring
+
+/-- Theorem 8b (Global Coupled Contractivity under `‖W‖_op ≤ c < m₀`):
+    For ANY real Hilbert space `E`, ANY strongly dissipative intrinsic field `F_int` with modulus `-m₀`,
+    ANY 1-Lipschitz nonlinearity `φ : E → E`, and ANY bounded coupling operator `W : E →L[ℝ] E`
+    with `‖W‖ ≤ c < m₀`, the driven coupled field `F(s) = F_int(s) + W(φ(s)) + x` is globally
+    strictly dissipative with modulus `-(m₀ - c) < 0` and therefore has AT MOST ONE equilibrium. -/
+theorem coupled_dissipative_of_op_norm_lt_leak
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (F_int : E → E) (φ : E → E) (W : E →L[ℝ] E) (x : E)
+    (m₀ c : ℝ) (hc : c < m₀)
+    (hint : ∀ s₁ s₂, inner ℝ (F_int s₁ - F_int s₂) (s₁ - s₂) ≤ -m₀ * ‖s₁ - s₂‖ ^ 2)
+    (hφ : ∀ s₁ s₂, ‖φ s₁ - φ s₂‖ ≤ ‖s₁ - s₂‖)
+    (hW : ‖W‖ ≤ c) :
+    (0 < m₀ - c) ∧
+    (∀ s₁ s₂,
+      inner ℝ ((F_int s₁ + W (φ s₁) + x) - (F_int s₂ + W (φ s₂) + x)) (s₁ - s₂) ≤
+        -(m₀ - c) * ‖s₁ - s₂‖ ^ 2) := by
+  refine ⟨sub_pos.mpr hc, fun s₁ s₂ => ?_⟩
+  have hdiff : (F_int s₁ + W (φ s₁) + x) - (F_int s₂ + W (φ s₂) + x) =
+      (F_int s₁ - F_int s₂) + W (φ s₁ - φ s₂) := by
+    rw [map_sub]; abel
+  rw [hdiff, inner_add_left]
+  have h1 := hint s₁ s₂
+  have hcs : inner ℝ (W (φ s₁ - φ s₂)) (s₁ - s₂) ≤ ‖W (φ s₁ - φ s₂)‖ * ‖s₁ - s₂‖ :=
+    real_inner_le_norm _ _
+  have hwn : ‖W (φ s₁ - φ s₂)‖ ≤ c * ‖s₁ - s₂‖ := by
+    calc ‖W (φ s₁ - φ s₂)‖
+        ≤ ‖W‖ * ‖φ s₁ - φ s₂‖ := W.le_opNorm _
+      _ ≤ c * ‖φ s₁ - φ s₂‖ := mul_le_mul_of_nonneg_right hW (norm_nonneg _)
+      _ ≤ c * ‖s₁ - s₂‖ := mul_le_mul_of_nonneg_left (hφ s₁ s₂) (le_trans (norm_nonneg W) hW)
+  have h2 : inner ℝ (W (φ s₁ - φ s₂)) (s₁ - s₂) ≤ c * ‖s₁ - s₂‖ ^ 2 := by
+    calc inner ℝ (W (φ s₁ - φ s₂)) (s₁ - s₂)
+        ≤ ‖W (φ s₁ - φ s₂)‖ * ‖s₁ - s₂‖ := hcs
+      _ ≤ (c * ‖s₁ - s₂‖) * ‖s₁ - s₂‖ := mul_le_mul_of_nonneg_right hwn (norm_nonneg _)
+      _ = c * ‖s₁ - s₂‖ ^ 2 := by ring
+  nlinarith
+
+/-- Theorem 8c (Counterexample proving `sym_log_norm(W) ≤ 0` is NOT sufficient for nonlinear `W D_φ`):
+    Take skew-symmetric `W = [[0, 10], [-10, 0]]` (`sym(W) = 0`, so `λ_max(sym(W)) = 0`),
+    positive diagonal `D_φ = diag(1, 0.1)`, and `v = (1, -1)`.
+    Then `v^T W v = 0` yet `v^T (W D_φ) v = +9 > 0` (Rayleigh quotient `+4.5 > 0`),
+    proving why global contractivity requires `‖W‖_op < m₀`, NOT `λ_max(sym(W)) < m₀`! -/
+theorem skew_W_nonlinear_destabilizes :
+    let Wv : (ℝ × ℝ) → (ℝ × ℝ) := fun u => (10 * u.2, -10 * u.1)
+    let Dphi : (ℝ × ℝ) → (ℝ × ℝ) := fun u => (1 * u.1, (1 / 10 : ℝ) * u.2)
+    let v : ℝ × ℝ := (1, -1)
+    (v.1 * (Wv v).1 + v.2 * (Wv v).2 = 0) ∧
+    (v.1 * (Wv (Dphi v)).1 + v.2 * (Wv (Dphi v)).2 = 9) ∧
+    ((9 : ℝ) / (v.1 ^ 2 + v.2 ^ 2) = 9 / 2) := by
   norm_num
 
 /-- Theorem 10 (Certifies F8): If `ω ≠ 0`, the uncoupled undriven Stuart-Landau oscillator

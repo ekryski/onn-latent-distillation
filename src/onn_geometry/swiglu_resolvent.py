@@ -16,7 +16,10 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-CHI_C = 0.96025  # batter zero-parameter coherence constant (~0.679 * sqrt(2))
+# Empirical Stage-1 ~1/sqrt(d) random-projection screening pre-filter (inherited as 0.96025
+# for compatibility with prior runs; NOT a physical BKT phase-transition constant!).
+# Safe head certification ALWAYS requires mandatory multi-domain zero-ablation (see Doc 09).
+CHI_C = 0.96025
 HeadSpecies = Literal["ZSD", "Sink-Dead", "Live-Negative", "Live-Positive"]
 
 
