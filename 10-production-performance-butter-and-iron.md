@@ -210,7 +210,64 @@ To support LoRA-like hot-swappable domain cartridges (verified in [`code_hyperst
 4. **Why Keep CPU Symbolic/Lexical Routing (Not Neural `Q_proj → Hash`) in Production:**
    - Proven in [`all_in_zsd_head_comparison_receipt.json`](proofs/all_in_zsd_head_comparison_receipt.json) and documented in Doc `09` Section 7: deterministic CPU routing delivers `100%` unseen OOD generalization, exact `REVERT`/`DELTA`/quarantine, provable `0.000000` KL, and `2.82M tok/s` ingest without GPU prefill over evicted tokens. Reserve in-head neural `48D` SimHash (`Arm 3` on a dedicated second ZSD head) strictly for deployments that already GPU-prefill evicted chunks and need zero-parser neural semantic matching.
 5. **Deep-Dive `.hcube` Math, Chained Document Embeddings, & CPU/GPU/ANE Kernel Blueprints:**
-   - See standalone playbook [`13-hypercube-cartridges-math-design-and-kernels.md`](13-hypercube-cartridges-math-design-and-kernels.md) and [`proofs/bm25_routed_hcube_and_chained_embeddings_receipt.json`](proofs/bm25_routed_hcube_and_chained_embeddings_receipt.json) (`sha256=59aa7794cfefb8bb`) for: (a) raw `BM25` decoy collapse vs `.hcube` on `S7b_v2`, (b) `Hybrid (BM25 + 1-bit 384D Emb)` fuzzy routing into `.hcube` (`87.5%` verbatim on `Inkling-2-Mini`, `0%` off-task FPR), (c) 3-hop chained document embeddings (`1-bit 384D` `48 B/doc` Hop 0 → exact `48-bit` `.hcube` links → ZSD readout), (d) **pre-softcap** `alpha` margin calibration for softcapped models (`Gemma 2/3/4`), and (e) full Rust NEON/AVX-512, Metal, Triton/CUDA, and Apple Neural Engine (ANE CoreML embedder) kernel designs.
+   - See standalone playbook [`13-hypercube-cartridges-math-design-and-kernels.md`](13-hypercube-cartridges-math-design-and-kernels.md) and [`proofs/bm25_routed_hcube_and_chained_embeddings_receipt.json`](proofs/bm25_routed_hcube_and_chained_embeddings_receipt.json) (`sha256=59aa7794cfefb8bb`) for: (a) raw `BM25` decoy collapse vs `.hcube` on `S7b_v2`, (b) `Hybrid (BM25 + 1-bit 384D Emb)` fuzzy routing into `.hcube` (`87.5%` verbatim on `Inkling-2-Mini`, `0%` off-task FPR), (c) 3-hop chained document embeddings (`1-bit 384D` `48 B/doc` Hop 0 → exact `48-bit` `.hcube` links → ZSD readout), (d) **pre-softcap** `alpha` margin calibration (using punctuation-bearing calibration probes like `ingest_chunks` on softcapped models such as `Gemma 2/3/4`), and (e) full Rust NEON/AVX-512, Metal, Triton/CUDA, and Apple Neural Engine (ANE CoreML embedder) kernel designs.
+
+### 4.7 `10M+` Arbitrary Context Scaling (`128-bit` Keys), `[2048, 4096]` Sawtooth Peak Window, & `L1 / L2 / L3 / L4` Cache Hierarchy
+
+Empirically verified end-to-end across **`10,437,737` real BPE tokens** (`4,883 × 2,048` exact strides, `69,097` WikiText-2 paragraphs) in [`src/onn_geometry/exp_128bit_10m_2048batch_l1_l4.py`](src/onn_geometry/exp_128bit_10m_2048batch_l1_l4.py) → [`proofs/hcube_128bit_10m_2048batch_l1_l4_receipt.json`](proofs/hcube_128bit_10m_2048batch_l1_l4_receipt.json) (`sha256=a7b6e75a172063c3`).
+
+#### A. Three Mandatory Scaling Knobs for `1M → 10M+` Contexts
+1. **Default Production Key Width = `128-bit` (`60b blake2b(scope) || 60b blake2b(key) || 8b step`, `2 × uint64 = 16 B` key + `4 B` `tid` = `20 B/slot`):**
+   - Live empirical collision benchmark on `N` distinct entities sharing 4 attributes (`attr_0..attr_3`):
+     | Unique Facts (`N`) | `48-bit` (`20+20+8`) Scope / Pair Collisions | `64-bit` (`28+28+8`) Scope / Pair Collisions | **`128-bit` (`60+60+8`) Scope / Pair Collisions** |
+     |---:|---:|---:|---:|
+     | `10,000` | `16` / `0` | `0` / `0` | **`0` / `0`** |
+     | `50,000` | `1,172` / `200` | `8` / `1` | **`0` / `0`** |
+     | `100,000` | `3,406` / `1,044` | `26` / `3` | **`0` / `0`** |
+     | **`250,000`** | **`24,414` / `6,686`** *(silent overwrites!)* | **`133` / `31`** | **`0` / `0`** |
+   - **Bonus:** A `128-bit` key fits inside **1 single `128-bit` ARM NEON register** (`veorq_u8 + vcntq_u8`), holds **`0.9991` softmax peak** even at **`10,000,000` dense slots (`152.6 MB`)** against 20 adversarial 1-bit decoys (`~0.71 ms` est. 1-core Rust NEON at `1M` slots, `~7.14 ms` at `10M`; `< 0.1 µs` via `O(1)` RobinHood presence gate), and pushes background separation from $e^{240} \to e^{640}$.
+2. **Hierarchical Chained `.hcube` Trees for Unstructured `10M`-Token Prose:**
+   - Partition long streams into `~256` chapters (`~40K` tokens/chapter) with a **Level-0 Chapter Inverted Index / `1-bit` Summary Table → exact `128-bit` pointers → Level-1 Paragraph `BM25+Char4gram` + `1-bit 384D`**.
+   - Verified over **`10.44M` tokens (`69,097` paragraphs):** `Chap R@4 = 100.0%`, `Para R@1 = 90.6%`, **`Para R@2 = 93.8%`**, feeding L1 to hit **`90.6%` (`Gemma 4 E4B`)** and **`87.5%` (`Inkling-2-Mini`)** live `S5_v2` EM out of `10.44M` tokens!
+3. **Two-Tier Async Indexing (`< 1 s` Ready + Background ANE Embeddings):**
+   - **Tier 1 (Immediate, Synchronous):** CPU `CellLogMonoid` + `QuarantinePlane` + Chapter `BM25` ingests **`10,437,737` tokens in `0.63 s` single-core Python (`16.63M tok/s`)** with bit-exact associative SHA-256 invariance (`2048 == 4096 == Parallel-8c`, `9b21732e997f3927`) — ready for exact queries in under 1 second!
+   - **Tier 2 (Asynchronous Background):** Stream `1-bit 384D` (`48 B/chunk`) semantic embeddings on ANE (`< 1W` in `butter`) or spare GPU batch (`iron`) for zero-overlap paraphrases, or mount pre-compiled `.hcube` packs directly from disk.
+
+#### B. The 4-Tier `L1 / L2 / L3 / L4` Hierarchical Memory Cache Architecture (`butter` & `iron`)
+
+| Cache Tier | What Lives Here | Storage & Hardware Plane | Eviction / Ranking Policy | Verified `10.44M` Live Performance |
+|---|---|---|---|---|
+| **L1 — Active GPU Window** | System prompt (`<bos>` + sinks pinned) + recent conversation + injected L2/L4 prose snippets | **GPU Live KV Cache (`[2048, 4096]` Sawtooth)** | Evict oldest `2048` tokens when buffer hits `4096` (keep `0..3` sinks) | Pinned in peak decode band (`52.6–56.4 tok/s` Gemma 4; peak `21.3 tok/s` @ `4K` Inkling-2) |
+| **L2 — Longer Session Context** | Evicted `10M+` session history: exact `SET`/`DELTA`/`REVERT` cells + hierarchical prose chapters | **CPU Rust / Unified Mem `128-bit` `.hcube` (`20 B/slot`)** + Chapter Inverted Index | Lossless associative `CellLogMonoid` + `QuarantinePlane` (`0%` decoy); 2-level chapter→para prose lookup | **`100.0%`** (`Inkling-2`) / **`96.9%`** (`Gemma 4 E4B`) 32 needles across **`9.29M`-tok span** (`0%` decoy); **`87.5%–90.6%`** `10M` `S5_v2` |
+| **L3 — Context-Tied Documents & Code** | Mounted `repo.hcube` (AST + call graph) & `docs.hcube` (SOPs, specs, PDFs tied to active task) | **ANE Embedder → CPU NEON `1-bit 384D` (`48 B/doc`) Hop 0 → `128-bit` exact links → GPU ZSD** | Hot-swappable per task/request (`0.11–0.17 ms` mount); associative `L2 ⊕ L3 ⊕ L4` (`0` collisions) | **`83.33%`** 3-hop verbatim strict EM on **BOTH** models (`10/10` Hop-0 hits emitted verbatim, `0%` decoy) |
+| **L4 — Temporal-Decay & Pinned Episodic Memory** | Cross-session preferences, architecture decisions, & pinned permanent policies | **CPU NEON `1-bit 384D` + `BM25` → `128-bit` `.hcube` ZSD** | **Relevance-Gated Additive ACT-R + Pinning** (below!) — **NEVER** raw `rel * exp(-λ Δt)`! | **`100.0%` (`12/12`)** strict ZSD EM on **BOTH** models vs `25.0%` naive (`λ=0`) & `75.0%` unpinned decay (`0%` decoy) |
+
+- **Mandatory L4 Ranking Formula (Empirically Proven Against Three Failure Modes):**
+  - *Anti-pattern 1 (`Naive Relevance Only, λ = 0`):* Scored **`25.0%`** because stale `150-day`-old verbatim memories outscored fresher updates.
+  - *Anti-pattern 2 (`Unbounded Multiplicative Decay, rel * exp(-λ Δt)`):* Scored **`50.0%`** because unrelated brand-new or pinned memories hijacked unrelated queries.
+  - *Anti-pattern 3 (`Gated Decay Without Pinning`):* Scored **`75.0%`** — fixed all 9 temporal updates but **forgot all 3 pinned permanent policies**!
+  - **Production L4 Formula (`100.0%` verified):**
+    $$S_{\text{L4}}(q, m, t) = \underbrace{\big(0.65\,\operatorname{sim}_{1\text{b}}(q, m) + 0.35\,\tanh(\text{BM25}/6)\big)}_{\operatorname{rel}_{\text{bal}}(q, m)} \;+\; 0.50 \cdot \mathbb{I}\!\big[\operatorname{sim}_{1\text{b}} \ge \tau_{S3b}\ \lor\ \text{BM25} \ge 4.0\big] \cdot \begin{cases} 1.25 & \text{if } m \text{ is pinned} \\ e^{-\lambda \cdot \Delta t_{\text{days}}} & \text{otherwise } (\lambda = 0.03) \end{cases}$$
+
+#### C. `[2048, 4096]` Sawtooth Window & `1024/2048` Optimal Prefill Batching — Live Metal Measurements
+
+Measured live on Apple Silicon Metal (`hcube_128bit_10m_2048batch_l1_l4_receipt.json`, `sha256=a7b6e75a172063c3`):
+
+| Model (4-bit MLX) | Prefill `256` / `512` / **`1024`** / **`2048`** / `4096` (`tok/s`) | Decode `@512` / **`@2048`** / **`@4096`** / `@8192` / `@16384` (`tok/s`) | `4096 → 2048` Re-Prefill Overhead (`butter` local) |
+|---|---|---|---|
+| **`Gemma 4 E4B`** | `537.5` / `545.9` / **`542.0`** / **`540.9`** / `513.6` *(drops past 2K!)* | `58.2` / **`56.4`** / **`52.6`** / `46.1` / `44.7` *(−23% by 16K!)* | `3.79 s` / 2K dec (`9.15%`) → **`0.0%`** with SWA global ring-buffer! |
+| **`Inkling-2-Mini`** | `271.4` / `303.6` / **`310.0`** / `271.7` / **`331.9`** | `20.5` / `18.2` / **`21.3` (PEAK!)** / `20.9` / `20.4` | `7.54 s` / 2K dec (`6.74%`) → **`0.0%`** with SWA global ring-buffer! |
+
+- **Production Eviction Dispatch Rule for `butter` vs `iron`:**
+  1. **Hybrid GDN / Linear-Attention Models (`Qwen3.5`, `Qwen3.8`, `Qwen4`) & Server `iron` (H100/B200 where `2048` prefill is `~20–40 ms`, `< 0.5%` overhead):** Use **`[2048, 4096]` Sawtooth Stride Re-Prefill** — when live KV hits `4096`, evict oldest `2048` tokens to L2 `.hcube`, reset recurrent GDN state $S_t$, and re-prefill the fresh `2048`-token tail in **one peak-speed `2048` (or `2 × 1024`) batch** (100% exact native RoPE `0..2047` + permanently unsaturated GDN state!).
+  2. **Local Edge `butter` on Native-SWA Models (`Gemma 4`, `Inkling-2`, `GPT-OSS`):** Native SWA layers already slide in hardware; keep global layers inside `[2048, 4096]` using **in-place StreamingLLM sink-preserving ring eviction** (pin positions `0..3`, evict oldest `2048` slots without re-prefill $\to$ **`0.0%` refresh overhead** while staying locked in the `2K–4K` peak decode band!), using `1024/2048` chunked prefill strictly for initial prompt / large L3 document ingestion!
+
+#### D. Complete Live `10.44M`-Token `128-bit` L1–L4 Scorecard (`sha256=a7b6e75a172063c3`)
+
+| Model (MLX 4-bit) | Unified `L2⊕L3⊕L4` Bank (`mount`) | L1 Base (`10M`) | **L2 `10M` 32 Needles (`128b` ZSD)** | **L2 `10M` `S5_v2` (Hier → L1)** | **L3 `128b` 3-Hop Chains** | **L4 Decay+Pin (`vs Naive`)** | `S3b_v2` KL (`10M` Mounted) |
+|---|---|---:|---:|---:|---:|---:|---:|
+| **`Inkling-2-Mini`** | `14,367` slots (`281 KB`, **`0.108 ms`**) | `0.0%` | **`100.0%`** (`32/32`, `0%` decoy, peak `0.9999`) | **`87.5%`** (`28/32`) | **`83.33%`** (`0%` decoy) | **`100.0%`** *(vs `25.0%`)* | **`0.00000000`** |
+| **`Gemma 4 E4B`** | `24,536` slots (`479 KB`, **`0.168 ms`**) | `0.0%` | **`96.88%`** (`31/32`, `0%` decoy, peak `0.9999`) | **`90.62%`** (`29/32`) | **`83.33%`** (`0%` decoy) | **`100.0%`** *(vs `25.0%`)* | **`0.00000000`** |
 
 ---
 
