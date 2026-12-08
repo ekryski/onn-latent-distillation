@@ -158,17 +158,17 @@ Directly proven by [`all_in_zsd_head_comparison_receipt.json`](proofs/all_in_zsd
 
 ### 4.5 Hot-Swappable `.hcube` Cartridge Lifecycle ABI
 To support LoRA-like hot-swappable domain cartridges (verified in [`code_hyperstate_cartridge_receipt.json`](proofs/code_hyperstate_cartridge_receipt.json): `41` Python files compiled in `546 ms` with **zero gradient steps**, mounted in `2.6 ms`, hot-swapped in `0.66 ms`, associatively merged `Code ⊕ Ops` with `0` collisions, unmounted in `4.7 µs` with `0.000000` logit diff):
-- **Standardize the `.hcube` binary container in `iron`:**
+- **Standardize the `.hcube` v2 binary container in `iron` & `butter` (`128-bit` default — zero collisions at `10M+` scale; see Section 4.7):**
   ```text
-  [Header: magic="HCUB", version=1, domain_tag, n_slots, key_bits=48, v_mode={tid_u32 | int4_preproj}, monoid_sha256]
-  [KeyTable:   uint64[n_slots]]          // 48-bit Hypercube key + 16-bit cartridge_id
-  [ValueTable: uint32[n_slots]]          // OR int4[n_slots, k*d_head] + fp16[n_slots] scales
-  [PresenceIdx: RobinHoodHashSet<u64>]   // O(1) exact gate guaranteeing 0.000000 dormant KL
+  [Header: magic="HCUB", version=2, domain_tag, cartridge_id_u16, n_slots, key_bits=128, v_mode={tid_u32 | int4_preproj}, monoid_sha256]
+  [KeyTable:   uint64[n_slots, 2]]       // 128-bit Hypercube key (60b blake2b(scope) || 60b blake2b(key) || 8b step; 16 B/slot)
+  [ValueTable: uint32[n_slots]]          // 4 B/slot -> 20 B/slot total (OR int4[n_slots, k*d_head] + fp16[n_slots] scales)
+  [PresenceIdx: RobinHoodHashSet<u128>]  // O(1) exact gate guaranteeing 0.000000 dormant KL
   [CellLogDelta: optional serialized CellLogMonoid] // Enables associative incremental git-diff updates!
   ```
 - **Runtime Engine Operations:**
-  - `iron.mount(slot_id, cartridge_ptr)` — `< 0.1 ms` GPU pointer bind; zero model reload, zero weight mutation, multi-tenant safe (per-request cartridge pointer in continuous batching!).
-  - `iron.merge([cart_a, cart_b])` — O(1) slice concatenation in orthogonal `2^40` key space (`0` cross-domain interference; supports stacking `RepoCode ⊕ OrgDocs ⊕ SessionState` simultaneously!).
+  - `iron.mount(slot_id, cartridge_ptr)` — `< 0.1–0.18 ms` GPU pointer bind; zero model reload, zero weight mutation, multi-tenant safe (per-request cartridge pointer in continuous batching!).
+  - `iron.merge([cart_a, cart_b])` — O(1) slice concatenation in orthogonal `2^120` key space (`0` cross-domain interference even at `10M+` facts; supports stacking `L2 Session ⊕ L3 RepoCode/OrgDocs ⊕ L4 Episodic` simultaneously!).
   - `iron.apply_diff(cart, changed_files)` — incremental AST / `CellLogMonoid` re-index on `git diff` / file save (`< 5 ms` per edited file!).
   - `iron.unmount(slot_id)` — `< 1 µs` pointer clear; bit-exact `0.000000` logit restoration.
 
@@ -188,14 +188,14 @@ To support LoRA-like hot-swappable domain cartridges (verified in [`code_hyperst
 
 #### Concrete Implementation Checklist for **`butter`** (Local Edge: Rust + Metal + MLX)
 1. **Shared Rust Core Crate (`hcube-core`, zero GPU dependency):**
-   - `CellLogMonoid` + `QuarantinePlane` streaming ingestor (`> 2.8M tok/s`), lock-free associative chunk merge, and `fnv1a_20bit` `uint64` key packer.
-   - `tree-sitter` incremental AST compiler for Code `.hcube` cartridges (`< 5 ms` per saved file diff; `~10 B/slot` compact `uint32 tid` binary container).
-   - Deduplicated CPU BM25 + Char-4gram sentence index (`< 0.08 ms` in Rust) serving unstructured prose fallback when the active query misses the O(1) presence index.
-   - Exact O(1) presence gate (`evicted_len == 0` OR key miss → zero GPU dispatch, provable `0.000000` KL).
+   - `CellLogMonoid` + `QuarantinePlane` streaming ingestor (`> 16M tok/s` verified on `10.44M` tokens), lock-free associative chunk merge, and `blake2b_60bit` `u128` (`2 × uint64`) key packer (`0` collisions at `250K+` entities; single ARM NEON `veorq_u8 + vcntq_u8` register!).
+   - `tree-sitter` incremental AST compiler for Code `.hcube` cartridges (`< 5 ms` per saved file diff; `20 B/slot` compact `128-bit` + `uint32 tid` binary container).
+   - Deduplicated CPU BM25 + Char-4gram sentence index (`< 0.08 ms` in Rust) + `1-bit 384D` (`48 B/doc`) NEON XOR-popcount scanner serving unstructured prose fallback and L3/L4 routing.
+   - Exact O(1) `RobinHoodHashSet<u128>` presence gate (`evicted_len == 0` OR key miss → zero GPU dispatch, provable `0.000000` KL).
 2. **Metal / MLX Runtime Integration (`butter-metal` / `mlx-lm`):**
-   - **Zero-copy unified-memory cartridge mount:** `.hcube` `KeyTable` (`uint64[]`) and `ValueTable` (`uint32[]` or `int4`) live directly in Apple Silicon unified memory (`0.11–0.18 ms` mount already verified live in MLX on 4B–27B models!).
+   - **Zero-copy unified-memory cartridge mount:** `.hcube` `KeyTable` (`uint64[N, 2]` / `u128[]`) and `ValueTable` (`uint32[]` or `int4`) live directly in Apple Silicon unified memory (`0.108–0.168 ms` mount verified live in MLX on `14K–24K` `128-bit` slots!).
    - **Quantized-weight native onboarding:** Compute `W_pinv` once from `mx.dequantize(o_proj)` and `W_U` rows from `mx.dequantize(lm_head)` — proven fully compatible with **4-bit affine, MXFP4, Q8, NVFP4, and MXFP8** backbones without ever dequantizing the full model!
-   - **Fused Metal ZSD Kernel:** Single Metal compute shader running `48 - 2 * popcount(K_u64 ^ q_u64)` across threadgroups + single-row winner gather + additive scatter into either `o_proj` ZSD head slices (Qwen3.5/3.8, GPT-OSS, Inkling-2) or post-PAN / post-HC-mixer residual lane (Gemma 4, Qwen4).
+   - **Fused Metal ZSD Kernel:** Single Metal compute shader running `128 - 2 * (popcount(K_hi ^ q_hi) + popcount(K_lo ^ q_lo))` across threadgroups + single-row winner gather + additive scatter into either `o_proj` ZSD head slices (Qwen3.5/3.8, GPT-OSS, Inkling-2) or post-PAN / post-HC-mixer residual lane (Gemma 4, Qwen4).
    - **Disk-backed mmap PLE / expert streaming pattern (for 35B+ edge models):** Keep multi-GB n-gram embedding tables (`Qwen4` 41 GB PLE) OS-mmapped with `unique()` row deduplication so 35B–55B MoEs run comfortably in `~22 GB` on 64 GB Macs.
 
 #### Concrete Implementation Checklist for **`iron`** (Server: CUDA / Triton / Continuous Batching)
@@ -203,10 +203,10 @@ To support LoRA-like hot-swappable domain cartridges (verified in [`code_hyperst
    - Runs the 40×-accelerated `TapReplay` 8-domain ZSD zero-ablation probe, measures `||h_res||_2`, auto-calibrates dimensionless `alpha ∈ [0.6, 8.0]` and `stop_tid` (`EOS` vs `"\n"`), verifies `0.000000` dormant KL and `>= 95%` probe recall, and signs `zsd_profile.json` + cached `W_pinv` (`bf16`/`fp32`).
    - Automatically selects topology dispatch flag (`IN_OPROJ_POST_GATE` | `POST_PAN_ADDITIVE` | `POST_HC_MIXER_ADDITIVE`) from model config.
 2. **Fused Triton / CUDA Kernel (`hcube_zsd_decode_kernel`):**
-   - **Batched multi-tenant pointer table:** Continuous batching passes a `uint64* cart_k_ptrs[B]`, `uint32* cart_v_ptrs[B]`, `uint64 q_keys[B]`, and `uint8 active_mask[B]` per sequence in the batch. Sequences with `active_mask[b] == 0` early-exit in 1 warp instruction (`0.000000` KL, zero bandwidth!).
-   - Active sequences execute `__popcll(K[i] ^ q)` in L2/SRAM (`< 15 µs` even at `262K` slots!), gather only the winning `tid` (or `int4` `V` row), project lazily via cached `W_pinv`, and accumulate directly into the target ZSD head / post-norm residual tile.
+   - **Batched multi-tenant pointer table:** Continuous batching passes a `uint64* cart_k_ptrs[B]` (`[n_slots, 2]` `128-bit` keys), `uint32* cart_v_ptrs[B]`, `uint64 q_keys[B, 2]`, and `uint8 active_mask[B]` per sequence in the batch. Sequences with `active_mask[b] == 0` early-exit in 1 warp instruction (`0.000000` KL, zero bandwidth!).
+   - Active sequences execute `__popcll(K_hi[i] ^ q_hi) + __popcll(K_lo[i] ^ q_lo)` in L2/SRAM (`< 20 µs` even at `262K` slots; or direct `O(1)` `win_tid` pass-through `< 5 µs`), gather only the winning `tid` (or `int4` `V` row), project lazily via cached `W_pinv`, and accumulate directly into the target ZSD head / post-norm residual tile.
 3. **Multi-Tenant Cartridge Pool & Security Boundary:**
-   - Because query presence gating and cartridge routing run deterministically in Rust/CPU before GPU dispatch, tenant A can NEVER attend to tenant B's `.hcube` (hard pointer isolation + RBAC check on `mount()`), and `iron.merge([org_code, team_docs, session_state])` composes multiple `.hcube` cartridges per request in `< 0.1 ms` with zero cross-cartridge interference in `2^40` key space.
+   - Because query presence gating and cartridge routing run deterministically in Rust/CPU before GPU dispatch, tenant A can NEVER attend to tenant B's `.hcube` (hard pointer isolation + RBAC check on `mount()`), and `iron.merge([org_code, team_docs, session_state, episodic_l4])` composes multiple `.hcube` cartridges per request in `< 0.17 ms` with zero cross-cartridge interference in `2^120` key space.
 4. **Why Keep CPU Symbolic/Lexical Routing (Not Neural `Q_proj → Hash`) in Production:**
    - Proven in [`all_in_zsd_head_comparison_receipt.json`](proofs/all_in_zsd_head_comparison_receipt.json) and documented in Doc `09` Section 7: deterministic CPU routing delivers `100%` unseen OOD generalization, exact `REVERT`/`DELTA`/quarantine, provable `0.000000` KL, and `2.82M tok/s` ingest without GPU prefill over evicted tokens. Reserve in-head neural `48D` SimHash (`Arm 3` on a dedicated second ZSD head) strictly for deployments that already GPU-prefill evicted chunks and need zero-parser neural semantic matching.
 5. **Deep-Dive `.hcube` Math, Chained Document Embeddings, & CPU/GPU/ANE Kernel Blueprints:**
@@ -268,6 +268,23 @@ Measured live on Apple Silicon Metal (`hcube_128bit_10m_2048batch_l1_l4_receipt.
 |---|---|---:|---:|---:|---:|---:|---:|
 | **`Inkling-2-Mini`** | `14,367` slots (`281 KB`, **`0.108 ms`**) | `0.0%` | **`100.0%`** (`32/32`, `0%` decoy, peak `0.9999`) | **`87.5%`** (`28/32`) | **`83.33%`** (`0%` decoy) | **`100.0%`** *(vs `25.0%`)* | **`0.00000000`** |
 | **`Gemma 4 E4B`** | `24,536` slots (`479 KB`, **`0.168 ms`**) | `0.0%` | **`96.88%`** (`31/32`, `0%` decoy, peak `0.9999`) | **`90.62%`** (`29/32`) | **`83.33%`** (`0%` decoy) | **`100.0%`** *(vs `25.0%`)* | **`0.00000000`** |
+
+### 4.8 Unified `CachePool` & Native MLA Support (`DeepSeek-V2 / V3 / V4`) in `butter` & `iron`
+
+Because both `butter` and `iron` serve **MLA** models (including **DeepSeek-V4**) alongside GQA, SWA, and GDN/SSM hybrids, apply three hard architectural rules (audited against `huggingface/transformers#50801`):
+
+1. **Adopt the Unified `CachePool` Slab Allocator (`butter` & `iron`):**
+   - Pre-allocate **one unified raw-byte memory pool** sliced into fixed-size chunks (`sectors`) and hand slices to heterogeneous per-layer allocators sharing the same pool with zero inter-family fragmentation:
+     - `FullAttentionAllocator` (standard K/V pages for GQA global layers)
+     - `SlidingWindowAllocator` (fixed ring-buffer pages for SWA layers like `Gemma 4` / `GPT-OSS`)
+     - `MLALatentAllocator` (1 packed row per token storing `[c_KV | k_rot]` side by side — e.g., `512 + 64 = 576` elements/token/layer on V3-class MLA, `~3.5×` smaller than 8-head GQA; note `57×` headlines only compare against 2017 128-head MHA)
+     - `RecurrentStateAllocator` (fixed $O(1)$ matrix state slabs for GDN / Mamba-2 / ONN layers)
+2. **NEVER Copy Naïve Decode-Time `kv_b_proj` Re-Expansion (`transformers#50801` Anti-Pattern):**
+   - `transformers#50801` packs `[c_KV | k_rot]` in the pool, then runs `index_select` + `kv_b_proj` to re-materialize full multi-head K and V for *all* cached tokens on **every decode step** (`supports_block_table = False`), causing `57.9K–82.5K` peak activation elements per cached token, `156–161 GB` peak VRAM, and a `3×` decode slowdown from `1K → 8K` (`1,033 → 340 tok/s`).
+   - **Mandatory `iron` / `butter` MLA decode path:** Use **weight absorption** (fold $W^{UK}$ into $W^Q$ so queries attend directly in compressed $c_{\text{KV}}$ space, and fold $W^{UV}$ into $W^O$ post-attention) paired with a **paged FlashMLA kernel** (CUDA/Hopper/Blackwell in `iron`) or **latent-space fused Metal MLA kernel** (`butter`) operating directly on block-tabled `[c_KV | k_rot]` rows—**zero full-KV materialization during decode**! (Keep non-absorbed expansion only for compute-bound long-prompt prefill where FlashAttention GEMM wins.)
+3. **Composable Stacking of MLA + `L1–L4` `.hcube` ZSD Cartridges:**
+   - MLA and `.hcube` solve completely orthogonal axes: **MLA** shrinks the *constant factor* of the $O(T)$ L1 GPU attention cache (`~3.5×` vs GQA) via a training-time low-rank bottleneck, while **`L1–L4` `.hcube`** keeps L1 **strictly $O(1)$ bounded (`[2048, 4096]` sawtooth)** across `10M+` tokens and stores exact state/code/memory at `20 B/slot` on CPU (`128-bit` keys, `0.000000` dormant KL).
+   - **ZSD grafting on MLA (`DeepSeek-V4`):** Because MLA attention outputs still flow through multi-head `o_proj` (either pre-absorption `W_o` or absorbed `W_o @ W^{UV}`), certify ZSD heads via the standard 8-domain zero-ablation gate (Section 4.1) and inject the `.hcube` readout cleanly into the certified `o_proj` ZSD head slice (or post-attention residual-scaled additive lane) without touching the packed `[c_KV | k_rot]` latent cache.
 
 ---
 
